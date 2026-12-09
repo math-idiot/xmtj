@@ -1656,7 +1656,12 @@ async function 快列(類, 清單) {
  const cj = esc(JSON.stringify(候選));
  const base = window.素材基底 + encodeURIComponent(類) + "/";
  const 本頁 = n => _靜態() ? 靜態路(類, n) : "#/" + encodeURIComponent(類) + "/" + encodeURIComponent(n);
- const 序 = 稀排(清單 || []);
+ const _種序 = [ "稱號", "頭像", "頭像框", "聊天氣泡", "宮牌", "天幕" ];
+ const _種 = o => {
+  const k = o.種類 || String(o.名).split("/")[0], i = _種序.indexOf(k);
+  return i < 0 ? 99 : i;
+ };
+ const 序 = 類 === "飾框" ? 稀排(清單 || []).map(((o, i) => [ o, i ])).sort(((a, b) => _種(a[0]) - _種(b[0]) || a[1] - b[1])).map((p => p[0])) : 稀排(清單 || []);
  return `<div class="objs set">` + 序.map((o => {
   const 路 = String(o.名).split("/").map(encodeURIComponent).join("/");
   const 夾 = base + 路 + "/";
