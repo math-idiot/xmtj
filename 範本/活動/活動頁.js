@@ -73,7 +73,8 @@ function 機制板(m, 本層) {
  const 項 = Object.keys(m).filter((k => k.startsWith("有"))).map((k => {
   const 機 = k.slice(1);
   const 名鍵 = m[機 + "名"] !== undefined ? 機 + "名" : 別名[機];
-  return [ 機, 名鍵 ? m[名鍵] : null, !!m[k] ];
+  const 名0 = 名鍵 ? m[名鍵] : null;
+  return [ 機, 名0 === "沒有" || 名0 === "無" || 名0 === "" ? null : 名0, !!m[k] ];
  }));
  const 畫 = 項.map((([機, 名, 有]) => {
   const on = 本層 ? 有 && 名 === 本層 : 有;
