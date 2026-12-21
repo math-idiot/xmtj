@@ -5,18 +5,36 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612212230">
+<link rel="stylesheet" href="../共用.css?v=202612212255">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612212230"></script>
-<script>開範本({
+<script src="../共用.js?v=202612212255"></script>
+<script>async function 貼紙包清單() {
+ const L = await 類索引("畫冊收集");
+ return (L || []).filter((o => String(o.名).startsWith("資源/"))).map((o => {
+  const n = String(o.名).slice(3);
+  return {
+   "名": "@畫冊資源/資源/" + n,
+   "名稱": o.名稱 || n,
+   "品質": o.品質,
+   "圖": "../畫冊收集/資源/" + n + "/圖.png"
+  };
+ }));
+}
+
+開範本({
  "類別": "資源",
+ "清單轉換": async 清單 => [ ...列表清單("資源", 清單), ...await 貼紙包清單() ],
  "副標": x => [ x.所屬活動 ? "活動限定" : null ],
  "分頁": async (x, 清單) => {
+  const 關 = x._變 && x._變.鍵 === "畫冊資源" ? Object.assign({}, x, {
+   "_類": "畫冊收集",
+   "_名": x._變.條件值 + "/" + x._變.名
+  }) : x;
   const 屬 = x.所屬活動 ? await 引用排([ {
    "類": "活動",
    "名": x.所屬活動,
    "顯類型": false
   } ], "所屬活動") : `<h3 class="grp">所屬活動</h3><p class="note">沒有</p>`;
-  return [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "別稱", x => x.別稱 ] ], x) + 屬 + (x.這是什麼 ? `<h3 class="grp">這是什麼</h3><p class="note long">${rich(x.這是什麼)}</p>` : "") ], [ "獲取方式", async () => await 獲取頁(x) || '<p class="note">尚未建檔</p>' ], [ "用途", async () => await 用途頁(x) || '<p class="note">沒有用途</p>' ], [ "全部資源", async () => await 索引排("資源", 清單, x._名, "全部資源") || '<p class="note">沒有</p>' ], [ "其他", rows([ [ "資源編號", x => x.資源編號 ?? x.編號 ], [ "對應圖像編號", x => x.對應圖像編號 ?? x.圖像編號 ], ...x.所屬活動 ? [ [ "檔期", x => x.檔期 ] ] : [] ], x) ] ];
+  return [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "別稱", x => x.別稱 ] ], x) + 屬 + (x.這是什麼 ? `<h3 class="grp">這是什麼</h3><p class="note long">${rich(x.這是什麼)}</p>` : "") ], [ "獲取方式", async () => await 獲取頁(關) || '<p class="note">尚未建檔</p>' ], [ "用途", async () => await 用途頁(關) || '<p class="note">沒有用途</p>' ], [ "全部資源", async () => await 索引排("資源", 清單, x._名, "全部資源") || '<p class="note">沒有</p>' ], [ "其他", rows([ [ "資源編號", x => x.資源編號 ?? x.編號 ], [ "對應圖像編號", x => x.對應圖像編號 ?? x.圖像編號 ], ...x.所屬活動 ? [ [ "檔期", x => x.檔期 ] ] : [] ], x) ] ];
  }
 });</script></body></html>

@@ -697,3 +697,4 @@ ul.bul li{margin:var(--sp1) 0;line-height:1.7;color:var(--fg2)}
 .tjr-t .desc.sm{margin:4px 0 0;max-width:62ch}
 .tjr-c.objs.fam{margin:4px 0 0;justify-content:flex-start}
 @media (min-width:900px){.tjr{grid-template-columns:88px minmax(0,1fr) auto}.tjr-i{grid-row:auto}.tjr-c.objs.fam{margin:0;max-width:46%}}
+.ft-t img{width:18px;height:18px;object-fit:contain;vertical-align:-4px;margin-right:2px}

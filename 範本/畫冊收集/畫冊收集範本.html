@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612212230">
+<link rel="stylesheet" href="../共用.css?v=202612212255">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612212230"></script>
+<script src="../共用.js?v=202612212255"></script>
 <script>const 冊基 = () => window.素材基底 + "畫冊收集/";
 
 let _冊;
@@ -135,12 +135,11 @@ async function 主題頁(x) {
   "名": x._名 + "/" + n,
   "樣式": "封面"
  }))));
- let 貼 = 冊切鈕;
- for (const n of 冊們) {
+ const 貼 = async () => 冊切鈕 + (await Promise.all(冊們.map((async n => {
   const d = await 冊讀(x._名, n);
-  if (!d) continue;
-  貼 += `<h3 class="grp"><a href="#/畫冊收集/${encodeURIComponent(x._名)}/${encodeURIComponent(n)}">${esc(n)}</a></h3><div class="stks">${await 冊貼紙格(x._名, n, d)}</div>`;
- }
+  if (!d) return "";
+  return `<h3 class="grp"><a href="#/畫冊收集/${encodeURIComponent(x._名)}/${encodeURIComponent(n)}">${esc(n)}</a></h3><div class="stks">${await 冊貼紙格(x._名, n, d)}</div>`;
+ })))).join("");
  return [ [ "資料", rows([ [ "主題編號", x => x.主題編號 ], [ "畫冊數", x => (x.畫冊 || []).length + " 本" ], [ "貼紙數", x => (x.畫冊 || []).reduce(((t, a) => t + (a.貼紙數 || 0)), 0) + " 張" ], [ "檔期", () => (m.檔期 || []).map((p => p[0].slice(0, 10).replace(/-/g, "/") + "～" + p[1].slice(0, 10).replace(/-/g, "/"))).join("、") || null ] ], x) + `<h3 class="grp">本檔獎勵</h3><div class="objs fam">${await 冊碼卡(x.獎勵預覽原碼 || m.獎勵預覽) || '<span class="note">沒有</span>'}</div>` + `<h3 class="grp">九冊集滿合計</h3><div class="objs fam">${await 冊碼卡(await 冊合計(m.畫冊 || [])) || '<span class="note">沒有</span>'}</div>` ], [ "畫冊", `<div class="objs set">${卡.join("")}</div>` ], [ "貼紙", 貼 ], [ "其他", rows([], x) ] ];
 }
 

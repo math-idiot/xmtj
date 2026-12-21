@@ -5,16 +5,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612212230">
+<link rel="stylesheet" href="../共用.css?v=202612212255">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612212230"></script>
+<script src="../共用.js?v=202612212255"></script>
 <script>const 歷基 = () => window.素材基底 + "歷練/";
 
 const 圖路 = p => p ? 歷基() + String(p).split("/").map(encodeURIComponent).join("/") : null;
 
 const 量字 = v => Array.isArray(v) ? `${v[0]}～${v[1]}` : v;
 
-const 卡類 = new Set([ "資源", "道具", "能力", "飾框", "夥伴", "裝備", "時裝", "寵物", "珍寶", "精粹", "碎片", "珍藏", "坐騎", "意志", "貼圖", "表情符號", "稱號", "夢魘", "歷練" ]);
+const 卡類 = new Set([ "資源", "道具", "能力", "飾框", "夥伴", "裝備", "時裝", "寵物", "珍寶", "精粹", "碎片", "珍藏", "坐騎", "意志", "貼圖", "表情符號", "稱號", "夢魘", "歷練", "寶石", "花" ]);
+
+const 屬性圖 = 名 => [ "健康值", "情報值", "氣運值" ].includes(名) ? 圖路("_圖示/屬性_" + 名 + ".png") : null;
 
 const 不畫 = r => r.類 === "資源" && r.名 === "技能屬性";
 
@@ -31,7 +33,8 @@ async function 獎排(a, 附註) {
    "附註": 附註 || r.附註 || (r.依等級 ? "依等級" : null)
   });
   const n = typeof 量 === "number" ? 量 > 0 ? "+" + 量 : String(量) : 量 != null ? String(量) : "";
-  return `<span class="obj txt"><span class="rfi bare"><span class="ab">${esc(r.類 === "事件屬性" ? r.名.slice(0, 1) : r.類.slice(0, 1))}</span></span><b>${esc(r.名)}${n ? " <em>" + esc(n) + "</em>" : ""}</b>${附註 ? `<i>${esc(附註)}</i>` : ""}</span>`;
+  const 屬圖 = r.類 === "事件屬性" ? 屬性圖(r.名) : null;
+  return `<span class="obj txt">${屬圖 ? `<span class="rfi bare raw"><img src="${屬圖}" alt=""></span>` : `<span class="rfi bare"><span class="ab">${esc(r.類 === "事件屬性" ? r.名.slice(0, 1) : r.類.slice(0, 1))}</span></span>`}<b>${esc(r.名)}${n ? " <em>" + esc(n) + "</em>" : ""}</b>${附註 ? `<i>${esc(附註)}</i>` : ""}</span>`;
  })));
  return `<div class="objs fam">${卡.join("")}</div>`;
 }
@@ -89,7 +92,8 @@ async function 樹獎(a) {
  const 片 = await Promise.all(L.slice(0, _樹獎上限).map((async r => {
   const 量 = 量字(r.量);
   const 數 = typeof 量 === "number" ? r.類 === "事件屬性" || r.類 === "性格值" ? 量 > 0 ? "+" + 量 : String(量) : 量 !== 1 ? "×" + 量 : "" : 量 != null ? "×" + 量 : "";
-  if (r.碼 || !卡類.has(r.類)) return `<span class="ft-t">${esc(r.碼 || r.名)}${數 ? ` <em>${esc(數)}</em>` : ""}</span>`;
+  const 屬圖 = r.類 === "事件屬性" ? 屬性圖(r.名) : null;
+  if (r.碼 || !卡類.has(r.類)) return `<span class="ft-t">${屬圖 ? `<img src="${屬圖}" alt="">` : ""}${esc(r.碼 || r.名)}${數 ? ` <em>${esc(數)}</em>` : ""}</span>`;
   const h = await 引用塊({
    "類": r.類,
    "名": r.名
@@ -125,8 +129,8 @@ async function 樹選項(a, 路, 見過) {
   const 註 = [ o.提示, 條 || 耗 ? "有條件/消耗" : null ].filter(Boolean);
   let 子 = "";
   if (o.接續 && o.接續.length) {
-   const 鍵 = o.接續.map((c => c.編號 || c.文字)).join(",");
-   if (見過.has(鍵)) 子 = `<li><div class="ft-n same">接續同「${esc(見過.get(鍵))}」</div></li>`; else {
+   const 鍵 = JSON.stringify(o.接續);
+   if (見過.has(鍵)) 子 = `<li><div class="ft-n same">之後的選項和結果<br>都跟「${esc(見過.get(鍵))}」一樣</div></li>`; else {
     見過.set(鍵, [ ...路, 名 ].join(" › "));
     子 = await 樹選項(o.接續, [ ...路, 名 ], 見過);
    }
@@ -260,11 +264,26 @@ async function 地圖頁(x) {
  return [ [ "資訊", 資訊 ], [ "區域", 區域tab ], [ "事件", 事件tab ], ...圖鑑頁, [ "其他", rows([ [ "編號", x => x.編號 ] ], x) ] ];
 }
 
+async function 效果頁(x) {
+ const 源 = await 關聯板("歷練", x._名, "給");
+ return [ [ "資訊", rows([ [ "效果", x => x.說明 ? {
+  html: rich(x.說明)
+ } : null ], [ "生效", x => x.生效 ] ], x) ], [ "獲取", 源 || '<p class="note">沒有</p>' ], [ "其他", rows([ [ "編號", x => x.編號 ] ], x) ] ];
+}
+
+async function 效果總頁(x) {
+ const 卡 = await Promise.all((x.效果 || []).map((n => 引用塊({
+  "類": "歷練",
+  "名": n
+ }))));
+ return [ [ "資訊", rows([ [ "說明", x => x.介紹 ] ], x) + `<h3 class="grp">全部效果</h3><div class="objs fam">${卡.join("")}</div>` ] ];
+}
+
 開範本({
  "類別": "歷練",
  "預設名": "杏林院",
  "副標不帶品質": true,
- "副標": x => String(x._名).includes("/") ? [ x.類型, [ x.地圖, ...x.區域 || [] ].filter(Boolean).join("・") || null ] : [ x.類型, x.所屬活動 ? "屬 " + x.所屬活動 : null ],
+ "副標": x => x.種類 === "效果" ? [ x.類型, x.生效 ] : String(x._名).includes("/") ? [ x.類型, [ x.地圖, ...x.區域 || [] ].filter(Boolean).join("・") || null ] : [ x.類型, x.所屬活動 ? "屬 " + x.所屬活動 : null ],
  "抬頭HTML": async x => {
   const 是事件 = String(x._名).includes("/");
   if (x.圖) return `<span class="rfi bare" style="--比:${是事件 && /_場景圖\//.test(x.圖) ? .67 : 1}"><img src="${圖路(x.圖)}" alt=""></span>`;
@@ -274,5 +293,5 @@ async function 地圖頁(x) {
   return `<span class="rfi bare"><span class="ab">${esc((x.名稱 || "").slice(0, 2))}</span></span>`;
  },
  "子項": true,
- "分頁": async x => String(x._名).includes("/") ? 事件頁(x) : x._名 === "氣運" ? [ [ "資訊", rows([ [ "說明", x => x.這是什麼 ] ], x) ] ] : 地圖頁(x)
+ "分頁": async x => x.種類 === "效果" ? 效果頁(x) : x._名 === "效果" ? 效果總頁(x) : String(x._名).includes("/") ? 事件頁(x) : x._名 === "氣運" ? [ [ "資訊", rows([ [ "說明", x => x.這是什麼 ] ], x) ] ] : 地圖頁(x)
 });</script></body></html>
