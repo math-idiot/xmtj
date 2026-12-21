@@ -346,18 +346,24 @@ document.addEventListener("click", (e => {
  }
 }));
 
-document.addEventListener("input", (e => {
- if (e.target.id === "kw") {
-  KW = e.target.value;
-  const p = e.target.selectionStart;
-  const j = document.querySelector(".jump");
-  if (j) j.outerHTML = 挑();
-  const n = document.getElementById("kw");
-  if (n) {
-   n.focus();
-   n.setSelectionRange(p, p);
-  }
+const 搜框 = t => {
+ KW = t.value;
+ const p = t.selectionStart;
+ const j = document.querySelector(".jump");
+ if (j) j.outerHTML = 挑();
+ const n = document.getElementById("kw");
+ if (n) {
+  n.focus();
+  n.setSelectionRange(p, p);
  }
+};
+
+document.addEventListener("input", (e => {
+ if (e.target.id === "kw" && !e.isComposing) 搜框(e.target);
+}));
+
+document.addEventListener("compositionend", (e => {
+ if (e.target.id === "kw") 搜框(e.target);
 }));
 
 draw();

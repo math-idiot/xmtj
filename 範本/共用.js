@@ -1590,10 +1590,9 @@ async function 開範本(設定) {
    路由();
   }
  }));
- document.addEventListener("input", (async e => {
-  if (e.target.id !== "kw") return;
-  KW = e.target.value;
-  const p = e.target.selectionStart;
+ const 搜 = async t => {
+  KW = t.value;
+  const p = t.selectionStart;
   const j = document.querySelector(".jump");
   if (j) j.outerHTML = await 挑(await 類索引(類));
   const n = document.getElementById("kw");
@@ -1601,6 +1600,13 @@ async function 開範本(設定) {
    n.focus();
    n.setSelectionRange(p, p);
   }
+ };
+ document.addEventListener("input", (e => {
+  if (e.target.id !== "kw" || e.isComposing) return;
+  搜(e.target);
+ }));
+ document.addEventListener("compositionend", (e => {
+  if (e.target.id === "kw") 搜(e.target);
  }));
  路由();
 }
