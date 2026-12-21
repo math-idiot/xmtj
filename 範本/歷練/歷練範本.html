@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612201532">
+<link rel="stylesheet" href="../共用.css?v=202612212057">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612201532"></script>
+<script src="../共用.js?v=202612212057"></script>
 <script>const 歷基 = () => window.素材基底 + "歷練/";
 
 const 圖路 = p => p ? 歷基() + String(p).split("/").map(encodeURIComponent).join("/") : null;
@@ -28,7 +28,7 @@ async function 獎排(a, 附註) {
    "類": r.類,
    "名": r.名,
    "量": 量 != null && 量 !== 1 ? 量 : null,
-   "附註": 附註 || (r.依等級 ? "依等級" : null)
+   "附註": 附註 || r.附註 || (r.依等級 ? "依等級" : null)
   });
   const n = typeof 量 === "number" ? 量 > 0 ? "+" + 量 : String(量) : 量 != null ? String(量) : "";
   return `<span class="obj txt"><span class="rfi bare"><span class="ab">${esc(r.類 === "事件屬性" ? r.名.slice(0, 1) : r.類.slice(0, 1))}</span></span><b>${esc(r.名)}${n ? " <em>" + esc(n) + "</em>" : ""}</b>${附註 ? `<i>${esc(附註)}</i>` : ""}</span>`;
