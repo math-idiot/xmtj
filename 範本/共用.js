@@ -606,6 +606,10 @@ async function 關聯板(類, 名, 向) {
    for (const r of rs) {
     const 附 = [ r.標, r.量 && r.量[0] != null && !r.來源?.頁 ? r.量[0] === r.量[1] ? "×" + r.量[0] : "×" + r.量[0] + "～" + r.量[1] : null, r.機率 ? "機率 " + Math.round(r.機率 * 1e3) / 10 + "%" : null, r.次 > 1 ? r.次 + " 處" : null, r.摺 ? r.摺 + " 項" : null, r.例 && r.例.length ? r.例.slice(0, 3).join("、") : null, _期字(r.檔期) ].filter(Boolean).join(" · ");
     if (!r.來源) continue;
+    if (r.來源.類 === "玩法" && r.來源.名 === "進行歷練") {
+     卡.push(`<a class="obj" href="../歷練/${_靜態() ? "清單.html" : "歷練範本.html"}" title="進行歷練"><span class="rfi bare raw"><img src="${基底()}歷練/入口圖.png" alt=""></span><b>進行歷練</b>${附 && 附 !== "進行歷練" ? `<i>${esc(附)}</i>` : ""}</a>`);
+     continue;
+    }
     const ref = {
      "類": r.來源.類,
      "名": r.來源.名,
