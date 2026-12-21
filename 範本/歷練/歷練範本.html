@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612212203">
+<link rel="stylesheet" href="../共用.css?v=202612212217">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612212203"></script>
+<script src="../共用.js?v=202612212217"></script>
 <script>const 歷基 = () => window.素材基底 + "歷練/";
 
 const 圖路 = p => p ? 歷基() + String(p).split("/").map(encodeURIComponent).join("/") : null;
@@ -81,6 +81,76 @@ async function 選項塊(a, 深) {
  return 塊.join("");
 }
 
+const _樹獎上限 = 4;
+
+async function 樹獎(a) {
+ const L = (a || []).filter((r => r && !不畫(r)));
+ if (!L.length) return "";
+ const 片 = await Promise.all(L.slice(0, _樹獎上限).map((async r => {
+  const 量 = 量字(r.量);
+  const 數 = typeof 量 === "number" ? r.類 === "事件屬性" || r.類 === "性格值" ? 量 > 0 ? "+" + 量 : String(量) : 量 !== 1 ? "×" + 量 : "" : 量 != null ? "×" + 量 : "";
+  if (r.碼 || !卡類.has(r.類)) return `<span class="ft-t">${esc(r.碼 || r.名)}${數 ? ` <em>${esc(數)}</em>` : ""}</span>`;
+  const h = await 引用塊({
+   "類": r.類,
+   "名": r.名
+  });
+  return 數 ? h.replace(/<\/b>(?![\s\S]*<\/b>)/, ` <em>${esc(數)}</em></b>`) : h;
+ })));
+ return `<div class="ft-mini">${片.join("")}${L.length > _樹獎上限 ? `<span class="ft-more">+${L.length - _樹獎上限}</span>` : ""}</div>`;
+}
+
+window.選項詳 = el => {
+ const 箱 = el.closest(".ft-box");
+ if (!箱) return;
+ 箱.querySelectorAll(".ft-n.on").forEach((n => n.classList.remove("on")));
+ el.classList.add("on");
+ const t = el.querySelector("template"), 面 = 箱.querySelector(".ft-det");
+ 面.innerHTML = t ? t.innerHTML : "";
+ 面.hidden = false;
+};
+
+async function 樹結果(r, 標, 率, 類, 路, 條, 耗, 頭) {
+ r = r || {};
+ const 詳 = `<h3 class="grp">${esc(路.join(" › "))}</h3>` + (條 ? `<div class="need"><i>需要</i>${條}</div>` : "") + (耗 || "") + (r.文 ? `<p class="desc">${rich(r.文)}</p>` : "") + await 獎排(r.獎勵) + (r.接戰鬥 ? `<p class="note">之後與「${esc(r.接戰鬥)}」戰鬥</p>` : r.接事件 ? '<p class="note">之後接續另一段事件</p>' : "");
+ return `<div class="ft-n out ${類}" role="button" tabindex="0" onclick="選項詳(this)" onkeydown="if(event.key==='Enter')選項詳(this)">` + (頭 || `<span class="ft-h">${標}${率 != null ? ` <em>${Math.round(率 * 10) / 10}%</em>` : ""}</span>`) + await 樹獎(r.獎勵) + (r.接戰鬥 ? `<span class="ft-more">→ 戰鬥：${esc(r.接戰鬥)}</span>` : r.接事件 ? '<span class="ft-more">→ 接續事件</span>' : "") + `<template>${詳}</template></div>`;
+}
+
+async function 樹選項(a, 路, 見過) {
+ if (!a || !a.length) return "";
+ const 枝 = [];
+ for (const o of a) {
+  const 名 = o.文字 || "";
+  const 條 = o.條件 ? await 條件排(o.條件) : "";
+  const 耗 = o.消耗 ? await 獎排(o.消耗, "消耗") : "";
+  const 註 = [ o.提示, 條 || 耗 ? "有條件/消耗" : null ].filter(Boolean);
+  let 子 = "";
+  if (o.接續 && o.接續.length) {
+   const 鍵 = o.接續.map((c => c.編號 || c.文字)).join(",");
+   if (見過.has(鍵)) 子 = `<li><div class="ft-n same">接續同「${esc(見過.get(鍵))}」</div></li>`; else {
+    見過.set(鍵, [ ...路, 名 ].join(" › "));
+    子 = await 樹選項(o.接續, [ ...路, 名 ], 見過);
+   }
+  }
+  const 下 = c => c ? `<ul>${c}</ul>` : "";
+  if (!o.失敗) {
+   const 頭 = `<b>${esc(名)}</b>${註.length ? `<i>${esc(註.join(" · "))}</i>` : ""}`;
+   枝.push(`<li>${await 樹結果(o.成功, "結果", null, "ok solo", [ ...路, 名 ], 條, 耗, 頭)}${下(子)}</li>`);
+   continue;
+  }
+  const p = o.成功率;
+  const 選頭 = `<div class="ft-n opt"><b>${esc(名)}</b>${註.length ? `<i>${esc(註.join(" · "))}</i>` : ""}</div>`;
+  const 成 = `<li>${await 樹結果(o.成功, "成功", p, "ok", [ ...路, 名, "成功" ], 條, 耗)}${下(子)}</li>`;
+  const 敗 = `<li>${await 樹結果(o.失敗, "失敗", p != null ? 100 - p : null, "ng", [ ...路, 名, "失敗" ], 條, 耗)}</li>`;
+  枝.push(`<li>${選頭}<ul>${成}${敗}</ul></li>`);
+ }
+ return 枝.join("");
+}
+
+async function 選項樹(x) {
+ const 枝 = await 樹選項(x.選項, [], new Map);
+ return `<div class="ft-box"><div class="ft-wrap"><ul class="ft"><li><div class="ft-n root"><b>${esc(x.名稱 || "")}</b></div><ul>${枝}</ul></li></ul></div>` + `<p class="note ft-tip">點節點看劇情與完整獎勵</p><div class="ft-det" hidden></div></div>`;
+}
+
 function 劇情板(a) {
  if (!a || !a.length) return "";
  return `<div class="script">${a.map((l => {
@@ -100,7 +170,7 @@ async function 事件頁(x) {
  const 多 = (x.事件 || []).length ? `<h3 class="grp">這張卡的事件(${x.事件.length})</h3><table class="aff ev"><tbody>${(await Promise.all(x.事件.map((async e => `<tr><td class="m">${esc(e.編號)}</td><td>${rich(e.說明 || "")}${e.區域 ? `<i class="where">${esc(e.區域)}</i>` : ""}${e.獎勵 ? await 獎組(e.獎勵) : ""}</td></tr>`)))).join("")}</tbody></table>` : "";
  const 轉 = (x.轉盤獎勵 || []).length ? `<h3 class="grp">轉盤獎勵</h3><table class="aff lv"><tbody>${(await Promise.all(x.轉盤獎勵.map((async r => `<tr><td>${esc(r.序)}</td><td>${await 獎排(r.獎勵)}</td><td class="m">${r.權重 != null ? "權重 " + r.權重 : ""}</td></tr>`)))).join("")}</tbody></table>` : "";
  const 同 = 清單.filter((o => o.種類 === "事件" && o.地圖 === 地 && o.類型 === x.類型 && o.名 !== x._名));
- return [ [ "資訊", 基本 + 條 + await 獎組(x.獎勵) + 轉 + 多 ], x.選項 ? [ "選項", async () => await 選項塊(x.選項) ] : null, x.劇情 ? [ "劇情", () => 劇情板(x.劇情) ] : null, [ "同類", async () => 同.length ? `<h3 class="grp">${esc(地)}的${esc(x.類型)}(${同.length})</h3>` + await 快列("歷練", 同) : '<p class="note">沒有別的</p>' ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "圖鑑編號", x => x.圖鑑編號 ] ], x) ] ].filter(Boolean);
+ return [ [ "資訊", 基本 + 條 + await 獎組(x.獎勵) + 轉 + 多 ], x.選項 ? [ "選項", async () => await 選項樹(x) ] : null, x.劇情 ? [ "劇情", () => 劇情板(x.劇情) ] : null, [ "同類", async () => 同.length ? `<h3 class="grp">${esc(地)}的${esc(x.類型)}(${同.length})</h3>` + await 快列("歷練", 同) : '<p class="note">沒有別的</p>' ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "圖鑑編號", x => x.圖鑑編號 ] ], x) ] ].filter(Boolean);
 }
 
 const 類序 = [ "歷練失敗", "歷練成功", "歷練大成功", "限時日常", "舊聞趣事", "織造司快訊", "領取月例", "閱讀藏書", "靈力修煉", "花房培育", "四季新衣", "首飾上新", "釣魚養成", "高級事件", "輕度抉擇", "深度抉擇", "草藥事件", "技能領悟", "風景打卡", "出遊", "花籤占卜", "海外投資", "異邦進貢", "幽泉祭祀", "貼紙轉盤", "發現新區域", "發現新景點", "發現新線索", "討教", "寶箱", "單人挖寶", "氣運抽獎", "太醫院搶救", "太醫院治療", "劇情事件", "戰鬥事件" ];
