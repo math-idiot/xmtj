@@ -1024,6 +1024,18 @@ async function 引用塊(ref) {
  if (預載 && 預載.引用 && Object.prototype.hasOwnProperty.call(預載.引用, _K)) return 預載.引用[_K];
  await 備妥零件();
  const 協 = await 載協議(ref.類);
+ if (協 && 協.改指 && String(ref.名).startsWith(協.改指.前綴)) return 引用塊(Object.assign({}, ref, {
+  "類": 協.改指.類,
+  "名": String(ref.名).slice(協.改指.前綴.length),
+  [協.改指.條件]: 協.改指.條件值
+ }));
+ if (協 && String(ref.名).startsWith("@")) {
+  const g = String(ref.名).slice(1).split("/"), v = (協.另有 || {})[g[0]];
+  if (v && g.length >= 3) return 引用塊(Object.assign({}, ref, {
+   "名": g.slice(2).join("/"),
+   [v.條件]: g[1]
+  }));
+ }
  if (!協 || !協.夾) return _缺塊(ref, "沒有 協議_" + ref.類 + ".json");
  if (錄 && 錄.不上.has(ref.類)) return _缺塊(ref, "尚未上站");
  {
@@ -1446,7 +1458,7 @@ async function 全站搜尋(k, 本類, 本清單) {
 
 async function 開範本(設定) {
  const 類 = 設定.類別;
- const 本頁 = n => _靜態() ? 靜態路(類, n) : "#/" + encodeURIComponent(類) + "/" + encodeURIComponent(n);
+ const 本頁 = n => String(n).startsWith("@") ? (_靜態() ? encodeURIComponent(類) + "範本.html" : "") + "#/" + encodeURIComponent(類) + "/" + String(n).split("/").map(encodeURIComponent).join("/") : _靜態() ? 靜態路(類, n) : "#/" + encodeURIComponent(類) + "/" + encodeURIComponent(n);
  let KW = "";
  const 挑 = async 清單 => {
   const k = KW.trim();
@@ -1471,7 +1483,7 @@ async function 開範本(設定) {
   }
   if (!名) {
    if (錄) window._錄清單 = {
-    "清單名": 清單.map((o => o.名)),
+    "清單名": 清單.map((o => o.名)).filter((n => !String(n).startsWith("@"))),
     "印子項": !!設定.印子項
    };
    const grid = await 快列(類, 清單);
@@ -1548,7 +1560,7 @@ async function 開範本(設定) {
    window._要開頁 = null;
   }
   const _屑段 = String(這.名).split("/");
-  const _有條 = new Set([ ...(清單 || []).map((o => o.名)), ...(設定.清單轉換 ? 設定.清單轉換(清單) || [] : []).map((o => o.名)) ]);
+  const _有條 = new Set([ ...(清單 || []).map((o => o.名)), ...(設定.清單轉換 ? await 設定.清單轉換(清單) || [] : []).map((o => o.名)) ]);
   const _屑 = _屑段.map(((seg, i) => {
    const 前 = _屑段.slice(0, i + 1).join("/");
    const 可 = i < _屑段.length - 1 && _有條.has(前);
@@ -1665,7 +1677,7 @@ async function 快列(類, 清單) {
  const 候選 = 類 === "時裝" ? [ "預覽圖_方.png", "展示圖_縮圖.png", "預覽圖.png" ] : 類 === "畫冊收集" ? [ "標題_縮圖.png", "標題.png" ] : 類 === "夢魘" ? [ "完整素體_縮圖.png", "立繪.png" ] : [ "圖.png", "立繪.png", "縮圖.png", "立繪_縮圖.png" ];
  const cj = esc(JSON.stringify(候選));
  const base = window.素材基底 + encodeURIComponent(類) + "/";
- const 本頁 = n => _靜態() ? 靜態路(類, n) : "#/" + encodeURIComponent(類) + "/" + encodeURIComponent(n);
+ const 本頁 = n => String(n).startsWith("@") ? (_靜態() ? encodeURIComponent(類) + "範本.html" : "") + "#/" + encodeURIComponent(類) + "/" + String(n).split("/").map(encodeURIComponent).join("/") : _靜態() ? 靜態路(類, n) : "#/" + encodeURIComponent(類) + "/" + encodeURIComponent(n);
  const _種序 = [ "稱號", "頭像", "頭像框", "聊天氣泡", "宮牌", "天幕" ];
  const _種 = o => {
   const k = o.種類 || String(o.名).split("/")[0], i = _種序.indexOf(k);
