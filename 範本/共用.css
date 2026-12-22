@@ -698,3 +698,26 @@ ul.bul li{margin:var(--sp1) 0;line-height:1.7;color:var(--fg2)}
 .tjr-c.objs.fam{margin:4px 0 0;justify-content:flex-start}
 @media (min-width:900px){.tjr{grid-template-columns:88px minmax(0,1fr) auto}.tjr-i{grid-row:auto}.tjr-c.objs.fam{margin:0;max-width:46%}}
 .ft-t img{width:18px;height:18px;object-fit:contain;vertical-align:-4px;margin-right:2px}
+
+
+details.hd{border:1px solid var(--line);border-radius:12px;margin:0 0 8px;background:var(--card)}
+details.hd>summary{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;list-style:none}
+details.hd>summary::-webkit-details-marker{display:none}
+details.hd>summary::after{content:'';margin-left:auto;flex:none;width:7px;height:7px;border-right:1.5px solid var(--fg3);border-bottom:1.5px solid var(--fg3);transform:rotate(45deg);transition:transform .15s}
+details.hd[open]>summary::after{transform:rotate(225deg)}
+.hd-n{flex:none;font:400 12px/1 var(--mono);color:var(--fg3);min-width:1.6em}
+.hd-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;color:var(--fg)}
+.hd-once{flex:none;font-style:normal;font-size:12px;color:var(--fg3);border:1px solid var(--line2);border-radius:999px;padding:2px 8px}
+.hd-body{padding:4px 14px 14px;border-top:1px solid var(--line)}
+.hd-body h4{margin:12px 0 6px;font:500 12px/1.4 var(--sans);color:var(--fg3)}
+.hd-body .script{margin-top:12px}
+.hd-opt{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}
+.hd-opt details>summary{padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:14px;color:var(--fg2);width:fit-content;cursor:pointer;list-style:none}
+.hd-opt details>summary::-webkit-details-marker{display:none}
+.hd-opt details[open]>summary{border-color:var(--fg3);color:var(--fg)}
+.hd-br{margin:8px 0 4px 14px;padding-left:12px;border-left:2px solid var(--line)}
+.hd-cg img{display:block;max-width:100%;border-radius:10px}
+.hd-q{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 12px}
+.hd-q figure{margin:0;text-align:center}
+.hd-q img{height:160px;width:auto;display:block}
+.hd-q figcaption{font:400 12px/1.4 var(--mono);color:var(--fg3)}
