@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>主線 · 巡夢圖鑑</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../共用.css?v=202612250354">
+</head><body><div class="page" id="app"></div>
+<script src="../共用.js?v=202612250354"></script>
+<script>const 章標 = x => (x.章 === 0 ? "序章" : `第 ${x.章} 章`) + (x.章名 ? ` ${x.章名}` : "");
+
+const 主基 = () => window.素材基底 + "主線/";
+
+const 主圖 = p => 主基() + String(p).split("/").map(encodeURIComponent).join("/");
+
+let _章節 = null;
+
+const 章節 = () => _章節 || (_章節 = _讀(主基() + "_章節.json").then((a => a || [])));
+
+const 節列 = (L, 現) => `<ol class="st-rows">${L.map(((e, i) => `<li><a href="#/主線/${encodeURIComponent(e.名)}"${現 === e.名 ? ' aria-current="page"' : ""}>\n  <span class="n">${i + 1}</span><span class="t"><b>${esc(e.名稱)}</b>${e.簡介 ? `<i>${esc(e.簡介)}</i>` : ""}</span></a></li>`)).join("")}</ol>`;
+
+const 記開 = (章, 開) => {
+ try {
+  const a = new Set(JSON.parse(sessionStorage.主線開 || "[]"));
+  開 ? a.add(章) : a.delete(章);
+  sessionStorage.主線開 = JSON.stringify([ ...a ]);
+ } catch (e) {}
+};
+
+const 開過 = 章 => {
+ try {
+  return JSON.parse(sessionStorage.主線開 || "[]").includes(章);
+ } catch (e) {
+  return false;
+ }
+};
+
+async function 前後(x) {
+ const a = await 章節(), i = a.findIndex((e => e.名 === x._名));
+ const 鈕 = (e, t) => e ? `<a class="btn" href="#/主線/${encodeURIComponent(e.名)}">${t}:${esc(e.名稱)}</a>` : "<span></span>";
+ return i < 0 ? "" : `<nav class="st-nav">${鈕(a[i - 1], "上一節")}${鈕(a[i + 1], "下一節")}</nav>`;
+}
+
+async function 獎勵板(x) {
+ const 卡 = await Promise.all((x.獎勵 || []).filter((r => r.類)).map((r => 引用塊({
+  "類": r.類,
+  "名": r.名,
+  "量": r.量
+ }))));
+ return 卡.length ? `<div class="objs fam">${卡.join("")}</div>` : "";
+}
+
+let _檔案 = null;
+
+const 檔案 = () => _檔案 || (_檔案 = _讀(主基() + "_心醫檔案.json").then((a => a || [])));
+
+async function 檔案板(d, x) {
+ const 段 = k => (d[k] || []).length ? `<section><h4>${k}</h4>${d[k].map((t => `<p>${esc(t.文)}${t.節 ? `<i>${t.名 && t.名 !== x._名 ? `<a href="#/主線/${encodeURIComponent(t.名)}">${esc(t.節)}</a>` : esc(t.節)}</i>` : ""}</p>`)).join("")}</section>` : "";
+ const 禮 = await Promise.all((d.醫治禮物 || []).filter((r => r.類)).map((r => 引用塊({
+  "類": r.類,
+  "名": r.名,
+  "量": r.量
+ }))));
+ const 伴 = d.夥伴 ? await 引用塊({
+  "類": "夥伴",
+  "名": d.夥伴
+ }) : "";
+ return `<div class="pf"><div class="pf-l"><img src="${主圖(d.圖)}" alt="${esc(d.姓名)}"></div><div class="pf-r">\n    <h3>${esc(d.姓名)}<span>${esc(d.號)}病人</span></h3>\n    ${rows([ [ "年齡", d => d.年齡 ], [ "身份", d => d.身份 ], [ "狀態", d => d.狀態.map((t => t.文)).join(" → ") ] ], d)}\n    ${段("病因分析")}${段("治療進展")}${段("心醫隨記")}\n    ${禮.length ? `<h4>醫治禮物</h4><div class="objs fam">${禮.join("")}</div>` : ""}\n    ${伴 ? `<h4>對應夥伴</h4><div class="objs fam">${伴}</div>` : ""}</div></div>`;
+}
+
+開範本({
+ "類別": "主線",
+ "副標不帶品質": true,
+ "副標": x => [ 章標(x) ],
+ "列表HTML": async () => {
+  const 組 = new Map;
+  for (const e of await 章節()) {
+   if (!組.has(e.章)) 組.set(e.章, []);
+   組.get(e.章).push(e);
+  }
+  return `<div class="st-chs">${[ ...組.values() ].map((L => {
+   const e = L[0];
+   return `<details class="st-ch"${開過(e.章) ? " open" : ""} ontoggle="記開(${e.章},this.open)"><summary><img src="${主圖("_章/" + e.章 + ".webp")}" alt=""><span class="no">${e.章 || "序"}</span><b>${esc(e.章名 || "")}</b></summary>${節列(L)}</details>`;
+  })).join("")}</div>`;
+ },
+ "抬頭HTML": async x => `<span class="rfi bare" ><img src="${主圖("_章/" + x.章 + ".webp")}" alt="" style="object-fit:cover;object-position:88% 50%"></span>`,
+ "分頁": async x => {
+  const 獎 = await 獎勵板(x), 病 = (await 檔案()).filter((d => d.章 === x.章));
+  return [ [ "劇情", async () => (x.簡介 ? `<p class="desc">${rich(x.簡介)}</p>` : "") + `${劇本(x.逐字稿)}` + await 前後(x) ], ...獎 ? [ [ "獎勵", 獎 ] ] : [], ...病.length ? [ [ "心醫檔案", async () => (await Promise.all(病.map((d => 檔案板(d, x))))).join("") ] ] : [], [ "同章", async () => 節列((await 章節()).filter((e => e.章 === x.章)), x._名) ], [ "其他", rows([ [ "劇情編號", x => x.編號 ] ], x) ] ];
+ }
+});</script>
+<style>
+.st-ch{border-bottom:1px solid var(--line)}
+.st-ch>summary{display:grid;grid-template-columns:minmax(0,400px) 56px minmax(0,1fr);align-items:center;gap:16px;min-height:168px;cursor:pointer;list-style:none}
+.st-ch>summary::-webkit-details-marker{display:none}
+.st-ch>summary .no{font:500 34px/1 var(--serif);color:var(--q);text-align:center}
+.st-ch>summary b{font:500 22px/1.4 var(--serif)}
+.st-ch>summary img{width:100%;height:168px;object-fit:cover;object-position:60% 30%}
+.st-ch>summary:focus-visible{outline:2px solid var(--q);outline-offset:-2px}
+.st-ch[open]>.st-rows{padding:4px 0 24px}
+.st-rows{list-style:none;margin:0;padding:0}
+.st-rows a{display:grid;grid-template-columns:36px minmax(0,1fr);gap:16px;align-items:center;padding:10px 8px;border-radius:var(--r1)}
+.st-rows a:hover,.st-rows a[aria-current]{background:var(--raise)}
+.st-rows .n{font-size:14px;color:var(--fg3);text-align:right;font-variant-numeric:tabular-nums}
+.st-rows b{display:block;font-weight:500;font-size:16px}
+.st-rows i{display:block;font-style:normal;font-size:13px;line-height:1.6;color:var(--fg2)}
+@media(max-width:600px){.st-ch>summary{grid-template-columns:50% 28px minmax(0,1fr);gap:8px;min-height:104px}.st-ch>summary img{height:104px}.st-ch>summary .no{font-size:24px}.st-ch>summary b{font-size:17px}
+.st-ch[open]>.st-rows{padding-left:0}.st-rows a{grid-template-columns:24px minmax(0,1fr);gap:10px;padding:10px 0}}
+.st-nav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:24px}
+.pf{display:grid;grid-template-columns:minmax(200px,320px) 1fr;gap:28px;align-items:start}
+.pf-l img{width:100%;height:auto;display:block}
+.pf-r h3{margin:0 0 10px;font:500 26px/1.3 var(--serif)}
+.pf-r h3 span{margin-left:12px;font:400 14px/1 var(--sans);color:var(--fg3)}
+.pf-r h4{margin:22px 0 8px;font:500 14px/1.4 var(--sans);color:var(--fg3)}
+.pf-r section p{margin:0 0 8px;font-size:15px;line-height:1.7}
+.pf-r section i{margin-left:10px;font-style:normal;font-size:12px;color:var(--fg3)}
+.pf-r section a{color:inherit}
+@media(max-width:720px){.pf{grid-template-columns:1fr}.pf-l img{max-width:240px;margin:auto}}
+</style>
+</body></html>
