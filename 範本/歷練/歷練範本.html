@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260358">
+<link rel="stylesheet" href="../共用.css?v=202612260558">
 <style>
 /* 歷練專用。逐列往下:等級分段、轉盤、探索度、事件等級都用同一種列 */
 .desc{white-space:pre-line}
@@ -20,7 +20,7 @@
 .lvs{max-width:46rem;margin-bottom:var(--sp3)}
 .lvh{display:grid;grid-template-columns:minmax(0,1fr) 7.5em minmax(5em,auto) 14px;gap:4px 12px;align-items:center}
 .lvs .obj{flex-direction:row;width:auto;padding:0;gap:10px;background:none;justify-content:flex-start}
-.lvs .obj .rfi{--c:36px;flex:none}
+.lvs .obj .rfi{--c:var(--圖小);flex:none}
 .lvs .obj .rfi .ov{display:none}
 .lvs .obj>b{text-align:left;font-size:14px}
 .lvs .obj>i{display:none}
@@ -66,11 +66,11 @@ details.more>summary{cursor:pointer;font-size:14px;color:var(--fg2);width:fit-co
 .tjr-t .pw em{font-style:normal;font-family:var(--mono);color:var(--fg);margin-left:6px}
 .tjr-t .objs.fam{margin:4px 0 0}
 .tjr-t .obj>b{font:400 13px/1.4 var(--sans);color:var(--fg2)}
-@media(min-width:900px){.tjr{grid-template-columns:88px minmax(0,1fr) 36%}.tjr-c.objs.fam{max-width:none}}
-@media(min-width:900px){.tjr.solo{grid-template-columns:88px minmax(0,1fr)}.tjr.solo .desc.sm{max-width:none}}
-/* 圖鑑左欄沒有自己圖的放事件卡:圖撐滿 88px,名字右邊標題已經有了 */
+@media(min-width:900px){.tjr{grid-template-columns:var(--格寬) minmax(0,1fr) 36%}.tjr-c.objs.fam{max-width:none}}
+@media(min-width:900px){.tjr.solo{grid-template-columns:var(--格寬) minmax(0,1fr)}.tjr.solo .desc.sm{max-width:none}}
+/* 圖鑑左欄沒有自己圖的放事件卡:圖撐滿 var(--格寬),名字右邊標題已經有了 */
 .tjr{gap:4px 20px}
-.tjr-i .obj .rfi{--c:88px}
+.tjr-i .obj .rfi{--c:var(--圖標)}
 .tjr-i .obj>b,.tjr-i .obj>i{display:none}
 /* 沒有圖的東西寫成字 */
 .tx{align-self:center;font-size:14px;line-height:1.6;color:var(--fg2)}
@@ -79,7 +79,7 @@ details.more>summary{cursor:pointer;font-size:14px;color:var(--fg2);width:fit-co
 .cond{margin:0 0 var(--sp2);font-size:14px;line-height:1.7;color:var(--fg)}
 .mini{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
 .mini .obj{flex-direction:row;width:auto;padding:0;gap:8px}
-.mini .obj .rfi{--c:36px}
+.mini .obj .rfi{--c:var(--圖小)}
 .mini .obj>b{font-size:14px;color:var(--fg)}
 .tjh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:0 0 10px;font-size:14px}
 .tjh>span:first-child{color:var(--fg3);font-size:13px}
@@ -109,7 +109,7 @@ details.more>summary{cursor:pointer;font-size:14px;color:var(--fg2);width:fit-co
 .ft-n>i{font:400 13px/1.5 var(--sans)}
 .ft-h{font-size:14px}
 .ft-mini{gap:6px 12px}
-.ft-mini .rfi{--c:30px}
+.ft-mini .rfi{--c:var(--圖小)}
 .ft-mini .obj>b,.ft-t{font-size:14px;line-height:1.5}
 .ft-mini em,.ft-t em,.ft-h em{font:500 13px/1.5 var(--sans);font-variant-numeric:tabular-nums;color:var(--fg)}
 .ft-more,.ft-tip{font:400 13px/1.5 var(--sans)}
@@ -122,7 +122,7 @@ details.more>summary{cursor:pointer;font-size:14px;color:var(--fg2);width:fit-co
 .flat .ft-n{max-width:none;padding:16px 18px;gap:8px}
 .flat .ft-n>b{font-size:17px}
 .flat .ft-mini{gap:8px 18px}
-.flat .ft-mini .rfi{--c:36px}
+.flat .ft-mini .rfi{--c:var(--圖小)}
 .who{margin:8px 0 0;font-size:14px;line-height:1.7;max-width:62ch}
 .who>div{display:grid;grid-template-columns:7em minmax(0,1fr);gap:10px;padding:4px 0}
 .who dt{color:var(--fg3);font-size:13px;line-height:1.85}
@@ -147,7 +147,7 @@ details.more>summary{cursor:pointer;font-size:14px;color:var(--fg2);width:fit-co
 }
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260358"></script>
+<script src="../共用.js?v=202612260558"></script>
 <script>const 歷基 = () => window.素材基底 + "歷練/";
 
 const 圖路 = p => p ? 歷基() + String(p).split("/").map(encodeURIComponent).join("/") : null;

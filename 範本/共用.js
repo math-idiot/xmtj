@@ -266,7 +266,36 @@ function 列表清單(類, 清單) {
  return a;
 }
 
+let _歸屬 = null;
+
+async function 排美術(卡) {
+ await 載歸屬();
+ const 單 = new Set(_歸屬.單色 || []);
+ const 級 = h => {
+  if (/class="rfi[^"]*\bwd\b/.test(h)) return 2;
+  const m = /<img[^>]+src="([^"]+)"/.exec(h);
+  if (!m) return h.includes("obj miss") ? 3 : 0;
+  const p = decodeURIComponent(m[1]).split("/"), i = p.lastIndexOf("素材");
+  return 單.has((i < 0 ? p.slice(-3, -1) : p.slice(i + 1, -1)).join("/")) ? 1 : 0;
+ };
+ return 卡.map(((h, i) => [ h, 級(h), i ])).sort(((a, b) => a[1] - b[1] || a[2] - b[2])).map((t => t[0]));
+}
+
+const 載歸屬 = async () => _歸屬 || (_歸屬 = await _讀(window.素材基底 + "系統/_歸屬.json") || {
+ "區": {},
+ "上": {}
+});
+
 function 麵包(類, 中段) {
+ if (_歸屬 && 中段 && 中段.length) {
+  const 名們 = 中段.map((([n, , 原]) => 原 || n));
+  let i = 名們.length, 上 = null;
+  for (;i > 0 && !上; i--) 上 = _歸屬.上[類 + "/" + 名們.slice(0, i).join("/")];
+  if (上) {
+   const [上類, ...上名] = 上;
+   return `<span class="crumb"><a href="../首頁.html">巡夢圖鑑</a><i>/</i><a href="../${encodeURIComponent(上類)}/${encodeURIComponent(_靜態() ? "清單.html" : 上類 + "範本.html")}">${esc((_協值[上類] || {}).稱 || 上類)}</a>` + 上名.map((n => `<i>/</i><a href="${跨頁(上類, n)}">${esc(n)}</a>`)).join("") + 中段.slice(i).map((([n, h], k, a) => `<i>/</i>${h && k < a.length - 1 ? `<a href="${h}">${esc(n)}</a>` : esc(n)}`)).join("") + `</span>`;
+  }
+ }
  const 段 = (中段 || []).map((([n, h], i, a) => `<i>/</i>${h && i < a.length - 1 ? `<a href="${h}">${esc(n)}</a>` : esc(n)}`)).join("");
  const 協 = _協值[類] || {}, 上 = 協.上層;
  const 上連 = !上 ? "" : `<a href="${(上.名 ? 跨頁(上.類, 上.名) : `../${encodeURIComponent(上.類)}/${encodeURIComponent(_靜態() ? "清單.html" : 上.類 + "範本.html")}`) + (上.頁 ? (_靜態() ? "#頁=" : "?頁=") + encodeURIComponent(上.頁) : "")}">${esc(上.類)}</a><i>/</i>`;
@@ -634,11 +663,20 @@ function _期字(期) {
 async function 關聯板(類, 名, 向) {
  const d = await _讀(基底() + "_關聯/依目標/" + encodeURIComponent(類) + "/" + encodeURIComponent(String(名).replace(/\//g, "／")) + ".json");
  if (!d || !(d.給 || []).length && !(d.耗 || []).length) return "";
- const 組 = async (列, 標題) => {
+ const _平註 = new Set([ "突破", "進階", "合成材料", "時裝染色", "時裝養成", "夥伴養成", "夢魘錄傳記" ]);
+ const 組 = async (列, 標題, 平) => {
   if (!(列 || []).length) return "";
+  if (平) {
+   const 見 = new Map;
+   for (const r of 列) {
+    const k = r.來源 && r.來源.類 + "/" + r.來源.名;
+    if (k && r.方式 !== "遊戲標示" && r.來源.名 !== "活動商店" && !(見.has(k) && !r.標)) 見.set(k, r);
+   }
+   列 = [ ...見.values() ];
+  }
   const g = new Map;
   for (const r of 列) {
-   const k = r.方式 || "其他";
+   const k = 平 ? 標題 : r.方式 || "其他";
    if (k === "遊戲標示") continue;
    if (!g.has(k)) g.set(k, []);
    g.get(k).push(r);
@@ -654,24 +692,37 @@ async function 關聯板(類, 名, 向) {
    const 卡 = [];
    let 有附 = false;
    for (const r of rs) {
-    const 附 = [ r.標 === "達成" ? null : r.標, r.量 && r.量[0] != null && !r.來源?.頁 ? r.量[0] === r.量[1] ? r.量[0] === 1 ? null : String(r.量[0]) : r.量[0] + "～" + r.量[1] : null, r.機率 ? "機率 " + Math.round(r.機率 * 1e3) / 10 + "%" : null, null, r.摺 ? r.摺 + " 項" : null, r.例 && r.例.length ? r.例.slice(0, 3).join("、") : null, _期字(r.檔期) ].filter(Boolean).join(" · ");
+    const 附 = 平 ? [ /^(靈玉|金錠|達成|銀兩)$/.test(r.標 || "") ? null : r.標, r.方式 === "禮包" && !r.標 ? "禮包" : null, _期字(r.檔期) ].filter(Boolean).join(" · ") : [ r.標 === "達成" ? null : r.標, r.量 && r.量[0] != null && !r.來源?.頁 ? r.量[0] === r.量[1] ? r.量[0] === 1 ? null : String(r.量[0]) : r.量[0] + "～" + r.量[1] : null, r.機率 ? "機率 " + Math.round(r.機率 * 1e3) / 10 + "%" : null, null, r.摺 ? r.摺 + " 項" : null, r.例 && r.例.length ? r.例.slice(0, 3).join("、") : null, _期字(r.檔期) ].filter(Boolean).join(" · ");
     if (!r.來源) continue;
     if (附) 有附 = true;
     const ref = {
      "類": r.來源.類,
      "名": r.來源.名,
-     "附註": 附 || null
+     "附註": 附 || (平 && _平註.has(r.方式) ? r.方式 : null)
     };
     if (r.來源.所屬活動) ref.所屬活動 = r.來源.所屬活動;
     if (r.來源.頁) ref.頁 = r.來源.頁;
-    卡.push(await 引用塊(ref));
+    if (平) {
+     const 改 = await 改連(ref) || ref;
+     if (改.類 === "玩法" && (/^花箋寄遠\//.test(改.名) || 改.名 === "福利中心")) {
+      ref.名 = 改.名.split("/")[0];
+      ref.附註 = ref.名 === "花箋寄遠" ? "購買等級" : "購買行動力";
+     }
+    }
+    const 卡一 = await 引用塊(ref);
+    if (平) {
+     const 址 = (卡一.match(/href="([^"]+)"/) || [])[1];
+     if (址 && 卡.some((c => c.includes('href="' + 址 + '"')))) continue;
+    }
+    卡.push(卡一);
    }
-   if (卡.length) h += `<h3 class="grp">${esc(k.replace(/^其他:/, ""))}</h3><div class="objs ${有附 || 卡.some((c => c.includes("obj miss"))) ? "srcl" : "fam"}">${卡.join("")}</div>`;
+   if (卡.length > 1) 卡.splice(0, 卡.length, ...await 排美術(卡));
+   if (卡.length) h += `${k ? `<h3 class="grp">${esc(k.replace(/^其他:/, ""))}</h3>` : ""}<div class="objs ${有附 || 卡.some((c => c.includes("obj miss"))) ? "srcl" : "fam"}">${卡.join("")}</div>`;
   }
   return h;
  };
  if (向 === "給") return await 組(d.給, "從哪裡來");
- if (向 === "耗") return await 組(d.耗, "拿去哪裡用");
+ if (向 === "耗") return await 組(d.耗, "", true);
  const 成 = new Set((d.出 || []).filter((r => r.方式 === "合成")).map((r => r.來源.類 + "/" + r.來源.名)));
  if (向 === "用") return await 組((d.出 || []).map((r => Object.assign({}, r, {
   "方式": {
@@ -679,8 +730,8 @@ async function 關聯板(類, 名, 向) {
    "合成": "合成為",
    "招募": "卡池內容"
   }[r.方式] || r.方式
- }))), "") + await 組((d.耗 || []).filter((r => !(r.方式 === "合成材料" && r.來源 && 成.has(r.來源.類 + "/" + r.來源.名)))), "");
- return await 組(d.給, "從哪裡來") + await 組(d.耗, "用在哪裡");
+ }))), "") + await 組((d.耗 || []).filter((r => !(r.方式 === "合成材料" && r.來源 && 成.has(r.來源.類 + "/" + r.來源.名)))), (d.出 || []).length ? "用在哪裡" : "", true);
+ return await 組(d.給, "從哪裡來") + await 組(d.耗, "用在哪裡", true);
 }
 
 const _活動在 = new Map;
@@ -1029,6 +1080,8 @@ function _能載(u) {
  return p;
 }
 
+const _寬 = (協, ref) => !!協.寬圖 && new RegExp(協.寬圖).test(ref.名 || "");
+
 function _圖候選(資料, 候選, 夾, 規, 解析) {
  const out = [];
  for (const c of 候選 || []) {
@@ -1108,9 +1161,10 @@ async function 改連(ref) {
  });
 }
 
-function 列表卡(類, ref) {
- const 圖 = 類 === "歷練" ? `<span class="rfi bare raw"><img src="${基底()}歷練/入口圖.png" alt=""></span>` : `<span class="rfi bare"><span class="ab">${esc(類)}</span></span>`;
- return `<a class="obj${類 === "歷練" ? "" : " noimg"}" href="../${encodeURIComponent(類)}/${_靜態() ? "清單.html" : encodeURIComponent(類 + "範本.html")}" title="${esc(ref.名)}">${圖}<b>${esc(ref.名)}</b>${ref.附註 && ref.附註 !== ref.名 ? `<i>${esc(ref.附註)}</i>` : ""}</a>`;
+async function 列表卡(類, ref) {
+ const 首 = (await _首頁卡()).find((c => (c.名 || c.類) === 類)), 圖址 = 類 === "歷練" ? "歷練/入口圖.png" : 首 && 首.圖;
+ const 圖 = 圖址 ? `<span class="rfi bare raw"><img src="${基底()}${圖址}" alt=""></span>` : `<span class="rfi bare"><span class="ab">${esc(類)}</span></span>`;
+ return `<a class="obj${圖址 ? "" : " noimg"}" href="../${encodeURIComponent(類)}/${_靜態() ? "清單.html" : encodeURIComponent(類 + "範本.html")}" title="${esc(ref.名)}">${圖}<b>${esc(ref.名)}</b>${ref.附註 && ref.附註 !== ref.名 ? `<i>${esc(ref.附註)}</i>` : ""}</a>`;
 }
 
 async function 引用塊(ref) {
@@ -1120,7 +1174,7 @@ async function 引用塊(ref) {
  {
   const 改 = await 改連(ref);
   if (改) {
-   const h = 改.列表 ? 列表卡(改.列表, ref) : await 引用塊(改);
+   const h = 改.列表 ? await 列表卡(改.列表, ref) : await 引用塊(改);
    if (錄) 錄.引用[_K] = h;
    return h;
   }
@@ -1195,6 +1249,7 @@ async function 引用塊(ref) {
   const 單 = c && !Array.isArray(c) && typeof c === "object" ? c[修.樣式] || Object.values(c)[0] : c;
   if (k === "圖") {
    V._圖候選 = _圖候選(資料, 單, 基, 規, _解("圖"));
+   if (!_寬(協, ref)) V._圖候選 = V._圖候選.filter((p => !/橫幅卡\.webp/.test(p)));
    V.圖 = V._圖候選[0] || null;
   } else V[k] = _解(k)(_取(資料, 單, 基, 規));
   if (k === "名稱" && ref.類 === "寵物" && /_變異(\/|$)/.test(String(ref.名)) && V[k] && !/變異/.test(V[k])) V[k] += "(變異)";
@@ -1257,7 +1312,7 @@ async function 引用塊(ref) {
  }
  if (_有(ref.角標) && ref.類 !== "裝備") 疊 += `<span class="ov tag${ref.類 === "珍寶" ? " gd" : ""}">${esc(ref.角標)}</span>`;
  if (_有(ref.狀態)) 疊 += `<span class="ov bn">${esc(ref.狀態)}</span>`;
- const 原 = (_覆.版式 || 協.版式) === "原樣" ? " raw" : "";
+ const 原 = (_覆.版式 || 協.版式) === "原樣" ? " raw" + (_寬(協, ref) ? " wd" : "") : "";
  const _樣 = [ 框 ? `background-image:url('${框}')` : null, _比 && +_比 !== 1 ? `--比:${_比}` : null ].filter(Boolean).join(";");
  const 格 = `<span class="rfi${框 ? "" : " bare"}${原}"${_樣 ? ` style="${_樣}"` : ""}>${內}${疊}</span>`;
  let h = 格;
@@ -1292,14 +1347,14 @@ function _缺塊(ref, why) {
  return `<span class="obj miss" title="${字}">\n    <span class="rfi bare"><span class="ab">?</span></span>\n    <b>${esc(ref.名)}</b><i>${字}</i>${ref.附註 ? `<i>${esc(ref.附註)}</i>` : ""}</span>`;
 }
 
-let _上站P = null;
+let _上站P = null, _首卡P = null;
+
+const _首頁卡 = () => _首卡P || (_首卡P = fetch(帶版(基底() + "_首頁清單.json")).then((r => r.ok ? r.json() : null)).then((j => j && j.清單 || [])).catch((() => [])));
 
 function _上站類() {
  if (!_上站P) _上站P = (async () => {
   try {
-   const r = await fetch(帶版(基底() + "_首頁清單.json"));
-   const j = r.ok ? await r.json() : null;
-   return new Set((j && j.清單 || []).map((c => c.名 || c.類)).filter(Boolean));
+   return new Set((await _首頁卡()).map((c => c.名 || c.類)).filter(Boolean));
   } catch (e) {
    return null;
   }
@@ -1513,6 +1568,7 @@ async function 引用排(refs, 標題) {
 }
 
 const _錯字 = {
+ "殘鍾": "殘鐘",
  "是隻有": "是只有",
  "是隻能": "是只能",
  "是隻要": "是只要",
@@ -2054,4 +2110,61 @@ const 統計址 = window.統計址 || (location.hostname === "math-idiot.github.
    記("search", v, document.querySelectorAll(".jump a[href]").length);
   }), 1500);
  }));
+})();
+
+(() => {
+ if (!window.matchMedia || !matchMedia("(hover:hover)").matches) return;
+ let 泡 = null, 主 = null, 字 = "", 計 = 0;
+ const 收 = () => {
+  clearTimeout(計);
+  if (主) {
+   if (!主.hasAttribute("title")) 主.setAttribute("title", 字);
+   主.removeAttribute("aria-describedby");
+   主 = null;
+  }
+  if (泡) 泡.classList.remove("on");
+ };
+ const 擺 = () => {
+  if (!主 || !主.isConnected) return 收();
+  if (!泡) {
+   泡 = document.createElement("div");
+   泡.className = "tip";
+   泡.id = "_tip";
+   泡.setAttribute("role", "tooltip");
+   document.body.appendChild(泡);
+  }
+  泡.textContent = 字;
+  主.setAttribute("aria-describedby", "_tip");
+  const r = 主.getBoundingClientRect(), w = 泡.offsetWidth, h = 泡.offsetHeight, 寬 = document.documentElement.clientWidth;
+  const 中 = r.left + r.width / 2, x = Math.max(8, Math.min(寬 - w - 8, 中 - w / 2)), 下 = r.top < h + 14;
+  泡.style.left = x + "px";
+  泡.style.top = (下 ? r.bottom + 8 : r.top - h - 8) + "px";
+  泡.style.setProperty("--尖", Math.max(12, Math.min(w - 12, 中 - x)) + "px");
+  泡.classList.toggle("dn", 下);
+  泡.classList.add("on");
+ };
+ const 開 = (t, 慢) => {
+  const e = t && t.closest && t.closest("[title]");
+  if (!e || e === 主) return;
+  const v = e.getAttribute("title").trim();
+  if (!v) return;
+  收();
+  主 = e;
+  字 = v;
+  e.removeAttribute("title");
+  計 = setTimeout(擺, 慢);
+ };
+ document.addEventListener("mouseover", (e => {
+  if (主 && !主.contains(e.target)) 收();
+  開(e.target, 180);
+ }));
+ document.addEventListener("focusin", (e => {
+  if (e.target.matches && e.target.matches(":focus-visible")) 開(e.target, 0);
+ }));
+ document.addEventListener("focusout", 收);
+ document.addEventListener("mouseleave", 收);
+ for (const k of [ "scroll", "click", "keydown" ]) window.addEventListener(k, 收, {
+  capture: true,
+  passive: true
+ });
 })();

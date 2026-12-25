@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260358">
+<link rel="stylesheet" href="../共用.css?v=202612260558">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260358"></script>
+<script src="../共用.js?v=202612260558"></script>
 <script>const 成基 = () => 基底() + "成就/";
 
 const 鏈 = c => typeof c === "string" ? esc(c) : `<a class="lk" href="${c.列表 ? `../${encodeURIComponent(c.列表)}/${_靜態() ? "清單.html" : encodeURIComponent(c.列表 + "範本.html")}` : 跨頁(c.類, c.名) + (c.頁 ? (_靜態() ? "#頁=" : "?頁=") + encodeURIComponent(c.頁) : "")}">${esc(c.文)}</a>`;
@@ -93,7 +93,7 @@ function 捲到(次) {
 .pt img{width:20px;height:20px}
 .rw{display:flex;align-items:center;gap:var(--sp2);min-width:0}
 .rw .obj{width:auto;padding:0;flex:none}
-.rw .rfi{--c:44px}
+.rw .rfi{--c:var(--圖中)}
 .rw>span{font-size:13px;line-height:1.45;color:var(--fg2);min-width:0}
 .rw b{display:block;font:500 14px/1.4 var(--sans);color:var(--fg);font-variant-numeric:tabular-nums}
 .tier li{display:flex;align-items:center;gap:var(--sp4);padding:var(--sp2)}
@@ -116,8 +116,8 @@ function 捲到(次) {
   .ac.st li{padding-left:24px}
   .ac.st li::before{left:0}.ac.st li::after{left:4px}
   .ac .tx{grid-column:1/-1}
-  .rw .rfi{--c:36px}
-  .sub a{grid-template-columns:44px minmax(0,1fr) auto;gap:var(--sp3)}
+  .rw .rfi{--c:var(--圖中)}
+  .sub a{grid-template-columns:var(--圖中) minmax(0,1fr) auto;gap:var(--sp3)}
 }
 </style>
 </body></html>

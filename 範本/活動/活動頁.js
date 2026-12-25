@@ -10,7 +10,7 @@ const 系統根 = 素材根 + "系統/";
 
 const 目錄 = 設定.目錄 || [];
 
-if (typeof 錄 !== "undefined" && 錄 && (類別 === "玩法" || 類別 === "家族")) window._錄清單 = {
+if (typeof 錄 !== "undefined" && 錄 && [ "玩法", "家族", "活動", "商店", "招募", "儲值" ].includes(類別)) window._錄清單 = {
  "清單名": 目錄.slice(),
  "印子項": true
 };
@@ -165,7 +165,7 @@ function 依據板(x) {
  return `<h3 class="grp">判定依據</h3><ul class="sup">${d.map((([k, v]) => `<li>${粗(v)}<span class="ev">${esc(k)}</span></li>`)).join("")}</ul>`;
 }
 
-function 規則板(R) {
+function 規則板(R, 前 = "g") {
  if (!R) return 空("這一層沒有自己的規則說明。");
  if (R._讀不到) return "";
  const 段 = R.段落 || [];
@@ -174,10 +174,10 @@ function 規則板(R) {
   const t = s.文字 || "";
   if (s.層級 === "onetitle") 大 += `<h2>${rich(t)}</h2>`; else if (s.層級 === "twotitle") {
    標.push(t);
-   h += `<h3 id="g${標.length}">${rich(t)}</h3>`;
+   h += `<h3 id="${前}${標.length}">${rich(t)}</h3>`;
   } else h += `<p class="${/^（\d+）/.test(t) ? "ind" : ""}">${rich(t)}</p>`;
  }));
- const toc = 標.length > 1 ? `<div class="toc">${標.map(((t, i) => `<a href="javascript:void 0" data-go="g${i + 1}">${esc(t)}</a>`)).join("")}</div>` : "";
+ const toc = 標.length > 1 ? `<div class="toc">${標.map(((t, i) => `<a href="javascript:void 0" data-go="${前}${i + 1}">${esc(t)}</a>`)).join("")}</div>` : "";
  return `<div class="rule">${大}</div>` + toc + `<div class="rule">${h}</div>`;
 }
 
@@ -206,6 +206,11 @@ async function 系列板(頂, 路徑) {
  })));
  return `<div class="objs fam">${卡.join("")}</div>`;
 }
+
+const 橫幅們 = {
+ has: k => !!((_歸屬 || {}).橫幅 || {})[k],
+ get: k => _歸屬.橫幅[k]
+};
 
 const 本頁 = 路徑 => typeof _靜態 === "function" && _靜態() && !路徑.length ? "清單.html" : typeof _靜態 === "function" && _靜態() && 路徑.length ? 靜態路(類別, 路徑.join("/")) : "#/" + encodeURIComponent(類別) + "/" + 路徑.map(encodeURIComponent).join("/");
 
@@ -251,9 +256,8 @@ async function 分頁(x, 路徑, 基) {
   "附註": "綁定角色"
  });
  if (圖) 綁.push({
-  "類": "地圖",
+  "類": "歷練",
   "名": 圖,
-  "所屬活動": 路徑[0],
   "顯類型": false,
   "附註": "綁定地圖"
  });
@@ -275,28 +279,45 @@ async function 分頁(x, 路徑, 基) {
   "顯類型": false,
   "附註": 設定.上層附註 || "所屬活動"
  });
- const 資訊 = rows([ [ "名稱", () => x.名稱 ], [ "類型", () => x.類型 || 類型名(路徑.length) ], ...不列("檔期") ? [] : [ [ "檔期", () => 真(x.檔期) ] ], ...不列("規則鍵") ? [] : [ [ "規則鍵", () => 真(x.規則鍵) ] ], [ "解鎖條件", () => 真(x.解鎖條件) ], [ "開放時間", () => 真(x.開放時間) ] ], x) + 說明板(x) + (await 引用排(綁, "綁定") || `<h3 class="grp">綁定</h3>` + 空("沒有綁定")) + (不列("活動資源") ? "" : await 資源板(頂 && 頂.活動資源 || x.活動資源, 路徑[0]) || `<h3 class="grp">活動資源</h3>` + 空("沒有活動資源")) + (await 招募板(頂 && 頂.限定招募 || x.限定招募, 路徑[0]) || "") + (設定.有機制 && !設定.有機制(路徑) ? "" : 機制板(頂 && 頂.機制 || x.機制, 本層) || `<h3 class="grp">這個活動有哪些機制</h3>` + 空("沒有記到機制")) + (不列("數值") ? "" : 數值板(x)) + (不列("獎勵") ? "" : await 獎勵板(x)) + (不列("商品") ? "" : await 商品板(x));
+ const 資訊 = rows([ [ "名稱", () => x.名稱 ], [ "類型", () => x.類型 || 類型名(路徑.length) ], ...不列("檔期") ? [] : [ [ "檔期", () => 真(設定.檔期 ? 設定.檔期(x, 路徑) : x.檔期) ] ], ...不列("規則鍵") ? [] : [ [ "規則鍵", () => 真(x.規則鍵) ] ], [ "解鎖條件", () => 真(x.解鎖條件) ], [ "開放時間", () => 真(x.開放時間) ] ], x) + 說明板(x) + (await 引用排(綁, "綁定") || `<h3 class="grp">綁定</h3>` + 空("沒有綁定")) + (不列("活動資源") ? "" : await 資源板(頂 && 頂.活動資源 || x.活動資源, 路徑[0]) || `<h3 class="grp">活動資源</h3>` + 空("沒有活動資源")) + (await 招募板(頂 && 頂.限定招募 || x.限定招募, 路徑[0]) || "") + (設定.有機制 && !設定.有機制(路徑) ? "" : 機制板(頂 && 頂.機制 || x.機制, 本層) || `<h3 class="grp">這個活動有哪些機制</h3>` + 空("沒有記到機制")) + (不列("數值") ? "" : 數值板(x)) + (不列("獎勵") ? "" : await 獎勵板(x)) + (不列("商品") ? "" : await 商品板(x));
  const 頂層 = 路徑.length === 1;
- const 其他 = rows([ ...頂層 ? [ [ "別名", () => (x.別名 || []).length ? (x.別名 || []).join("、") : null ] ] : [] ], x) + 依據板(x) + (x._發佈範圍 ? `<h3 class="grp">這一頁只發佈「每一檔活動都有」的欄位</h3>\n      <ul class="bul">${(x._發佈範圍["上網頁(每一檔活動都有)"] || []).map((s => `<li>${粗(s)}</li>`)).join("")}</ul>\n      <h3 class="grp">以下只在素材裡留著,不上網頁</h3>\n      <ul class="bul">${(x._發佈範圍["只記錄不上網頁(舊活動拿不到)"] || []).map((s => `<li>${粗(s)}</li>`)).join("")}</ul>\n      <p class="note long">${粗(x._發佈範圍.為什麼 || "")}</p>` : "");
+ const 其他 = rows([ ...頂層 ? [ [ "別名", () => (x.別名 || []).length ? (x.別名 || []).join("、") : null ] ] : [] ], x) + 依據板(x) + (x._發佈範圍 && !不列("依據") ? `<h3 class="grp">這一頁只發佈「每一檔活動都有」的欄位</h3>\n      <ul class="bul">${(x._發佈範圍["上網頁(每一檔活動都有)"] || []).map((s => `<li>${粗(s)}</li>`)).join("")}</ul>\n      <h3 class="grp">以下只在素材裡留著,不上網頁</h3>\n      <ul class="bul">${(x._發佈範圍["只記錄不上網頁(舊活動拿不到)"] || []).map((s => `<li>${粗(s)}</li>`)).join("")}</ul>\n      <p class="note long">${粗(x._發佈範圍.為什麼 || "")}</p>` : "");
  const 系 = 設定.有系列 && !設定.有系列(路徑) ? "" : await 系列板(頂, 路徑);
  const 加 = 設定.加分頁 ? await 設定.加分頁(x, 路徑, 基) : [];
- return [ [ "資訊", 收緊(資訊) + (設定.資訊附加 ? await 設定.資訊附加(x, 路徑, 基) : "") ], [ "規則原文", 規則板(規) || 空("沒有規則原文") ], ...設定.有系列 && !設定.有系列(路徑) ? [] : [ [ "系列活動", 系 || 空("沒有系列活動") ] ], ...加, [ "其他", 其他 ] ];
+ return [ [ "資訊", 收緊(資訊) + (設定.資訊附加 ? await 設定.資訊附加(x, 路徑, 基) : "") ], [ "規則原文", 設定.規則頁 && await 設定.規則頁(x, 路徑, 基) || 規則板(規) || 空("沒有規則原文") ], ...設定.有系列 && !設定.有系列(路徑) ? [] : [ [ "系列活動", 系 || 空("沒有系列活動") ] ], ...加, [ "其他", 其他 ] ];
 }
 
 async function render(路徑) {
  const 基 = 活徑(路徑);
+ await 載歸屬();
  const x = await 讀(基 + "/資訊.json");
  const app = document.getElementById("app");
  if (x._讀不到 && !路徑.length && !設定.根名) {
+  const 歸 = _歸屬.區[類別];
+  if (歸) {
+   const 段 = await Promise.all(歸.map((async ([區, L]) => {
+    const 有 = await Promise.all(L.map((([c, n]) => 橫幅們.has(c + "/" + n))));
+    const 橫 = L.filter(((_, i) => 有[i])), 圓 = L.filter(((_, i) => !有[i]));
+    return (區 ? `<h2 class="grp">${esc(區)}</h2>` : "") + (橫.length ? `<div class="bnrs">${橫.map((([c, n]) => `<a class="bnr${橫幅們.get(c + "/" + n) > 2.5 ? " w" : ""}" href="${跨頁(c, n)}"><img src="${window.素材基底}${c}/${encodeURIComponent(n)}/橫幅卡.webp" alt="${esc(n)}" style="aspect-ratio:${橫幅們.get(c + "/" + n)}"></a>`)).join("")}</div>` : "") + (圓.length ? `<div class="objs set">${(await 排美術(await Promise.all(圓.map((([c, n]) => n ? 引用塊({
+     "類": c,
+     "名": n,
+     "顯類型": false
+    }) : `<a class="obj" href="../${encodeURIComponent(c)}/${encodeURIComponent(_靜態() ? "清單.html" : c + "範本.html")}"><span class="rfi bare raw"><img src="${window.素材基底}系統/畫冊入口.png" alt=""></span><b>${esc(c)}</b></a>`))))).join("").replace(/·(?=[^<>"]*<\/b>)/g, "·<wbr>")}</div>` : "");
+   })));
+   app.innerHTML = `<div class="bar">${麵包(類別)}${挑()}${切色鈕}</div>\n      <h1 class="title" style="margin:0 0 var(--sp3)">${esc(類別)}</h1>\n      <p class="note" style="margin:0 0 var(--sp4)">共 ${歸.reduce(((s, [, L]) => s + L.length), 0)} 筆 · 點一個看詳情</p>${段.join("")}`;
+   document.title = 類別 + " · 巡夢圖鑑";
+   return;
+  }
   const 分 = 設定.清單分區 || [ [ "", 目錄 ] ];
-  const 卡 = await Promise.all(分.map((async ([區, L, 縮]) => (區 ? `<h2 class="grp">${縮 ? `<img class="ent" src="${縮}" alt="">` : ""}${esc(區)}</h2>` : "") + `<div class="objs set">${(await Promise.all(L.map((n => 引用塊(區 ? {
+  const 橫卡 = L => `<div class="bnrs cap">${L.map((n => `<a class="bnr" href="${本頁([ n ])}"><span><img src="${活徑([ n ])}/入口圖.png" alt="" loading="lazy"></span><b>${esc((設定.名稱表 || {})[n] || n)}</b></a>`)).join("")}</div>`;
+  const 卡 = await Promise.all(分.map((async ([區, L, 縮]) => (區 ? `<h2 class="grp">${縮 ? `<img class="ent" src="${縮}" alt="">` : ""}${esc(區)}</h2>` : "") + (設定.橫卡 ? 橫卡(L) : `<div class="objs set">${(await Promise.all(L.map((n => 引用塊(區 ? {
    "類": 類別,
    "名": n,
    "顯類型": false
   } : {
    "類": 類別,
    "名": n
-  }))))).join("").replace(/·(?=[^<>"]*<\/b>)/g, "·<wbr>")}</div>`)));
+  }))))).join("").replace(/·(?=[^<>"]*<\/b>)/g, "·<wbr>")}</div>`))));
   app.innerHTML = `<div class="bar">${麵包(類別)}${挑()}${切色鈕}</div>\n      <h1 class="title" style="margin:0 0 var(--sp3)">${esc(類別)}</h1>\n      <p class="note" style="margin:0 0 var(--sp4)">共 ${目錄.length} 筆 · 點一個看詳情</p>\n      ${卡.join("")}`;
   document.title = 類別 + " · 巡夢圖鑑";
   return;
@@ -327,9 +348,9 @@ async function render(路徑) {
    }
   }
  }
- const 屑 = 麵包(類別, 路徑.map(((n, i) => [ i === 路徑.length - 1 ? 名 : n, 本頁(路徑.slice(0, i + 1)) ])));
+ const 屑 = 麵包(類別, 路徑.map(((n, i) => [ i === 路徑.length - 1 ? 名 : n, 本頁(路徑.slice(0, i + 1)), n ])));
  if (typeof 價畫 === "function") for (const t of 頁) t[1] = await 價畫(t[1]);
- app.innerHTML = `\n  <div class="bar">${屑}${挑()}\n    ${切色鈕}</div>\n  ${!橫 && x.不放主圖 ? "" : `<div class="ahero${橫 ? "" : " ph"}">\n    ${橫 ? `<img class="bn" src="${橫基}/${橫}" alt="${esc(名)} 主圖">` : ""}\n    ${橫 && 字 && !(自己的主圖 && x.主圖已含標題) ? `<span class="vn"></span><span class="tx"><img src="${基}/${字}" alt="${esc(名)}"></span>` : ""}\n    ${橫 ? "" : `<span class="phtx">${字 ? `<img src="${基}/${字}" alt="${esc(名)}">` : `<b>${esc(名)}</b><i>還沒有主圖</i>`}</span>`}\n  </div>`}\n  <div class="ahd">\n    <div class="l">\n      <h1 class="title">${esc(名)}</h1>\n      <p class="kind">${esc([ x.類型 || 類型名(路徑.length), 真(x.檔期) && !不列("檔期") ? "檔期 " + x.檔期 : null, 真(x.綁定角色) ].filter((t => t && t !== 名)).join(" · "))}</p>\n    </div>\n    ${入 ? `<span class="entry"><img src="${基}/入口圖.png" alt=""><b>入口圖</b></span>` : ""}\n  </div>\n  <div class="tabwrap"><div class="tabs" role="tablist">${頁.map(((t, i) => `<button class="tab" role="tab" aria-selected="${i === 選中頁籤}" data-tab="${i}">${esc(t[0])}</button>`)).join("")}</div></div>\n  ${頁.map(((t, i) => `<div class="panel"${i === 選中頁籤 ? "" : " hidden"}>${t[1]}</div>`)).join("")}`;
+ app.innerHTML = `\n  <div class="bar">${屑}${挑()}\n    ${切色鈕}</div>\n  ${!橫 && (x.不放主圖 || !字) ? "" : `<div class="ahero${橫 ? "" : " ph"}">\n    ${橫 ? `<img class="bn" src="${橫基}/${橫}" alt="${esc(名)} 主圖">` : ""}\n    ${橫 && 字 && !(自己的主圖 && x.主圖已含標題) ? `<span class="vn"></span><span class="tx"><img src="${基}/${字}" alt="${esc(名)}"></span>` : ""}\n    ${橫 ? "" : `<span class="phtx">${字 ? `<img src="${基}/${字}" alt="${esc(名)}">` : `<b>${esc(名)}</b><i>還沒有主圖</i>`}</span>`}\n  </div>`}\n  <div class="ahd">\n    <div class="l">\n      <h1 class="title">${esc(名)}</h1>\n      <p class="kind">${esc([ x.類型 || 類型名(路徑.length), 真(x.檔期) && !不列("檔期") ? "檔期 " + (設定.檔期 ? 設定.檔期(x, 路徑) : x.檔期) : null, 真(x.綁定角色) ].filter((t => t && t !== 名)).join(" · "))}</p>\n    </div>\n    ${入 ? `<span class="entry"><img src="${基}/入口圖.png" alt=""><b>入口圖</b></span>` : ""}\n  </div>\n  <div class="tabwrap"><div class="tabs" role="tablist">${頁.map(((t, i) => `<button class="tab" role="tab" aria-selected="${i === 選中頁籤}" data-tab="${i}">${esc(t[0])}</button>`)).join("")}</div></div>\n  ${頁.map(((t, i) => `<div class="panel"${i === 選中頁籤 ? "" : " hidden"}>${t[1]}</div>`)).join("")}`;
 }
 
 let draw = function() {

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>商店 · 巡夢圖鑑</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../共用.css?v=202612260558">
+<link rel="stylesheet" href="../活動/活動頁.css?v=202612260558">
+</head><body><div class="page" id="app"></div>
+<script src="../共用.js?v=202612260558"></script>
+<script src="../活動/活動頁件.js?v=202612260558"></script>
+<script>自資源.派遣令 = {
+ "所屬商店": "派遣兌換"
+};
+
+const 註 = t => `<p class="note">${esc(t)}</p>`;
+
+const 點 = L => `<ul class="bul">${L.map((t => `<li>${esc(t)}</li>`)).join("")}</ul>`;
+
+const 限字 = s => String(s || "").replace(/\s*限\s*(\d+)$/, " $1 次").trim();
+
+const 售價 = o => o.價.map(((p, i) => !i && o.至 ? 價(p).replace("", "～" + N(o.至) + "") : 價(p)));
+
+async function 售列(L) {
+ return `<div class="sale">${(await Promise.all(L.map((async o => {
+  const 項 = [ ...售價(o).map(((h, i) => [ i ? "" : "價格", h ])), [ "原價", o.原價 && 價(o.原價) ], o.優惠 ? [ o.優惠.標, 價(o.優惠.價) ] : [], [ "限購", o.限購 && esc(限字(o.限購)) ], [ "條件", o.解鎖 && esc(o.解鎖) ] ].filter((r => r[1]));
+  return `<div class="it"><div class="objs fam">${await 物(o.物)}</div><dl>${項.map((([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`)).join("")}</dl></div>`;
+ })))).join("")}</div>`;
+}
+
+const 具表 = L => {
+ const 同 = new Set(L.map((o => o.限購))).size === 1;
+ return (同 && L[0].限購 ? 註("每件家具限購：" + 限字(L[0].限購)) : "") + `<table class="aff"><thead><tr><th>家具</th><th>家具組</th><th>價格</th>${同 ? "" : "<th>限購</th>"}</tr></thead><tbody>${L.map((o => `<tr><td>${esc(o.物.家具名)}</td><td>${esc(o.物.家具組 || "")}</td><td>${售價(o).join("")}</td>${同 ? "" : `<td>${esc(限字(o.限購))}</td>`}</tr>`)).join("")}</tbody></table>`;
+};
+
+async function 一組(g) {
+ const 具 = g.商品.filter((o => o.物.家具名)), 餘 = g.商品.filter((o => !o.物.家具名));
+ return (g.說明 ? 註(g.說明) + (g.相關 ? await 排(g.相關) : "") : "") + (餘.length ? 標("商品") + await 售列(餘) : "") + (具.length ? (餘.length ? 標("家具") : "") + 具表(具) : "");
+}
+
+async function 加頁(x, 路徑, 基) {
+ const d = 路徑.length === 1 && await _讀(基 + "/商品.json");
+ if (!d) return [];
+ const 補 = d.補充, 出 = [ [ "商品", 切組(await Promise.all(d.分頁.map((async g => [ g.名, await 一組(g) ])))) ] ];
+ if (補 && 補.期) 出.push([ "檔期", 標("檔期") + 字列(補.期.map((([a, b]) => [ a, "", b ]))) + 標(補.標題) + 字列(補.列.map((([a, p]) => [ a, 價(p) ]))) ]); else if (補) 出[0][1] += 標(補.標題) + (補.列 ? 字列(補.列) : await 排(補.物));
+ return 出;
+}
+
+async function 資訊尾(x, 路徑) {
+ if (!路徑.length) return "";
+ return 標("進入位置") + 註(x.進入位置) + (x.所屬玩法 ? await 排(x.所屬玩法) : "") + 標("使用貨幣") + await 排(x.使用貨幣) + (x.刷新週期 ? 標("刷新週期") + 點(x.刷新週期) : "");
+}
+
+window.活動頁設定 = {
+ "根類": "商店",
+ "目錄": [],
+ "預設": "",
+ "類型預設": () => "商店",
+ "加分頁": 加頁,
+ "資訊附加": 資訊尾,
+ "有機制": () => false,
+ "有系列": () => false,
+ "不列": [ "檔期", "規則鍵", "數值", "獎勵", "商品" ]
+};</script>
+<script>(async () => {
+ const j = await _讀(window.素材基底 + "商店/_索引.json");
+ window.活動頁設定.目錄 = (j && j.清單 || []).map((o => o.名));
+ if (typeof 錄 !== "undefined" && 錄) window._錄清單 = {
+  "清單名": window.活動頁設定.目錄.slice(),
+  "印子項": true
+ };
+ const s = document.createElement("script");
+ s.src = "../活動/活動頁.js" + (window._頁版 || "");
+ document.body.appendChild(s);
+})();</script>
+</body></html>
