@@ -5,8 +5,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612251842">
-<link rel="stylesheet" href="../活動/活動頁.css?v=202612251842">
+<link rel="stylesheet" href="../共用.css?v=202612260120">
+<link rel="stylesheet" href="../活動/活動頁.css?v=202612260120">
 <style>
 .lb{display:flex;flex-direction:column;margin:0 0 var(--sp4)}
 .lb .r{display:grid;grid-template-columns:104px minmax(0,1fr);gap:var(--sp3);align-items:center;padding:var(--sp2) 0;border-bottom:1px solid var(--line2)}
@@ -20,9 +20,19 @@
 .day .t em{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--fg3)}
 .day .alt{margin-top:var(--sp2);padding-left:var(--sp3);border-left:2px solid var(--line)}
 @media (max-width:720px){.lb .r{grid-template-columns:84px minmax(0,1fr);gap:var(--sp2)}}
+/* 時裝禮盒:一期一列(橫幅左、內容右) */
+.gb{display:grid;grid-template-columns:240px minmax(0,1fr);gap:var(--sp4);padding:var(--sp4) 0;border-bottom:1px solid var(--line2)}
+.gb>.bn2{width:240px;height:auto;align-self:start}
+.gb h4{margin:0 0 var(--sp1);font:500 17px/1.5 var(--sans);color:var(--fg)}
+.gb h4 span{margin-left:8px;font-weight:400;font-size:13px;color:var(--fg2)}
+.gb h5{margin:var(--sp3) 0 var(--sp1);font:500 14px/1.5 var(--sans);color:var(--fg2)}
+.gb summary{cursor:pointer;margin-top:var(--sp3);min-height:40px;display:flex;align-items:center;font-size:14px;color:var(--fg)}
+.gb summary::before{content:"＋";margin-right:6px}
+.gb details[open]>summary::before{content:"－"}
+@media (max-width:720px){.gb{grid-template-columns:minmax(0,1fr);gap:var(--sp2)}}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612251842"></script>
+<script src="../共用.js?v=202612260120"></script>
 <script>let _本玩法 = "", _資源名 = {};
 
 async function 解碼(c) {
@@ -282,7 +292,35 @@ async function 總獎勵卡(r) {
  return 卡排(m);
 }
 
+async function 禮盒板(期們) {
+ const 碼 = c => /^\d+_\d+$/.test(c) && c.startsWith("18_") ? c + "_1" : c;
+ const 價字 = async c => {
+  const r = await 解碼(c);
+  return r ? r.名 + " " + r.量 : "";
+ };
+ const 列 = async o => {
+  const 總 = o.其他獎勵 ? [ ...o.SSR, ...o.其他獎勵 ].reduce(((a, b) => a + b.權重), 0) : 0;
+  const 率 = w => 總 ? (w / 總 * 100).toFixed(2) + "%" : null;
+  const SR = o.其他獎勵 ? o.其他獎勵.filter((e => e.碼.startsWith("18_"))) : o.轉換.filter((t => !o.SSR.some((s => s.碼 === t.碼))));
+  const 排 = async L => (await Promise.all(L.map((e => 碼卡(碼(e.碼), 率(e.權重)))))).join("");
+  let 細 = "";
+  if (o.其他獎勵) 細 += `<h5>其他獎勵</h5><div class="objs fam">${await 排(o.其他獎勵.filter((e => !e.碼.startsWith("18_"))))}</div>`;
+  if ((o.達成 || []).length) 細 += `<h5>收集達成</h5><div class="lb">${(await Promise.all(o.達成.map((async (t, i) => `<div class="r"><b>集齊 ${esc((/(\d+)件/.exec(t.文) || [ 0, i + 1 ])[1])} 件</b><div class="objs fam">${await 碼卡(t.碼)}</div></div>`)))).join("")}</div>`;
+  if ((o.兌換 || []).length) 細 += `<h5>部件兌換</h5><div class="objs fam">${(await Promise.all(o.兌換.map((async e => 碼卡(碼(e.碼), await 價字(e.價) + (e.限 > 0 ? " · 限 " + e.限 : " · 不限次數")))))).join("")}</div>`;
+  if ((o.助力 || []).length) 細 += `<h5>抽卡助力</h5><div class="lb">${(await Promise.all(o.助力.map((async t => `<div class="r"><b>${esc(t.名)}</b><div class="objs fam">${await 碼卡(t.碼)}</div></div>`)))).join("")}</div>`;
+  const 日 = (o.檔期 || []).map((d => d[0].replace(/-/g, "/") + "～" + d[1].slice(5).replace("-", "/"))).join("、");
+  return `<section class="gb">${o.橫幅 ? `<img class="bn2" loading="lazy" width="272" height="120" src="${window.素材基底}玩法/${encodeURIComponent("時裝禮盒")}/${o.橫幅.split("/").map(encodeURIComponent).join("/")}" alt="${esc(o.名)}">` : "<span></span>"}\n      <div><h4>${esc(o.名)}${日 ? `<span>${esc(日)}</span>` : ""}</h4>\n      <h5>限定 SSR</h5><div class="objs fam">${await 排(o.SSR)}</div>\n      ${SR.length ? `<h5>SR</h5><div class="objs fam">${await 排(SR)}</div>` : ""}\n      ${細 ? `<details><summary>其他獎勵、達成、兌換</summary>${細}</details>` : ""}</div></section>`;
+ };
+ return (await Promise.all(期們.map(列))).join("");
+}
+
 async function 獎勵分頁(x, 路徑) {
+ if (路徑[路徑.length - 1] === "時裝禮盒") {
+  _本玩法 = "時裝禮盒";
+  const g = await _讀(window.素材基底 + "玩法/" + encodeURIComponent("時裝禮盒") + "/禮盒.json");
+  const 轉 = await 碼卡("2_856_20", "SSR 重複時"), 轉2 = await 碼卡("2_856_5", "SR 重複時");
+  return [ [ "獎勵", `<h3 class="grp">開啟消耗</h3><div class="objs fam">${await 碼卡("2_851_1", "每次")}</div>\n      <p class="note">60 抽內必得一件還沒有的限定 SSR 部件，剩餘抽數會留到下一期。</p>\n      <h3 class="grp">重複部件轉換</h3><div class="objs fam">${轉}${轉2}</div>\n      <h3 class="grp">歷期禮盒</h3>` + await 禮盒板(g && g.期 || []) ] ];
+ }
  const 名 = 路徑[路徑.length - 1];
  const 全 = await _讀(window.素材基底 + "玩法/_獎勵.json");
  const r = 全 && 全.表 && 全.表[名] || {};
@@ -315,6 +353,7 @@ async function 獎勵分頁(x, 路徑) {
 }
 
 async function 資訊附加(x, 路徑) {
+ if (路徑[路徑.length - 1] === "時裝禮盒") return "";
  const 名 = 路徑[路徑.length - 1];
  const 全 = await _讀(window.素材基底 + "玩法/_獎勵.json");
  const r = 全 && 全.表 && 全.表[名] || {};
