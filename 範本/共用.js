@@ -1052,7 +1052,7 @@ function _取(資料, 候選, 夾, 規) {
  return null;
 }
 
-const _可改 = new Set([ "玩法", "商店", "活動", "招募", "儲值", "歷練", "夥伴", "資源" ]);
+const _可改 = new Set([ "家族", "玩法", "商店", "活動", "招募", "儲值", "歷練", "夥伴", "資源" ]);
 
 async function 改連(ref) {
  const 名 = String(ref.名);
