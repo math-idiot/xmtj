@@ -259,12 +259,12 @@ async function render(路徑) {
    "類": 類別,
    "名": n
   }))));
-  app.innerHTML = `<div class="bar">${麵包(類別)}${挑()}<button class="btn" id="th">深淺色</button></div>\n      <h1 class="title" style="margin:0 0 var(--sp3)">${esc(類別)}</h1>\n      <p class="note" style="margin:0 0 var(--sp4)">共 ${目錄.length} 筆 · 點一個看詳情</p>\n      <div class="objs set">${卡.join("")}</div>`;
+  app.innerHTML = `<div class="bar">${麵包(類別)}${挑()}${切色鈕}</div>\n      <h1 class="title" style="margin:0 0 var(--sp3)">${esc(類別)}</h1>\n      <p class="note" style="margin:0 0 var(--sp4)">共 ${目錄.length} 筆 · 點一個看詳情</p>\n      <div class="objs set">${卡.join("")}</div>`;
   document.title = 類別 + " · 巡夢圖鑑";
   return;
  }
  if (x._讀不到) {
-  app.innerHTML = `<div class="bar">${麵包(類別)}\n      <span class="sp"></span><button class="btn" id="th">深淺色</button></div>\n      <h1 class="title">讀不到資料</h1>\n      <div class="bad" style="margin-top:var(--sp4)">\n        找不到 <code>${esc(x._路)}</code><br><br>\n        1. <b>直接用檔案開啟(file://)</b> —— 瀏覽器不准這樣讀 json,\n           請用本機伺服器開這一頁<br>\n        2. <b>素材/${esc(類別)}/ 裡沒有這一筆</b> —— 這張讀的是 <code>${esc(活動根)}</code>。\n      </div>`;
+  app.innerHTML = `<div class="bar">${麵包(類別)}\n      <span class="sp"></span>${切色鈕}</div>\n      <h1 class="title">讀不到資料</h1>\n      <div class="bad" style="margin-top:var(--sp4)">\n        找不到 <code>${esc(x._路)}</code><br><br>\n        1. <b>直接用檔案開啟(file://)</b> —— 瀏覽器不准這樣讀 json,\n           請用本機伺服器開這一頁<br>\n        2. <b>素材/${esc(類別)}/ 裡沒有這一筆</b> —— 這張讀的是 <code>${esc(活動根)}</code>。\n      </div>`;
   return;
  }
  const 頁 = await 分頁(x, 路徑, 基);
@@ -289,7 +289,7 @@ async function render(路徑) {
   }
  }
  const 屑 = 麵包(類別, 路徑.map(((n, i) => [ i === 路徑.length - 1 ? 名 : n, 本頁(路徑.slice(0, i + 1)) ])));
- app.innerHTML = `\n  <div class="bar">${屑}${挑()}\n    <button class="btn" id="th">深淺色</button></div>\n  <div class="ahero${橫 ? "" : " ph"}">\n    ${橫 ? `<img class="bn" src="${橫基}/${橫}" alt="${esc(名)} 主圖">` : ""}\n    ${橫 && 字 && !(自己的主圖 && x.主圖已含標題) ? `<span class="vn"></span><span class="tx"><img src="${基}/${字}" alt="${esc(名)}"></span>` : ""}\n    ${橫 ? "" : `<span class="phtx">${字 ? `<img src="${基}/${字}" alt="${esc(名)}">` : `<b>${esc(名)}</b><i>還沒有主圖</i>`}</span>`}\n  </div>\n  <div class="ahd">\n    <div class="l">\n      <h1 class="title">${esc(名)}</h1>\n      <p class="kind">${esc([ x.類型 || 類型名(路徑.length), 真(x.檔期) && !不列("檔期") ? "檔期 " + x.檔期 : null, 真(x.綁定角色) ].filter(Boolean).join(" · "))}</p>\n    </div>\n    ${入 ? `<span class="entry"><img src="${基}/入口圖.png" alt=""><b>入口圖</b></span>` : ""}\n  </div>\n  <div class="tabwrap"><div class="tabs" role="tablist">${頁.map(((t, i) => `<button class="tab" role="tab" aria-selected="${i === 選中頁籤}" data-tab="${i}">${esc(t[0])}</button>`)).join("")}</div></div>\n  ${頁.map(((t, i) => `<div class="panel"${i === 選中頁籤 ? "" : " hidden"}>${t[1]}</div>`)).join("")}`;
+ app.innerHTML = `\n  <div class="bar">${屑}${挑()}\n    ${切色鈕}</div>\n  <div class="ahero${橫 ? "" : " ph"}">\n    ${橫 ? `<img class="bn" src="${橫基}/${橫}" alt="${esc(名)} 主圖">` : ""}\n    ${橫 && 字 && !(自己的主圖 && x.主圖已含標題) ? `<span class="vn"></span><span class="tx"><img src="${基}/${字}" alt="${esc(名)}"></span>` : ""}\n    ${橫 ? "" : `<span class="phtx">${字 ? `<img src="${基}/${字}" alt="${esc(名)}">` : `<b>${esc(名)}</b><i>還沒有主圖</i>`}</span>`}\n  </div>\n  <div class="ahd">\n    <div class="l">\n      <h1 class="title">${esc(名)}</h1>\n      <p class="kind">${esc([ x.類型 || 類型名(路徑.length), 真(x.檔期) && !不列("檔期") ? "檔期 " + x.檔期 : null, 真(x.綁定角色) ].filter(Boolean).join(" · "))}</p>\n    </div>\n    ${入 ? `<span class="entry"><img src="${基}/入口圖.png" alt=""><b>入口圖</b></span>` : ""}\n  </div>\n  <div class="tabwrap"><div class="tabs" role="tablist">${頁.map(((t, i) => `<button class="tab" role="tab" aria-selected="${i === 選中頁籤}" data-tab="${i}">${esc(t[0])}</button>`)).join("")}</div></div>\n  ${頁.map(((t, i) => `<div class="panel"${i === 選中頁籤 ? "" : " hidden"}>${t[1]}</div>`)).join("")}`;
 }
 
 let draw = function() {
