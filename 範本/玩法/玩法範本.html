@@ -5,8 +5,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260558">
-<link rel="stylesheet" href="../活動/活動頁.css?v=202612260558">
+<link rel="stylesheet" href="../共用.css?v=202612260738">
+<link rel="stylesheet" href="../活動/活動頁.css?v=202612260738">
 <style>
 .day{margin:0 0 var(--sp4)}
 .day h4{margin:0 0 var(--sp1);font:500 15px/1.6 var(--sans);color:var(--fg)}
@@ -24,10 +24,27 @@
 .gb h4{margin:0 0 var(--sp2);font:500 17px/1.5 var(--sans);color:var(--fg)}
 .gb h4 span{margin-left:8px;font-weight:400;font-size:13px;color:var(--fg2)}
 @media (max-width:720px){.gb{grid-template-columns:minmax(0,1fr);gap:var(--sp2)}}
+/* 手機:獎勵一排四格 */
+@media (max-width:720px){.lb:not(.sh) .r:not(.ti) .objs.fam .obj{flex:0 0 calc((100% - 18px) / 4);width:calc((100% - 18px) / 4)}}
+.note+.zs,.note+.ls,.note+.lb{margin-top:var(--sp3)}
+/* 手機:商品列左欄和間距收窄,「林間珍草 140～165」才不會超出卡片 */
+@media (max-width:720px){.sale .it{--格寬:80px;gap:var(--sp2)}.sale dl>div{gap:var(--sp2)}.sale dd .pr{margin:2px 0;gap:4px}}
+/* 沒有圖示的拉桿不留圖示的位置;翻牌獎勵不畫虛線框 */
+.rgtop .rgicon:empty{display:none}
+.objs.grid9{grid-template-columns:repeat(3,var(--格寬));gap:var(--sp3)}
+.g9{padding:0;border:0;min-height:0}
+/* 積分來源:一項一列 */
+.jf{margin:0 0 var(--sp4);padding:0;list-style:none}
+.jf li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0 var(--sp3);align-items:center;padding:var(--列白) 0;border-bottom:1px solid var(--line2);font-size:14px;line-height:1.6;break-inside:avoid}
+.jf .obj{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;width:auto;padding:0}
+.jf .obj>.rfi{--c:var(--圖中);flex:none}
+.jf .obj>b{font:500 14px/1.5 var(--sans);color:var(--fg);text-align:left}
+.jf small{display:block;font-size:13px;color:var(--fg2)}
+@media (min-width:900px){.jf{columns:2;column-gap:48px}}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260558"></script>
-<script src="../活動/活動頁件.js?v=202612260558"></script>
+<script src="../共用.js?v=202612260738"></script>
+<script src="../活動/活動頁件.js?v=202612260738"></script>
 <script>let _本玩法 = "", _資源名 = {};
 
 async function 解碼(c) {
@@ -238,7 +255,7 @@ async function 階段梯(r, 鍵) {
  }
  if (r.靈感迸發) {
   const g = r.靈感迸發;
-  h += `<h3 class="grp">靈感迸發(奇遇)</h3><p class="note">${esc([ g.觸發, g.每日上限 ? "每日最多 " + g.每日上限 + " 次" : "" ].filter(Boolean).join(" · "))}</p>` + `<h4 class="way">穩中求寶</h4><div class="objs fam"><span class="src"><b>消耗</b></span>${await 碼卡(g.穩中求寶.消耗)}<span class="src"><b>必得</b></span>${await 碼卡(g.穩中求寶.獎勵)}</div>` + `<h4 class="way">放手一搏</h4><div class="objs fam"><span class="src"><b>不消耗</b><i>${esc(g.放手一搏.機率 != null ? Math.round(g.放手一搏.機率 * 100) + "% 得" : "")}</i></span>${await 碼卡(g.放手一搏.獎勵)}</div>`;
+  h += `<h3 class="grp">靈感迸發(奇遇)</h3><p class="note">${esc([ g.觸發, g.每日上限 ? "每日最多 " + g.每日上限 + " 次" : "" ].filter(Boolean).join(" · "))}</p>` + `<h4 class="way">穩中求寶</h4><div class="lb"><div class="r"><b>消耗</b><div class="objs fam">${await 碼卡(g.穩中求寶.消耗)}</div></div><div class="r"><b>必定獲得</b><div class="objs fam">${await 碼卡(g.穩中求寶.獎勵)}</div></div></div>` + `<h4 class="way">放手一搏</h4><div class="lb"><div class="r"><b>${esc(g.放手一搏.機率 != null ? Math.round(g.放手一搏.機率 * 100) + "% 機率獲得" : "有機率獲得")}<small>不消耗夢絲</small></b><div class="objs fam">${await 碼卡(g.放手一搏.獎勵)}</div></div></div>`;
  }
  return h;
 }
@@ -251,6 +268,30 @@ async function 合碼(串們) {
   m.set(k, (m.get(k) || 0) + (+(兩 ? g[1] : g[2]) || 1));
  }
  return [ ...m ].map((([k, n]) => k + "_" + n)).join(",");
+}
+
+async function 碼列板(L, 頭) {
+ const 列 = await Promise.all(L.map((async o => {
+  const 碼 = String(o.獎勵碼).split(",").map((s => s.trim())).filter(Boolean);
+  return {
+   o: o,
+   "物": await Promise.all(碼.map((async c => {
+    const r = await 解碼(c);
+    if (!r) return null;
+    if (r.所屬玩法) 自資源[r.名] = {
+     "所屬玩法": r.所屬玩法
+    };
+    return {
+     "類": r.類,
+     "名": r.名,
+     "量": r.量,
+     "天數": (/^215_\d+_(\d+)$/.exec(c) || [])[1] / 86400 || null
+    };
+   })))
+  };
+ })));
+ if (列.some((q => q.物.includes(null)))) return `<div class="lb">${(await Promise.all(L.map((async o => `<div class="r"><b>${頭(o)}</b><div class="objs fam">${await 碼卡(o.獎勵碼)}</div></div>`)))).join("")}</div>`;
+ return 列板(列, (q => 頭(q.o)), (q => q.物));
 }
 
 async function 名次板(榜們) {
@@ -287,6 +328,22 @@ async function 總獎勵卡(r) {
  return 卡排(m);
 }
 
+document.addEventListener("click", (e => {
+ const a = e.target.closest("[data-到頁]");
+ if (!a) return;
+ e.preventDefault();
+ const t = [ ...document.querySelectorAll("[data-tab]") ].find((b => b.textContent.trim() === a.dataset.到頁));
+ if (!t) return;
+ t.click();
+ const 板 = document.querySelectorAll(".panel")[+t.dataset.tab], z = 板 && [ ...板.querySelectorAll("[data-zg]") ].find((b => b.textContent.trim() === a.dataset.到組));
+ if (z) {
+  z.click();
+  requestAnimationFrame((() => z.closest(".zs").scrollIntoView({
+   block: "start"
+  })));
+ }
+}));
+
 const 卡池類 = [ "華裳歸夢", "時裝禮盒" ];
 
 async function 禮盒頁(o) {
@@ -321,6 +378,11 @@ async function 歷期頁(種, 期們) {
  }))))).join("")}</div></div></section>`)))).join("");
 }
 
+const 上限字 = t => {
+ const m = /^每日上限 (\D+?) (\d+)$/.exec(t);
+ return m ? `${m[1]}每日最多 ${m[2]}` : t.replace("每日上限", "每日最多");
+};
+
 async function 獎勵分頁(x, 路徑, 基) {
  if (玩法頁[路徑[0]]) return 玩法頁[路徑[0]].分頁(x, 基);
  if (卡池類.includes(路徑[0])) {
@@ -339,14 +401,13 @@ async function 獎勵分頁(x, 路徑, 基) {
  let h = "";
  const 來 = r.積分來源 || [];
  const 單 = r.需求單位 || "積分";
- h += `<h3 class="grp">積分來源</h3>` + (r.每日 ? 每日板(r.每日) : 來.length ? `<div class="objs fam">${(await Promise.all(來.map((o => 引用塊({
+ h += `<h3 class="grp">積分來源</h3>` + (r.每日 ? 每日板(r.每日) : 來.length ? `<ul class="jf">${(await Promise.all(來.map((async o => `<li>${await 引用塊({
   "類": o.類,
   "名": o.名,
-  "顯類型": false,
-  "附註": "+" + o.積分 + " " + 單 + (o.上限 ? " · " + o.上限 : "")
- }))))).join("")}</div>` : 空(r.需求單位 ? "歷練消耗行動力時有機率獲得" + r.需求單位 : "沒有"));
+  "顯類型": false
+ })}<span>每次 +${esc(o.積分)} ${esc(單)}${o.上限 ? `<small>${esc(上限字(o.上限))}</small>` : ""}</span></li>`)))).join("")}</ul>` : 空(r.需求單位 ? "歷練消耗行動力時有機率獲得" + r.需求單位 : "沒有"));
  h += `<h3 class="grp">${r.每日 ? "每日積分獎勵" : "階段獎勵"}</h3>` + (await 階段梯(r, "玩法階段") || 空("沒有"));
- if (r.場次獎勵) h += `<h3 class="grp">跑滿場次獎勵</h3><div class="lb">${(await Promise.all(r.場次獎勵.map((async o => `<div class="r"><b>第 ${o.場} 場</b><div class="objs fam">${await 碼卡(o.獎勵碼)}</div></div>`)))).join("")}</div>`;
+ if (r.場次獎勵) h += 標("跑滿場次獎勵") + await 碼列板(r.場次獎勵, (o => `第 ${o.場} 場`));
  if (r.名次榜) h += `<h3 class="grp">名次獎勵</h3>` + await 名次板(r.名次榜);
  let n = 0;
  const t = setInterval((() => {

@@ -5,11 +5,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260558">
-<link rel="stylesheet" href="../活動/活動頁.css?v=202612260558">
+<link rel="stylesheet" href="../共用.css?v=202612260738">
+<link rel="stylesheet" href="../活動/活動頁.css?v=202612260738">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260558"></script>
-<script src="../活動/活動頁件.js?v=202612260558"></script>
+<script src="../共用.js?v=202612260738"></script>
+<script src="../活動/活動頁件.js?v=202612260738"></script>
 <script>自資源.派遣令 = {
  "所屬商店": "派遣兌換"
 };
@@ -25,7 +25,9 @@ const 售價 = o => o.價.map(((p, i) => !i && o.至 ? 價(p).replace("", "～"
 async function 售列(L) {
  return `<div class="sale">${(await Promise.all(L.map((async o => {
   const 項 = [ ...售價(o).map(((h, i) => [ i ? "" : "價格", h ])), [ "原價", o.原價 && 價(o.原價) ], o.優惠 ? [ o.優惠.標, 價(o.優惠.價) ] : [], [ "限購", o.限購 && esc(限字(o.限購)) ], [ "條件", o.解鎖 && esc(o.解鎖) ] ].filter((r => r[1]));
-  return `<div class="it"><div class="objs fam">${await 物(o.物)}</div><dl>${項.map((([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`)).join("")}</dl></div>`;
+  return `<div class="it"><div class="objs fam">${await 物(o.物, 種類(o.物), 種類(o.物) ? {
+   "顯類型": false
+  } : null)}</div><dl>${項.map((([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`)).join("")}</dl></div>`;
  })))).join("")}</div>`;
 }
 
@@ -49,7 +51,9 @@ async function 加頁(x, 路徑, 基) {
 
 async function 資訊尾(x, 路徑) {
  if (!路徑.length) return "";
- return 標("進入位置") + 註(x.進入位置) + (x.所屬玩法 ? await 排(x.所屬玩法) : "") + 標("使用貨幣") + await 排(x.使用貨幣) + (x.刷新週期 ? 標("刷新週期") + 點(x.刷新週期) : "");
+ return 標("進入位置") + 註(x.進入位置) + (x.所屬玩法 ? await 排(x.所屬玩法) : "") + (x.所屬列表 ? `<div class="objs fam">${await 列表卡(x.所屬列表, {
+  "名": x.所屬列表
+ })}</div>` : "") + 標("使用貨幣") + await 排(x.使用貨幣) + (x.刷新週期 ? 標("刷新週期") + 點(x.刷新週期) : "");
 }
 
 window.活動頁設定 = {

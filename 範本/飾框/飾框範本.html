@@ -5,12 +5,41 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260558">
-<style>.kp{display:block;width:min(100%,360px);height:auto;margin:0}</style>
+<link rel="stylesheet" href="../共用.css?v=202612260738">
+<style>.kp{display:block;width:min(100%,360px);height:auto;margin:0 auto}
+/* 列表:一種一段。稱號是橫幅(320×120),一格放寬、圖撐滿 */
+[data-kz]:not([hidden])~[data-kz]{margin-top:var(--sp4)}
+[data-kz]:not(:has(.obj:not([style*="none"]))){display:none}
+.kz0{display:none}
+#app:not(:has([data-kz]:not([hidden]) .obj:not([style*="none"]))) .kz0{display:block}
+[data-kz=稱號] .objs.set{grid-template-columns:repeat(4,minmax(0,1fr))}
+[data-kz=稱號] .obj{width:100%}
+[data-kz=稱號] .rfi{width:100%;height:auto;aspect-ratio:8/3;background-image:none!important}
+[data-kz=稱號] .rfi img{-webkit-mask-image:none!important;mask-image:none!important}
+@media(max-width:720px){[data-kz=稱號] .objs.set{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.grp+.grp{border-top:0;margin-top:0;padding-top:0}</style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260558"></script>
-<script>開範本({
+<script src="../共用.js?v=202612260738"></script>
+<script>const 種類們 = [ "稱號", "頭像", "頭像框", "聊天氣泡", "宮牌", "天幕" ];
+
+async function 飾框列表(清單) {
+ const 種 = 種類們.filter((k => 清單.some((o => o.種類 === k))));
+ const 段 = await Promise.all(種.map((async k => `<section data-kz="${k}"><h3 class="grp">${k}</h3>${await 快列("飾框", 清單.filter((o => o.種類 === k)))}</section>`)));
+ return `<div class="qf">${[ "全部", ...種 ].map(((k, i) => `<button type="button" data-kf="${i ? k : ""}" aria-pressed="${!i}">${k}</button>`)).join("")}</div>` + _篩鈕(清單) + 段.join("") + '<p class="note kz0">沒有這個品質的</p>';
+}
+
+document.addEventListener("click", (e => {
+ const b = e.target.closest && e.target.closest("[data-kf]");
+ if (!b) return;
+ b.parentNode.querySelectorAll("[data-kf]").forEach((k => k.setAttribute("aria-pressed", k === b)));
+ document.querySelectorAll("[data-kz]").forEach((s => {
+  s.hidden = !!b.dataset.kf && s.dataset.kz !== b.dataset.kf;
+ }));
+}));
+
+開範本({
  "類別": "飾框",
+ "列表HTML": 飾框列表,
  "副標": x => [ x.種類 ],
  "分頁": async (x, 清單) => {
   const 種 = x.種類 || x._索 && x._索.種類;
@@ -20,16 +49,17 @@
    const L = defs.filter((([, f]) => has(f(x))));
    return L.length ? rows(L, x) : "";
   };
-  const 頁 = [ [ "資訊", 有列([ [ "品質", x => x.品質 ], [ "種類", x => x.種類 ], [ "啟動加成", x => x.啟動加成 ], [ "有效期限", x => x.有效期限 ], [ "未取得時", x => x.未取得時 ] ]) + await 引用排(系.map((o => ({
-   "類": "飾框",
-   "名": o.名,
-   "附註": o.種類
-  }))), "同系列") ], [ "獲取", async () => {
+  const 獲 = async () => {
    const h = await 獲取頁(x);
    const 無空 = h.replace(/\s/g, "");
    const 條 = (x.取得條件 || []).filter((t => !無空.includes(esc(t).replace(/\s/g, "")) && !(/第 \d[^，]*名$/.test(t) && /第\d+/.test(無空))));
    return (條.length ? rows([ [ "條件", () => 條 ] ], x) : "") + h || '<p class="note">遊戲內沒有標示取得方式</p>';
-  } ], [ "同種類", () => 索引排("飾框", 同種, x._名, 種 || "同種類", 120) ], [ "其他", 有列([ [ "編號", x => x.編號 ] ]) ] ];
+  };
+  const 頁 = [ [ "資訊", 有列([ [ "品質", x => x.品質 ], [ "種類", x => x.種類 ], [ "啟動加成", x => x.啟動加成 ], [ "有效期限", x => x.有效期限 ], [ "未取得時", x => x.未取得時 ] ]) + await 引用排(系.map((o => ({
+   "類": "飾框",
+   "名": o.名,
+   "附註": o.種類
+  }))), "同系列") + '<h3 class="grp">獲取</h3>' + await 獲() ], [ "同種類", () => 索引排("飾框", 同種, x._名, 種 || "同種類", 120) ], [ "其他", 有列([ [ "編號", x => x.編號 ] ]) ] ];
   if (x.大圖) 頁.splice(1, 0, [ "底圖", () => `<img class="kp" src="${基底()}飾框/${_段(x._名)}/${encodeURIComponent(x.大圖)}" alt="${esc(x.名稱)} 底圖">` ]);
   return 頁;
  }

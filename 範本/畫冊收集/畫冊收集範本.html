@@ -5,11 +5,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260558">
+<link rel="stylesheet" href="../共用.css?v=202612260738">
 <style>
 .cr h4{margin:var(--sp4) 0 var(--sp1);font:500 14px/1.6 var(--sans);color:var(--fg)}
 .cr p{margin:0 0 var(--sp1);font-size:14px;line-height:1.8;color:var(--fg2);max-width:64ch}
 .xl{display:flex;flex-direction:column}
+/* 主題列表:標題圖填滿格寬 */
+.alb-ls>.objs.set{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp4)}
+.alb-ls .obj{width:100%}
+.alb-ls .rfi{width:100%;height:auto;aspect-ratio:5/2}
+.alb-ls .rfi img{-webkit-mask-image:none!important;mask-image:none!important}
+@media(max-width:720px){.alb-ls>.objs.set{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp3) var(--sp2)}}
+/* 星星放在圖的下緣外面,不壓到圖 */
 .art:has(.lg){padding:8px}
 @media(min-width:721px){.art .lg{--c:262px}}
 .albh{margin:0 0 var(--sp4);padding-bottom:var(--sp3);border-bottom:1px solid var(--line2);font:500 22px/1.4 var(--serif)}
@@ -22,7 +29,7 @@
 @media (max-width:720px){.xl .r{grid-template-columns:76px minmax(0,1fr);gap:var(--sp2)}}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260558"></script>
+<script src="../共用.js?v=202612260738"></script>
 <script>const 冊基 = () => window.素材基底 + "畫冊收集/";
 
 let _冊;
@@ -78,7 +85,7 @@ async function 冊碼文(碼串) {
 }
 
 async function 冊碼卡(碼串, 附註) {
- const 段 = 冊段(碼串);
+ const 段 = 冊段(碼串).sort(((a, b) => (a.張 || 0) - (b.張 || 0)));
  if (段.length > 1 || 段[0] && 段[0].張 != null) return (await Promise.all(段.map((g => 冊碼卡(g.碼, g.張 != null ? "集 " + g.張 + " 張" : null))))).join("");
  const 碼 = String(碼串 || "").split(",").map((s => s.trim())).filter(Boolean);
  const 解 = await Promise.all(碼.map(解獎勵));
@@ -119,7 +126,7 @@ async function 冊貼紙格(主題名, 冊名, 冊資料) {
  })).join("");
 }
 
-const 冊切鈕 = "";
+const 冊切鈕 = '<p class="note">灰色是還沒收集的，點一下標成已獲得，紀錄只存在這台裝置。</p>';
 
 function 冊數字() {}
 
@@ -176,7 +183,7 @@ async function 主題頁(x) {
   if (!d) return "";
   return `<h3 class="grp"><a href="#/畫冊收集/${encodeURIComponent(x._名)}/${encodeURIComponent(n)}">${esc(n)}</a></h3><div class="stks">${await 冊貼紙格(x._名, n, d)}</div>`;
  })))).join("");
- return [ [ "資料", rows([ [ "畫冊數", x => (x.畫冊 || []).length + " 本" ], [ "貼紙數", x => (x.畫冊 || []).reduce(((t, a) => t + (a.貼紙數 || 0)), 0) + " 張" ], [ "檔期", () => (m.檔期 || []).map((p => p[0].slice(0, 10).replace(/-/g, "/") + "～" + p[1].slice(0, 10).replace(/-/g, "/"))).join("、") || null ] ], x) + `<h3 class="grp">本檔獎勵</h3><div class="objs fam">${await 冊碼卡(x.獎勵預覽原碼 || m.獎勵預覽) || '<span class="note">沒有</span>'}</div>` + `<h3 class="grp">九冊集滿合計</h3><div class="objs fam">${await 冊碼卡(await 冊合計(m.畫冊 || [])) || '<span class="note">沒有</span>'}</div>` ], [ "畫冊", `<div class="objs set">${卡.join("")}</div>` ], [ "貼紙", 貼 ], [ "規則", 規則頁 ], [ "其他", rows([ [ "主題編號", x => x.主題編號 ] ], x) ] ];
+ return [ [ "資料", rows([ [ "畫冊數", x => (x.畫冊 || []).length + " 本" ], [ "貼紙數", x => (x.畫冊 || []).reduce(((t, a) => t + (a.貼紙數 || 0)), 0) + " 張" ], [ "檔期", () => (m.檔期 || []).map((p => p[0].slice(0, 10).replace(/-/g, "/") + "～" + p[1].slice(0, 10).replace(/-/g, "/"))).join("、") || null ], [ "圖上寫法", x => x.另一個名字 ] ].filter((([k, f]) => k !== "圖上寫法" || has(f(x)))), x) + `<h3 class="grp">本檔獎勵</h3><div class="objs fam">${await 冊碼卡(x.獎勵預覽原碼 || m.獎勵預覽) || '<span class="note">沒有</span>'}</div>` + `<h3 class="grp">九冊集滿合計</h3><div class="objs fam">${await 冊碼卡(await 冊合計(m.畫冊 || [])) || '<span class="note">沒有</span>'}</div>` ], [ "畫冊", `<div class="objs set">${卡.join("")}</div>` ], [ "貼紙", 貼 ], [ "規則", 規則頁 ], [ "其他", rows([ [ "主題編號", x => x.主題編號 ] ], x) ] ];
 }
 
 async function 畫冊頁(x) {
@@ -196,7 +203,7 @@ async function 畫冊頁(x) {
  })));
  const 冊資 = (T.主題[主] && T.主題[主].畫冊 || []).find((a => a.名 === 冊)) || {};
  const 貼 = 冊切鈕 + `<div class="stks">${await 冊貼紙格(主, 冊, x)}</div>`;
- return [ [ "資料", rows([ [ "主題", x => x.主題 ], [ "貼紙數", x => x.貼紙數 + " 張" ] ], x) + `<h3 class="grp">集滿獎勵</h3><div class="objs fam">${await 冊碼卡(冊資.獎勵 || x.集滿獎勵原碼) || '<span class="note">沒有</span>'}</div>` ], [ "畫冊", `${主卡}<div class="objs set">${卡.join("")}</div>` ], [ "貼紙", 貼 ], [ "其他", rows([ [ "畫冊編號", x => x.畫冊編號 ] ], x) ] ];
+ return [ [ "資料", rows([ [ "主題", x => x.主題 ], [ "貼紙數", x => x.貼紙數 + " 張" ], [ "圖上寫法", x => x.另一個名字 ] ].filter((([k, f]) => k !== "圖上寫法" || has(f(x)))), x) + `<h3 class="grp">${/#/.test(冊資.獎勵 || x.集滿獎勵原碼 || "") ? "收集獎勵" : `集滿 ${x.貼紙數} 張的獎勵`}</h3><div class="objs fam">${await 冊碼卡(冊資.獎勵 || x.集滿獎勵原碼) || '<span class="note">沒有</span>'}</div>` ], [ "畫冊", `${主卡}<div class="objs set">${卡.join("")}</div>` ], [ "貼紙", 貼 ], [ "其他", rows([ [ "畫冊編號", x => x.畫冊編號 ] ], x) ] ];
 }
 
 async function 貼紙包頁(x) {
@@ -208,6 +215,7 @@ async function 貼紙包頁(x) {
  "印子項": true,
  "子項": true,
  "清單轉換": 清單 => 列表清單("畫冊收集", 清單),
+ "列表HTML": async 清單 => `<div class="alb-ls">${await 快列("畫冊收集", 清單)}</div>`,
  "抬頭不框": true,
  "副標": x => String(x._名).includes("/") ? [ "屬 " + String(x._名).split("/")[0] ] : [ (x.畫冊 || []).length ? x.畫冊.length + " 本畫冊" : null ],
  "抬頭HTML": async x => {

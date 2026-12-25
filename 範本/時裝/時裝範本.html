@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260558">
+<link rel="stylesheet" href="../共用.css?v=202612260738">
 <style>
 /* 系列等級、部件經驗:可展開,數字欄不換行 */
 .szd{margin:var(--sp3) 0 0}
@@ -25,7 +25,7 @@
 .aff.fst td:last-child{text-align:right;color:var(--fg);font-variant-numeric:tabular-nums}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260558"></script>
+<script src="../共用.js?v=202612260738"></script>
 <script>let _來源表名 = null;
 
 async function 來源表名() {
@@ -96,7 +96,7 @@ async function 時裝獲取(x, 摘要) {
   });
   if (r.附註 && !m.get(k).附.includes(r.附註)) m.get(k).附.push(r.附註);
  }
- if (!組.size) return await 時裝來源(摘要) || '<p class="note">尚未建檔(來源不明)</p>';
+ if (!組.size) return await 時裝來源(摘要) || '<p class="note">遊戲內沒有標示取得方式</p>';
  let h = "";
  for (const [方, m] of 組) {
   const 卡 = await Promise.all([ ...m.values() ].map((({r: r, "附": 附}) => r.文 ? `<span class="way"><b>${esc(r.文)}</b></span>` : 來源卡(r, 附.join("、")))));
@@ -215,6 +215,7 @@ function 升星效果板(x, t) {
 
 開範本({
  "類別": "時裝",
+ "列表HTML": async 清單 => _篩鈕(清單).replace(/(data-qf="([^"]+)"[^>]*>)[^<]*/g, ((_, a, q) => a + esc(稀有字(q)))) + await 快列("時裝", 清單),
  "印子項": true,
  "品質為稀有": true,
  "子項": true,

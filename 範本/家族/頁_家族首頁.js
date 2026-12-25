@@ -7,8 +7,9 @@
   const L = b.等級, 新 = L.filter((o => (o.新增商品 || []).length));
   const 初 = L[0].人數上限 ? [ "人數上限 " + L[0].人數上限 + " 人", "職位名額 " + 名額(L[0].職位名額) ] : L[0].本級效果;
   const 效 = L => [ ...L ].sort(((a, b) => /影響力/.test(a) - /影響力/.test(b))).map((t => {
-   const [k, ...v] = t.split("：");
-   return v.length ? [ k, v.join("：") ] : [ "", t ];
+   const [k, ...v] = t.split("："), w = v.join("：");
+   if (!v.length) return [ "", t ];
+   return k === "家族人數" ? [ "人數上限", w.replace(/^上限(\d+)人$/, "$1 人") ] : k === "家族職位" ? [ "職位名額", w.replace("+", " +") ] : [ k, w.replace(/\d{4,}/g, N) ];
   }));
   const 塊 = (級, 右, 列) => `<div class="lvb"><h4>${級} 級<span>${右}</span></h4><dl>${列.map((([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`)).join("")}</dl></div>`;
   return 註(b.說明 + "。") + 字列([ [ "加速升級", 價(b.加速.每分鐘花費), "每花費一次縮短 1 分鐘" ] ]) + `<div class="lvbs">` + (初.length ? 塊(1, "初始", 初.map((t => {
@@ -26,7 +27,7 @@
    if (!變.length || 變[變.length - 1][1] !== s) 變.push([ o.等級, s, o.職位名額 ]);
   }
   const 職 = d.職位.map((o => o.名稱)), 額 = 職.filter((n => 級們.some((o => o.職位名額[n]))));
-  return 標("職位") + 字列(d.職位.map((o => [ o.名稱, o.取得方式, o.介紹 ]))) + 標("職位名額") + 勾表("家族等級", 額, 變.map((([級, , o]) => [ 級 + " 級", 額.map((n => o[n] || "")) ]))) + 標("權限") + 勾表("權限", 職, d.權限.map((o => [ o.權限, 職.map((n => o.職位.includes(n))) ])));
+  return 標("職位") + 字列(d.職位.map((o => [ o.名稱, o.取得方式, o.介紹 ]))) + 標("職位名額") + 勾表("家族等級", 額, 變.map((([級, , o], i) => [ 級 + (i === 變.length - 1 && 級 < 級們[級們.length - 1].等級 ? " 級以上" : " 級"), 額.map((n => o[n] || "")) ]))) + 標("權限") + 勾表("權限", 職, d.權限.map((o => [ o.權限, 職.map((n => o.職位.includes(n))) ])));
  };
  const 管理 = async d => {
   const 建 = d.建立家族, 選 = d.競選族長, 票 = d.彈劾族長.投票條件, 助 = d.家族求助;

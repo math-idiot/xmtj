@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260558">
+<link rel="stylesheet" href="../共用.css?v=202612260738">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260558"></script>
+<script src="../共用.js?v=202612260738"></script>
 <script>async function 魘碼卡(碼串, 附註) {
  const 碼 = String(碼串 || "").split(",").map((s => s.trim())).filter(Boolean);
  const 解 = await Promise.all(碼.map(解獎勵));
@@ -34,14 +34,21 @@ function 魘圖板(x) {
  const 夾 = window.素材基底 + "夢魘/" + encodeURIComponent(x._名) + "/", 有 = x.各版本的圖 || {
   "完整素體": x.完整素體
  };
- const 張 = (名, 檔, 類) => 有[名] ? `<figure class="${類}"><img src="${夾}${encodeURIComponent(檔)}" alt="${名}" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>${名}</figcaption></figure>` : "";
- const 小 = [ [ "立繪", "立繪.png" ], [ "未解鎖剪影", "未解鎖剪影.png" ], [ "大圖", "大圖.png" ], [ "頭像", "頭像.png" ], [ "技能條頭像", "技能條頭像.png" ] ].map((v => 張(v[0], v[1], "ym-s"))).join("");
- return `<div class="ym">${張("完整素體", "完整素體_縮圖.png", "ym-b")}${小 ? `<div class="ym-l">${小}</div>` : ""}</div>`;
+ const 張 = (名, 檔, 類, 稱) => 有[名] ? `<figure class="${類}"><img src="${夾}${encodeURIComponent(檔)}" alt="${稱 || 名}" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>${稱 || 名}</figcaption></figure>` : "";
+ const 小 = [ [ "頭像", "頭像.png" ] ].map((v => 張(v[0], v[1], "ym-s"))).join("");
+ return `<div class="ym">${張("完整素體", "完整素體_縮圖.png", "ym-b", "全身圖")}${小 ? `<div class="ym-l">${小}</div>` : ""}</div>`;
 }
 
 function 魘數值板(x) {
- const d = x.最低級數值, L = (d && d.屬性 || []).filter((p => p.數值 !== "0"));
- return L.length ? `<h3 class="grp">${d.等級} 級數值</h3><table class="aff nar"><tbody>${L.map((p => `<tr><td>${esc(p.名稱)}</td><td>${esc(p.數值)}</td></tr>`)).join("")}</tbody></table>` : "";
+ const d = x.鎮魘塔數值;
+ if (!d) return "";
+ const 數 = v => Number(v).toLocaleString("en-US");
+ return `<h3 class="grp">鎮魘塔第 ${d.首見.層} 層的數值（${d.首見.等級} 級）</h3><p class="note">等級和數值跟著樓層提高，這是第一次遇到牠當首領的那一層。</p>` + `<table class="aff nar"><tbody>${d.首見.屬性.map((p => `<tr><td>${esc(p.名稱)}</td><td>${esc(p.數值)}</td></tr>`)).join("")}</tbody></table>` + (d.各層.length > 1 ? `<details class="fold"><summary>其他樓層的數值</summary><table class="aff nar"><thead><tr><th>樓層</th><th>等級</th><th>氣勢</th><th>攻擊</th><th>防禦</th></tr></thead><tbody>${d.各層.map((r => `<tr>${r.map((v => `<td>${數(v)}</td>`)).join("")}</tr>`)).join("")}</tbody></table></details>` : "");
+}
+
+function 魘前後(x, 清單) {
+ const i = 清單.findIndex((o => o.名 === x._名)), 鈕 = (o, t) => o ? `<a class="btn" href="${跨頁("夢魘", o.名)}">${t}：${esc(o.名稱)}</a>` : "<span></span>";
+ return i < 0 ? "" : `<nav class="ym-n">${鈕(清單[i - 1], "上一隻")}${鈕(清單[i + 1], "下一隻")}</nav>`;
 }
 
 const 魘別名 = x => [ ...new Set(Object.values(x.各系統怎麼叫它 || {}).flat()) ].filter((n => n !== x.名稱)).join("、");
@@ -52,7 +59,7 @@ const 魘別名 = x => [ ...new Set(Object.values(x.各系統怎麼叫它 || {})
  "清單轉換": 清單 => 列表清單("夢魘", 清單).filter((o => !/^未命名/.test(o.名))),
  "副標不帶品質": true,
  "副標": x => [ x.稱號, x.特性 ? "特性 " + x.特性 : null ],
- "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "稱號", x => x.稱號 ], [ "特性", x => x.特性 ], [ "其他名稱", 魘別名 ], [ "夢魘錄", x => x.不在夢魘錄裡 ? "未收錄" : null ] ].filter((([, f]) => has(f(x)))), x) + 魘數值板(x) ], ...(x.故事 || []).length ? [ [ "傳記", () => 魘傳記板(x) ] ] : [], [ "圖", () => 魘圖板(x) ], [ "全部", () => 索引排("夢魘", 清單, x._名, "全部", 200) ], [ "其他", rows([ [ "圖片編號", x => x.圖片編號 ] ], x) ] ]
+ "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "稱號", x => x.稱號 ], [ "特性", x => x.特性 ], [ "其他名稱", 魘別名 ], [ "夢魘錄", x => x.不在夢魘錄裡 ? "未收錄" : null ] ].filter((([, f]) => has(f(x)))), x) + 魘數值板(x) + 魘前後(x, 清單) ], ...(x.故事 || []).length ? [ [ "傳記", () => 魘傳記板(x) ] ] : [], [ "圖", () => 魘圖板(x) ], [ "其他", rows([ [ "圖片編號", x => x.圖片編號 ] ], x) ] ]
 });</script>
 <style>
 .ym-b,.ym-s{margin:0;text-align:center}
@@ -61,6 +68,6 @@ const 魘別名 = x => [ ...new Set(Object.values(x.各系統怎麼叫它 || {})
 .ym-l{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:var(--sp4) var(--sp5);margin-top:var(--sp5);padding-top:var(--sp4);border-top:1px solid var(--line2)}
 .ym-s img{display:block;margin:0 auto;max-width:100%;max-height:190px;width:auto;height:auto}
 .ym-s img[alt="頭像"]{max-height:112px}
-.ym-s img[alt="技能條頭像"]{max-height:88px}
-@media(max-width:600px){.ym-b img{width:min(300px,100%)}.ym-l{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp4) var(--sp3)}.ym-s img{max-height:150px}}
+.ym-n{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:var(--sp5)}
+@media(max-width:600px){.ym-b img{width:min(300px,100%)}.ym-s img{max-height:150px}}
 </style></body></html>

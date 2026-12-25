@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260558">
+<link rel="stylesheet" href="../共用.css?v=202612260738">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260558"></script>
+<script src="../共用.js?v=202612260738"></script>
 <script>const 章標 = x => (x.章 === 0 ? "序章" : `第 ${x.章} 章`) + (x.章名 ? ` ${x.章名}` : "");
 
 const 主基 = () => window.素材基底 + "主線/";
@@ -49,7 +49,7 @@ async function 獎勵板(x) {
   "名": r.名,
   "量": r.量
  }))));
- return (卡.length ? `<div class="objs fam">${卡.join("")}</div>` : "") + (無.length ? rows(無.map((r => [ r.名, () => String(r.量) ])), x) : "");
+ return (卡.length ? `<div class="objs fam">${卡.join("")}</div>` : "") + (無.length ? `<p class="st-nr">${無.map((r => `<a class="lk" href="${跨頁(r.類, r.名)}">${esc(r.名)}</a> +${r.量}<i>用來提升頭銜</i>`)).join("")}</p>` : "");
 }
 
 let _檔案 = null;
@@ -57,7 +57,7 @@ let _檔案 = null;
 const 檔案 = () => _檔案 || (_檔案 = _讀(主基() + "_心醫檔案.json").then((a => a || [])));
 
 async function 檔案板(d, x) {
- const 段 = k => (d[k] || []).length ? `<section><h4>${k}</h4>${d[k].map((t => `<p>${esc(t.文)}${t.節 ? `<i>${t.名 && t.名 !== x._名 ? `<a href="#/主線/${encodeURIComponent(t.名)}">${esc(t.節)}</a>` : esc(t.節)}</i>` : ""}</p>`)).join("")}</section>` : "";
+ const 段 = k => (d[k] || []).length ? `<section><h4>${k}</h4>${d[k].map((t => `<p>${esc(t.文)}${t.節 ? `<i>出自 ${t.名 && t.名 !== x._名 ? `<a href="#/主線/${encodeURIComponent(t.名)}">${esc(t.節)}</a>` : esc(t.節)}</i>` : ""}</p>`)).join("")}</section>` : "";
  const 禮 = await Promise.all((d.醫治禮物 || []).filter((r => r.類)).map((r => 引用塊({
   "類": r.類,
   "名": r.名,
@@ -71,6 +71,7 @@ async function 檔案板(d, x) {
 }
 
 開範本({
+ "列表說明": "序章與 14 章，共 160 節",
  "類別": "主線",
  "副標不帶品質": true,
  "副標": x => [ 章標(x) ],
@@ -82,7 +83,7 @@ async function 檔案板(d, x) {
   }
   return `<div class="st-chs">${[ ...組.values() ].map((L => {
    const e = L[0];
-   return `<details class="st-ch"${開過(e.章) ? " open" : ""} ontoggle="記開(${e.章},this.open)"><summary><img src="${主圖("_章/" + e.章 + ".webp")}" alt=""><span class="no">${e.章 || "序"}</span><b>${esc(e.章名 || "")}</b></summary>${節列(L)}</details>`;
+   return `<details class="st-ch"${開過(e.章) ? " open" : ""} ontoggle="記開(${e.章},this.open)"><summary><img src="${主圖("_章/" + e.章 + ".webp")}" alt=""><span class="no">${e.章 || "序"}</span><b>${esc(e.章名 || "")}<small>共 ${L.length} 節</small></b></summary>${節列(L)}</details>`;
   })).join("")}</div>`;
  },
  "抬頭HTML": async x => `<img class="st-top" src="${主圖("_章/" + x.章 + ".webp")}" alt="">`,
@@ -123,8 +124,12 @@ async function 檔案板(d, x) {
 .pf-r h3 span{margin-left:12px;font:400 14px/1 var(--sans);color:var(--fg3)}
 .pf-r h4{margin:22px 0 8px;font:500 14px/1.4 var(--sans);color:var(--fg3)}
 .pf-r section p{margin:0 0 8px;font-size:15px;line-height:1.7}
-.pf-r section i{margin-left:10px;font-style:normal;font-size:12px;color:var(--fg3)}
-.pf-r section a{color:inherit}
+.pf-r section i{display:block;font-style:normal;font-size:13px;line-height:1.6;color:var(--fg3);white-space:nowrap}
+.pf-r section a,.st-nr .lk{color:var(--fg2);text-decoration:underline;text-decoration-color:var(--q);text-underline-offset:3px}
+.pf-r section a:hover,.st-nr .lk:hover{color:var(--q)}
+.st-nr{margin:var(--sp3) 0 0;font-size:15px}
+.st-nr i{margin-left:12px;font-style:normal;font-size:13px;color:var(--fg3)}
+.st-ch>summary b small{display:block;font:400 13px/1.6 var(--sans);color:var(--fg3)}
 @media(max-width:720px){.pf{grid-template-columns:1fr}.pf-l img{max-width:240px;margin:auto}}
 </style>
 </body></html>

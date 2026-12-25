@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家具 · 巡夢圖鑑</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../共用.css?v=202612260738">
+<link rel="stylesheet" href="../活動/活動頁.css?v=202612260738">
+</head><body><div class="page" id="app"></div>
+<script src="../共用.js?v=202612260738"></script>
+<script src="../活動/活動頁件.js?v=202612260738"></script>
+<script>const 主題名 = n => "主題/" + n;
+
+const 主題連 = n => `<a class="lk" href="${跨頁("家具", 主題名(n))}">${esc(n)}</a>`;
+
+const 是主題 = o => o.種類 === "主題";
+
+async function 來源板(L) {
+ return `<div class="sale">${(await Promise.all(L.map((async o => {
+  const 列 = [ [ "價格", o.價格 && 價(o.價格) ], [ "限購", o.限購 && esc(o.限購) ], [ "章節", o.章節 && esc(o.章節) ], [ "條件", o.條件 && esc(o.條件) ] ].filter((r => r[1]));
+  return `<div class="it"><div class="objs fam">${await 引用塊(Object.assign({
+   "顯類型": false
+  }, o.來源))}</div><dl>${列.map((([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)).join("")}</dl></div>`;
+ })))).join("")}</div>`;
+}
+
+const 有列 = (x, defs) => rows(defs.filter((([, f]) => has(f(x)))), x);
+
+async function 家具頁(x, 清單) {
+ const 同 = 清單.filter((o => !是主題(o) && o.種類 === x.主題));
+ return [ [ "資訊", await 價畫(有列(x, [ [ "加成", x => x.加成 ], [ "主題", x => x.主題 && {
+  html: 主題連(x.主題)
+ } ], [ "風格", x => x.風格 ], [ "分類", x => x.分類 ], [ "擺放位置", x => x.擺放位置 ], [ "佔地", x => x.佔地 ], [ "特點", x => x.特點 ], [ "樣板間", x => x.樣板間 && `戶型「${x.樣板間}」所需家具` ], [ "重複時轉換", x => x.重複獲得 && {
+  html: 價(x.重複獲得)
+ } ] ])) + await 引用排(x.組合內容, "組合內容") ], [ "獲取", async () => x.來源 ? 價畫(await 來源板(x.來源)) : '<p class="note">遊戲內沒有標示取得方式</p>' ], ...x.主題 && 同.length > 1 ? [ [ "同主題", () => 索引排("家具", 同, x._名, x.主題) ] ] : [], [ "其他", 有列(x, [ [ "編號", x => x.編號 ] ]) ] ];
+}
+
+async function 主題頁(x, 清單) {
+ const 排件 = (名們, 題) => 索引排("家具", 清單.filter((o => (名們 || []).includes(o.名))), null, 題);
+ return [ [ "收集獎勵", `<table class="aff"><thead><tr><th>收集件數</th><th>加成</th></tr></thead><tbody>${x.收集獎勵.map((o => `<tr><td>${o.件數} 件</td><td>${屬性格(o.加成)}</td></tr>`)).join("")}</tbody></table>` + '<p class="note">達到件數後，在家具圖鑒的主題頁啟動。</p>' + (x.戶型 ? 標("戶型") + 有列(x, [ [ "解鎖", x => x.戶型.解鎖 ], [ "樣板間", () => "集齊「樣板間所需」的家具後可使用" ] ]) : "") ], [ "家具", async () => await 排件(x.樣板間家具, "樣板間所需") + await 排件(x.其他家具, x.樣板間家具 ? "其他家具" : "") ] ];
+}
+
+開範本({
+ "類別": "家具",
+ "品質為稀有": true,
+ "副標": x => 是主題(x) ? [ "家具主題" ] : [ x.分類 ],
+ "抬頭HTML": x => 引用塊({
+  "類": "家具",
+  "名": x._名,
+  "顯名": false,
+  "框": false,
+  "樣式": "大"
+ }),
+ "列表HTML": async 清單 => {
+  const 題 = 清單.filter(是主題), 件 = 清單.filter((o => !是主題(o))), 無 = 件.filter((o => !o.種類));
+  const 鈕 = _篩鈕(件).replace(/>([^<]+)<\/button>/g, ((m, q) => `>${q === "全部" ? q : 稀有字(q)}</button>`));
+  return await 引用排(題.map((o => ({
+   "類": "家具",
+   "名": o.名
+  }))), "家具主題") + 鈕 + (await Promise.all(題.map((async t => `<h3 class="grp">${esc(t.名稱)}</h3>` + await 快列("家具", 件.filter((o => o.種類 === t.名稱))))))).join("") + (無.length ? '<h3 class="grp">其他</h3>' + await 快列("家具", 無) : "");
+ },
+ "分頁": (x, 清單) => 是主題(x) ? 主題頁(x, 清單) : 家具頁(x, 清單)
+});</script></body></html>

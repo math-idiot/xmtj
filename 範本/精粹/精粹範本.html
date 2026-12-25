@@ -5,8 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260558">
+<link rel="stylesheet" href="../共用.css?v=202612260738">
 <style>
+.obj>i.wh{font:400 12px/1.4 var(--sans);color:var(--fg2)}
 /* 詞條名、數值分布的左欄比預設長 */
 .row dt{word-break:keep-all}
 /* 隨機詞條:電腦版分兩欄 */
@@ -16,7 +17,7 @@
 .aff.pr th:last-child,.aff.pr td:last-child{text-align:right;color:var(--fg)}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260558"></script>
+<script src="../共用.js?v=202612260738"></script>
 <script>const 類型 = x => String(x.名稱 || "").split("·")[1] || null;
 
 const 組前綴 = x => String(x.編號 || "").slice(0, 3);
@@ -28,7 +29,7 @@ const 部序 = [ "發冠", "衣服", "護腕", "鞋靴", "配飾" ];
 async function 家族(x, 清單) {
  const 我組 = 組前綴(x), 我部 = 類型(x), 我質 = x.品質;
  const 同 = f => (清單 || []).filter((o => o.名 !== x._名 && 組前綴(o) === 我組 && f(o)));
- return (await 索引排("精粹", 同((o => 部位(o) === 我部)), null, "同一部位,不同品質") || "") + (await 索引排("精粹", 同((o => o.品質 === 我質 && 部位(o) !== 我部)).sort(((p, q) => 部序.indexOf(部位(p)) - 部序.indexOf(部位(q)))), null, "同一品質,不同部位", null, null, true) || "");
+ return (await 索引排("精粹", 同((o => 部位(o) === 我部)), null, "同部位的其他品質") || "") + (await 索引排("精粹", 同((o => o.品質 === 我質 && 部位(o) !== 我部)).sort(((p, q) => 部序.indexOf(部位(p)) - 部序.indexOf(部位(q)))), null, "同品質的其他部位", null, null, true) || "");
 }
 
 async function 獲取合(x, 清單) {
@@ -57,7 +58,7 @@ async function 獲取合(x, 清單) {
  for (const d of 聯) for (const r of (d || {}).給 || []) if (r.來源 && r.方式 !== "遊戲標示") 放(Object.assign({}, r.來源, {
   "附註": r.機率 != null && r.機率 < 1 ? "機率 " + Math.round(r.機率 * 1e3) / 10 + "%" : null
  }));
- return 引用排([ ...卡.values() ]);
+ return (await 引用排([ ...卡.values() ])).replace("objs fam", "objs srcl");
 }
 
 async function 屬性板(x) {
@@ -69,7 +70,20 @@ async function 屬性板(x) {
 
 開範本({
  "類別": "精粹",
- "副標": x => [ 類型(x) ],
+ "列表HTML": async 清單 => {
+  const 出 = new Map(清單.map((o => [ esc(o.名), o.出處 ])));
+  let 名;
+  return `<p class="note" style="margin:0 0 var(--sp3)">同名的三種屬性相同，差別在取得的地方。</p>` + _篩鈕(清單) + (await 快列("精粹", 清單.map((o => Object.assign({}, o, {
+   "名稱": o.名
+  }))))).replace(/ title="([^"]*)"|<b>[^<]*<\/b>/g, ((m, t) => {
+   if (t) {
+    名 = t;
+    return ` title="${t.replace(/_\d+$/, "")}"`;
+   }
+   return `<b>${名.replace(/_\d+$/, "")}</b><i class="wh">${esc(出.get(名) || "")}</i>`;
+  }));
+ },
+ "副標": x => [ 類型(x), (x._索 || {}).出處 ],
  "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "類型", x => 類型(x) ] ], x) + (x.分解 ? await 引用排([ {
   "類": "資源",
   "名": x.分解.名稱,

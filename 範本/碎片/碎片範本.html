@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260558">
+<link rel="stylesheet" href="../共用.css?v=202612260738">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260558"></script>
+<script src="../共用.js?v=202612260738"></script>
 <script>const 五行序 = {
  "金": 1,
  "木": 2,
@@ -18,6 +18,8 @@
 
 const 屬序 = o => 五行序[o.屬性] || 99;
 
+const 斷名 = h => h.replace(/<b>([^<]*?)([·・])/g, "<b>$1$2<wbr>");
+
 async function 家族(x, 清單) {
  const 我屬 = x.屬性, 我質 = (x.類型 || {}).品質 || x.品質, 我 = x._名;
  if (!我屬) return "";
@@ -26,7 +28,7 @@ async function 家族(x, 清單) {
  const a = 清單.filter((o => 屬片(o) && 別人(o) && o.屬性 === 我屬));
  const b = 清單.filter((o => 屬片(o) && 別人(o) && o.品質 === 我質 && o.屬性 !== 我屬)).sort(((p, q) => 屬序(p) - 屬序(q)));
  const c = 清單.filter((o => 別人(o) && o.屬性 === 我屬 && o.品質 === 我質)).sort(((p, q) => 屬片(q) - 屬片(p) || (p.編號 || 0) - (q.編號 || 0)));
- return (await 索引排("碎片", a, null, "同屬性的其他品質") || "") + (await 索引排("碎片", b, null, "同品質的其他屬性", null, null, true) || "") + (await 索引排("碎片", c, null, "同品質同屬性", null, null, true) || "");
+ return `<div class="fr-ls">` + 斷名((await 索引排("碎片", a, null, "同屬性的其他品質") || "") + (await 索引排("碎片", b, null, "同品質的其他屬性", null, null, true) || "") + (await 索引排("碎片", c, null, "同品質同屬性的夥伴碎片", null, null, true) || "")) + "</div>";
 }
 
 let _兌 = null;
@@ -137,7 +139,7 @@ async function 用途板(x, 清單) {
  let h = x.用途補充 ? "" : await 用途頁(x);
  const 合 = 種 === 8 && x.合成 && x.合成.合成為;
  if (合 && /合成為/.test(h)) {
-  const 突 = h.includes('<h3 class="grp">突破<'), b = h.split(/(?=<h3 class="grp">)/).filter((t => !/^<h3 class="grp">(合成為|突破)</.test(t))).join("");
+  const 突 = /<h3 class="grp">(突破|用在哪裡)</.test(h), b = h.split(/(?=<h3 class="grp">)/).filter((t => !/^<h3 class="grp">(合成為|突破|用在哪裡)</.test(t))).join("");
   h = (await 引用排([ {
    "類": "夥伴",
    "名": 合.名稱,
@@ -145,11 +147,11 @@ async function 用途板(x, 清單) {
     "頁": "突破"
    } : {},
    "附註": `合成需 ${x.合成.需要數量} 片${突 ? "，之後用於突破" : ""}`
-  } ], 突 ? "合成與突破" : "合成")).replace("objs fam", "objs src") + b;
+  } ], 突 ? "合成與突破" : "合成")).replace("objs fam", "objs srcl") + b;
  }
  if (種 === 28) return h || `<p class="note">${esc(((await 兌換規則() || {}).萬能卡轉換 || {}).提醒 || "")}</p>`;
  if (種 === 89) {
-  if (x.用途補充) h = `<h3 class="grp">夥伴突破</h3>` + await 補充排(x.用途補充);
+  if (x.用途補充) h = `<h3 class="grp">夥伴突破</h3>` + (await 補充排(x.用途補充)).replace("objs fam", "objs srcl");
   if (h) return h + '<p class="note">同屬性、同品質的夥伴碎片也能抵用。</p>';
   const 高 = 階序[階序.indexOf(質) + 1], 比 = ((await 兌換規則() || {}).碎片兌換 || {}).比例 || {};
   const o = (清單 || []).find((o => o.次類型編號 === 89 && o.屬性 === x.屬性 && o.品質 === 高));
@@ -170,17 +172,37 @@ async function 用途板(x, 清單) {
  return h || '<p class="note">沒有</p>';
 }
 
+const 碎組 = [ [ "夥伴碎片", 8 ], [ "屬性碎片", 89 ], [ "萬能卡", 28 ], [ "夢魘殘頁", 251 ] ];
+
 開範本({
  "類別": "碎片",
+ "列表HTML": async 清單 => {
+  const 其 = 清單.filter((o => !碎組.some((g => g[1] === o.次類型編號))));
+  const 塊 = await Promise.all([ ...碎組.map((g => [ g[0], 清單.filter((o => o.次類型編號 === g[1])) ])), [ "其他", 其 ] ].filter((g => g[1].length)).map((async g => `<section data-g="${g[0]}"><h3 class="grp">${g[0]}</h3>${await 快列("碎片", g[1])}</section>`)));
+  return `<div class="qf">${[ "全部", ...碎組.map((g => g[0])) ].map(((v, i) => `<button type="button" data-kf="${i ? v : ""}" aria-pressed="${!i}">${v}</button>`)).join("")}</div>` + `<div class="fr-ls">${斷名(塊.join(""))}</div>`;
+ },
  "副標": x => [ x.等級名稱, x.屬性 ? x.屬性 + " 屬性" : null ],
  "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "品質", x => x.品質 || (x.類型 || {}).品質 ], [ "屬性", x => x.屬性 ], [ "說明", x => x.說明 ], ...(x.類型 || {}).次類型編號 === 89 ? [ [ "等級上限", x => x.等級上限 ] ] : [] ], x) + (x.是否可合成 && x.合成 && x.合成.合成為 ? `<h3 class="grp">合成</h3><div class="hc">${await 名字排([ {
   "名": x.名稱,
   "量": x.合成.需要數量
- } ])}<i aria-label="合成為">→</i>${await 名字排([ {
+ } ])}<i aria-label="合成為">→</i>${await 引用排([ {
+  "類": x.合成.合成為.類型 || "夥伴",
   "名": x.合成.合成為.名稱
  } ])}</div>` : "") + await 家族(x, 清單) ], [ "獲取", async () => 獲取板(x, 清單) ], [ "用途", async () => 用途板(x, 清單) ], ...可兌(x, 清單) ? [ [ "兌換", () => 兌換板(x, 清單) ] ] : [], [ "其他", rows([ [ "編號", x => x.編號 ], [ "對應圖像編號", x => x.對應圖像編號 ] ], x) ] ]
-});</script>
+});
+
+document.addEventListener("click", (e => {
+ const b = e.target.closest && e.target.closest("[data-kf]");
+ if (!b) return;
+ b.parentNode.querySelectorAll("[data-kf]").forEach((k => k.setAttribute("aria-pressed", k === b)));
+ document.querySelectorAll(".fr-ls>section").forEach((s => {
+  s.hidden = !!b.dataset.kf && s.dataset.g !== b.dataset.kf;
+ }));
+}));</script>
 <style>
+.fr-ls .obj>b{word-break:keep-all;overflow-wrap:anywhere}
+.panel .fr-ls>.grp:first-child{margin-top:var(--sp5);padding-top:var(--sp4);border-top:1px solid var(--line2)}
+.fr-ls>section+section{margin-top:var(--sp5)}
 .hc{display:flex;align-items:center;gap:var(--sp2)}
 .hc .objs.fam{width:auto;margin:0}
 .hc>i{font:400 22px/1 var(--serif);color:var(--q);margin-top:-24px}

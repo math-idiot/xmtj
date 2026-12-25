@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260558">
+<link rel="stylesheet" href="../共用.css?v=202612260738">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260558"></script>
+<script src="../共用.js?v=202612260738"></script>
 <script>const 成基 = () => 基底() + "成就/";
 
 const 鏈 = c => typeof c === "string" ? esc(c) : `<a class="lk" href="${c.列表 ? `../${encodeURIComponent(c.列表)}/${_靜態() ? "清單.html" : encodeURIComponent(c.列表 + "範本.html")}` : 跨頁(c.類, c.名) + (c.頁 ? (_靜態() ? "#頁=" : "?頁=") + encodeURIComponent(c.頁) : "")}">${esc(c.文)}</a>`;
@@ -74,6 +74,7 @@ function 捲到(次) {
 .bdg{width:170px;height:auto;display:block}
 .art{padding:var(--sp4)}
 .ac,.sub,.tier{list-style:none;margin:0;padding:0}
+.ac,.tier{max-width:760px}
 .ac+.ac{margin-top:var(--sp4);padding-top:var(--sp4);border-top:1px solid var(--line)}
 .ac li{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 180px 64px;gap:var(--sp4);align-items:center;padding:var(--sp3) var(--sp2);border-radius:var(--r1)}
 .ac li.hit{background:var(--raise)}
@@ -98,7 +99,7 @@ function 捲到(次) {
 .rw b{display:block;font:500 14px/1.4 var(--sans);color:var(--fg);font-variant-numeric:tabular-nums}
 .tier li{display:flex;align-items:center;gap:var(--sp4);padding:var(--sp2)}
 .tier .pt{width:88px;flex:none}
-.tier em{margin-left:auto;font:400 13px/1.4 var(--sans);color:var(--fg3)}
+.tier em{font:400 13px/1.4 var(--sans);color:var(--fg3)}
 .ac .pt{order:2;justify-self:end}
 .desc+.tier{margin-top:var(--sp3)}
 .cat{margin-bottom:var(--sp5)}
