@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260208">
+<link rel="stylesheet" href="../共用.css?v=202612260358">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260208"></script>
+<script src="../共用.js?v=202612260358"></script>
 <script>const 關聯檔 = x => _讀(基底() + "_關聯/依目標/" + encodeURIComponent("道具") + "/" + encodeURIComponent(String(x._名).replace(/\//g, "／")) + ".json");
 
 const 真來源 = d => (d && d.給 || []).filter((r => r.方式 !== "遊戲標示" && r.來源));
@@ -103,10 +103,27 @@ async function 用途板(x, 清單) {
  return `<h3 class="grp">開出內容</h3>${空("不可開啟")}` + 材 + `<h3 class="grp">合成為</h3>` + (合 || '<p class="note">不可合成</p>') + `<h3 class="grp">可以換到</h3>` + (換 || '<p class="note">不可兌換</p>') + (用 || `<h3 class="grp">拿去哪裡用</h3><p class="note">沒有</p>`);
 }
 
+async function 系列排(x, 清單) {
+ const 員 = (x.變體 || []).map((e => 清單.find((o => e.編號 != null ? String(o.編號) === String(e.編號) : (o.名稱 || o.名) === e.名稱)))).filter(Boolean);
+ const L = [ ...new Set(員) ];
+ if (L.length < 2) return "";
+ const 解 = o => /^([白綠藍紫橙紅])(\d)星(.+)$/.exec(o.名稱 || o.名), 星 = o => +((解(o) || [])[2] || 0);
+ const 短 = L.every((o => 解(o) && 解(o)[3] === 解(L[0])[3]));
+ const 序 = 稀排(L.sort(((a, b) => 星(a) - 星(b))));
+ const 卡 = await Promise.all(序.map((o => 引用塊({
+  "類": "道具",
+  "名": o.名,
+  ...短 ? {
+   "改名": `${解(o)[1]} ${星(o)} 星`
+  } : {}
+ }))));
+ return `<h3 class="grp">同一系列</h3><div class="objs set">${卡.map(((h, i) => 序[i].名 === x._名 ? h.replace('class="obj', 'class="obj here') : h)).join("")}</div>`;
+}
+
 const 空 = t => `<p class="note">${esc(t)}</p>`;
 
 開範本({
  "類別": "道具",
  "副標": x => [ (x.類型 || {}).背包分頁, null ],
- "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "背包分頁", x => (x.類型 || {}).背包分頁 ], [ "主類型", x => (x.類型 || {}).主類型 ] ], x) + (await 變體排("道具", x, 清單, "同一系列") || `<h3 class="grp">同一系列</h3><p class="note">沒有</p>`) + (await 名字排(x.同階的其他種類, "同階的其他種類") || `<h3 class="grp">同階的其他種類</h3><p class="note">沒有</p>`) ], [ "獲取方式", async () => await 獲取板(x) ], [ "用途", async () => await 用途板(x, 清單) ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "對應圖像編號", x => x.對應圖像編號 ], [ "價格", x => String((x.價格 || {}).購買 || (x.價格 || {}).售出 || "").replace("×", " ") || null ] ], x) ] ]
+ "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "背包分頁", x => (x.類型 || {}).背包分頁 ], [ "主類型", x => (x.類型 || {}).主類型 ] ], x) + await 系列排(x, 清單) + await 名字排(x.同階的其他種類, "同階的其他種類") ], [ "獲取方式", async () => await 獲取板(x) ], [ "用途", async () => await 用途板(x, 清單) ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "對應圖像編號", x => x.對應圖像編號 ], [ "價格", x => String((x.價格 || {}).購買 || (x.價格 || {}).售出 || "").replace("×", " ") || null ] ], x) ] ]
 });</script></body></html>

@@ -5,9 +5,30 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260208">
+<link rel="stylesheet" href="../共用.css?v=202612260358">
+<style>
+/* 基本資料:電腦版分兩欄,手機接成一欄(玩家檢視 2026-12-26) */
+.dbl>.rows{min-width:0}
+@media (min-width:900px){.dbl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;align-items:start}}
+@media (max-width:899px){.dbl>.rows+.rows>.row:first-child{padding-top:8px}
+.dbl>.rows:not(:last-child)>.row:last-child{padding-bottom:8px;border-bottom:1px solid var(--line2)}}
+/* 技能表:兩個數字欄固定寬、同頁每張表一樣,其餘給效果(玩家檢視 2026-12-26) */
+.panel .aff.skt{width:100%;max-width:none;table-layout:fixed}
+.aff.skt th,.aff.skt td{padding-right:12px}
+.aff.skt th:nth-child(1){width:62px}
+.aff.skt th:nth-child(2){width:74px}
+.aff.skt th:nth-child(3){width:auto}
+.aff.skt td:nth-child(3){text-align:left;overflow-wrap:anywhere}
+/* 長屬性名(團隊效果閃避、無視戰鬥抗性)不折行,放不下就少排一組 */
+.ats{grid-template-columns:repeat(auto-fill,minmax(min(100%,172px),1fr))}
+.ats i{white-space:nowrap}
+/* 突破圖示:圖跟 +N 同一個框,數字才不會飄在圖外 */
+.rgtop .rgicon .rfi{--c:56px}
+.rgtop .rgicon .rfi img{max-width:none;max-height:none}
+.rgtop .rgicon .ov.tag.gd{left:100%;top:0;transform:none;margin-left:3px;font-size:18px}
+</style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260208"></script>
+<script src="../共用.js?v=202612260358"></script>
 <script>const _珍 = {};
 
 async function 珍表(名) {
@@ -52,10 +73,10 @@ async function 升級板(x) {
  const 梯 = await 階梯板({
   "樣式": "拉桿",
   "鍵": "珍寶升級",
-  "下限": 0,
+  "下限": 1,
   "上限": 上,
   "單位": "級",
-  "起始": 0,
+  "起始": 1,
   "目標": 上,
   "圖": v => `<span class="txt">Lv.${v}</span>`,
   "材料": _靈砂.map((c => ({
@@ -63,13 +84,16 @@ async function 升級板(x) {
    "名": c.名
   }))),
   "算": (a, b) => {
-   const 經 = 累經[b] - 累經[a];
+   const 經 = 累經[b - 1] - 累經[a - 1];
    return 貪心(經, _靈砂);
   },
   "附文": (a, b) => {
-   const 經 = 累經[b] - 累經[a];
+   const 經 = 累經[b - 1] - 累經[a - 1];
    const l = 級[Math.max(0, b - 1)];
-   return b > 0 ? `共需 ${經.toLocaleString("zh-TW")} 經驗 · ${l ? l.累計屬性 : ""}` : "";
+   return b > 0 ? [ [ "所需經驗", 經.toLocaleString("zh-TW") ], l && {
+    "標": `${b} 級屬性`,
+    "屬性": l.累計屬性
+   } ] : "";
   }
  });
  return 梯 + 心醫門檻板(t.心醫門檻, "升");
@@ -110,10 +134,17 @@ async function 突破板(x) {
     if (k === "@自己") 需[x._名] = (需[x._名] || 0) + s.材料[k]; else 需[k] = (需[k] || 0) + s.材料[k];
    }
    return 需;
+  },
+  "附文": (a, b) => {
+   const s = 階.find((s => +s.階 === b));
+   return s && s.累計屬性 ? [ {
+    "標": "攜帶者屬性",
+    "屬性": s.累計屬性
+   } ] : "";
   }
  });
  const 門 = 階.filter((s => s.心醫門檻)).map((s => ({
-  "到": "第 " + s.階 + " 階",
+  "到": "第 " + (+s.階 + 1) + " 階",
   "需": s.心醫門檻
  })));
  return 梯 + (門.length ? 心醫門檻板(門, "突破") : "");
@@ -138,7 +169,7 @@ async function 技能板(x) {
    im.src = u;
   }));
   const lv = s.等級 || [];
-  return `<h3 class="grp skrow">${有 ? `<img class="skico" src="${u}" alt="">` : ""}<span>${esc(s.名稱 || "")}</span></h3>` + (x.定位 ? `<p class="note">${esc(x.定位)}</p>` : "") + `<table class="aff"><thead><tr><th>${t ? "突破階" : ""}</th><th>技能等級</th><th>效果</th></tr></thead><tbody>${lv.map((l => `<tr><td>${t && 階映[l.級] != null ? 階映[l.級] : ""}</td><td>${l.級}</td><td>${rich(l.說明 || "")}</td></tr>`)).join("")}</tbody></table>`;
+  return `<h3 class="grp skrow">${有 ? `<img class="skico" src="${u}" alt="">` : ""}<span>${esc(s.名稱 || "")}</span></h3>` + (x.定位 ? `<p class="note">${esc(x.定位)}</p>` : "") + `<table class="aff skt"><thead><tr><th>${t ? "突破階" : ""}</th><th>技能等級</th><th>效果</th></tr></thead><tbody>${lv.map((l => `<tr><td>${t && 階映[l.級] != null ? 階映[l.級] : ""}</td><td>${l.級}</td><td>${rich(l.說明 || "")}</td></tr>`)).join("")}</tbody></table>`;
  })))).join("");
 }
 
@@ -147,5 +178,8 @@ async function 技能板(x) {
  "抬頭不框": true,
  "品質為稀有": true,
  "副標": x => [ x.階 != null ? "第 " + x.階 + " 階" : null, x.定位, x.專屬 ? "專屬" : null ],
- "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "階", x => x.階 ], [ "定位", x => x.定位 ], [ "基礎戰力", x => x.基礎戰力 ], [ "啟動屬性", x => x.啟動屬性 ], [ "分解可得", x => x.分解可得 ], [ "專屬", x => x.專屬 === true ? "是" : x.專屬 === false ? "否" : null ], [ "說明", x => x.說明 ] ], x) + (x.綁定夥伴 ? await 名字排([].concat(x.綁定夥伴 || []), "推薦夥伴") : "") + await 索引排("珍寶", 清單.filter((o => o.品質 === x.品質 && o.名 !== x._名)), x._名, "同品質") ], [ "升級", () => 升級板(x) ], [ "突破", () => 突破板(x) ], [ "技能", () => 技能板(x) ], [ "獲取", async () => await 獲取頁(x) || '<p class="note">尚未建檔</p>' ], [ "其他", rows([ [ "編號", x => x.id ?? x.編號 ], [ "升級範本", x => x.升級範本 ], [ "突破範本", x => x.突破範本 ], [ "隨機被動組", x => x.隨機被動組 ] ], x) ] ]
+ "分頁": async (x, 清單) => [ [ "資訊", `<div class="dbl">${rows([ [ "品質", x => x.品質 ], [ "階", x => x.階 ], [ "定位", x => x.定位 ] ], x)}${rows([ [ "基礎戰力", x => x.基礎戰力 ], [ "啟動屬性", x => x.啟動屬性 ], [ "專屬", x => x.專屬 === true ? "是" : x.專屬 === false ? "否" : null ], ...x.說明 ? [ [ "說明", x => x.說明 ] ] : [] ], x)}</div>` + (x.分解可得 ? await 名字排(String(x.分解可得).split("、"), "分解可得") : "") + (x.綁定夥伴 ? await 名字排([].concat(x.綁定夥伴 || []), "推薦夥伴") : "") + await 索引排("珍寶", 清單.filter((o => o.品質 === x.品質 && o.名 !== x._名)), x._名, "同品質") ], [ "升級", () => 升級板(x) ], [ "突破", () => 突破板(x) ], [ "技能", () => 技能板(x) ], [ "獲取", async () => (x.限時招募夥伴 ? await 引用排([ {
+  "類": "夥伴",
+  "名": x.限時招募夥伴
+ } ], "夥伴限時招募") : "") + (await 獲取頁(x) || "") || '<p class="note">尚未建檔</p>' ], [ "其他", rows([ [ "編號", x => x.id ?? x.編號 ], [ "升級範本", x => x.升級範本 ], [ "突破範本", x => x.突破範本 ], [ "隨機被動組", x => x.隨機被動組 ] ], x) ] ]
 });</script></body></html>

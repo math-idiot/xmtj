@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260208">
+<link rel="stylesheet" href="../共用.css?v=202612260358">
 <style>
 /* 技能逐級:左邊等級與第幾階突破解鎖,右邊效果,逐列往下 */
 .pv{list-style:none;margin:0;padding:0;max-width:70ch}
@@ -17,8 +17,12 @@
 .pv em{font-style:normal;font-weight:500;color:var(--fg)}
 .pv .me b::after{content:"這隻";margin-left:8px;padding:0 6px;border-radius:4px;background:var(--raise);font-size:12px;font-weight:400;color:var(--fg2)}
 .pv.bk li{grid-template-columns:132px minmax(0,1fr)}
+/* 突破圖示:圖跟 +N 同一個框,數字才不會飄在圖外 */
+.rgtop .rgicon .rfi{--c:56px}
+.rgtop .rgicon .rfi img{max-width:none;max-height:none}
+.rgtop .rgicon .ov.tag.gd{left:100%;top:0;transform:none;margin-left:3px;font-size:18px}
 </style></head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260208"></script>
+<script src="../共用.js?v=202612260358"></script>
 <script>const _寵 = {};
 
 async function 寵表(名) {
@@ -64,21 +68,24 @@ async function 升級板(x) {
  return await 階梯板({
   "樣式": "拉桿",
   "鍵": "寵物升級",
-  "下限": 0,
+  "下限": 1,
   "上限": 上,
   "單位": "級",
-  "起始": 0,
+  "起始": 1,
   "目標": 上,
   "圖": v => `<span class="txt">Lv.${v}</span>`,
   "材料": _靈果.map((c => ({
    "類": "道具",
    "名": c.名
   }))),
-  "算": (a, b) => _貪(累[b] - 累[a], _靈果),
+  "算": (a, b) => _貪(累[b - 1] - 累[a - 1], _靈果),
   "附文": (a, b) => {
-   const 經 = 累[b] - 累[a];
+   const 經 = 累[b - 1] - 累[a - 1];
    const l = 級[Math.max(0, b - 1)];
-   return b > 0 ? `共需 ${經.toLocaleString("zh-TW")} 經驗 · 攻擊${l.攻擊}/防禦${l.防禦}/氣勢${l.氣勢}` : "";
+   return b > 0 ? [ [ "所需經驗", 經.toLocaleString("zh-TW") ], {
+    "標": `${b} 級屬性`,
+    "屬性": `攻擊+${l.攻擊}、防禦+${l.防禦}、氣勢+${l.氣勢}`
+   } ] : "";
   }
  });
 }
@@ -107,12 +114,12 @@ async function 突破板(x) {
  const 料 = 意 && 意.類 && 任意 && 任意.類 ? [ {
   "類": 意.類,
   "名": 意.名,
-  "附註": "本尊",
+  "改名": "本尊",
   "量鍵": "本尊"
  }, {
   "類": 任意.類,
   "名": 任意.名,
-  "附註": 任名,
+  "改名": 任名,
   "量鍵": "任意"
  } ] : [];
  const 梯 = await 階梯板({
@@ -139,12 +146,15 @@ async function 突破板(x) {
   "附文": (a, b) => {
    const s = 階.find((s => +s.星 === b));
    if (!b || !s) return "";
-   return `+${b} 累計:攻擊${s.攻擊}/防禦${s.防禦}/氣勢${s.氣勢} · 三項各再 +${s.追加}% · 技能 Lv.${s.技能等級}`;
+   return [ [ "技能等級", s.技能等級 ], [ "攻擊、防禦、氣勢加成", +s.追加 ? `+${s.追加}%` : "" ], {
+    "標": `+${b} 累計屬性`,
+    "屬性": `攻擊+${s.攻擊}、防禦+${s.防禦}、氣勢+${s.氣勢}`
+   } ];
   }
  });
- const 註 = `<p class="note">本尊是同品質的牠自己,${任名}不限種類;兩種各在不同階要,圖都用牠的意志代表。</p>`;
+ const 註 = `<p class="note">本尊：同品質的同種寵物；${任名}：不限種類。</p>`;
  const 門 = 階.filter((s => s.心醫門檻)).map((s => ({
-  "到": "+" + s.星,
+  "到": "+" + (+s.星 + 1),
   "需": s.心醫門檻
  })));
  return 梯 + 註 + (門.length ? 心醫門檻板(門, "突破") : "");

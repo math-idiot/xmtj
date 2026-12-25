@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260208">
+<link rel="stylesheet" href="../共用.css?v=202612260358">
 <style>
 /* 系列等級、部件經驗:可展開,數字欄不換行 */
 .szd{margin:var(--sp3) 0 0}
@@ -20,9 +20,12 @@
 .szx th:nth-child(n+2),.szx td:nth-child(n+2){width:auto}
 .szx th:nth-child(2),.szx td:nth-child(2){padding-right:16px}
 .szl{display:block;margin-top:var(--sp3)}
+/* 風格分數:名靠左、分數靠右,不拉滿整張卡 */
+.panel .aff.fst{width:100%;min-width:0;max-width:320px}
+.aff.fst td:last-child{text-align:right;color:var(--fg);font-variant-numeric:tabular-nums}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260208"></script>
+<script src="../共用.js?v=202612260358"></script>
 <script>let _來源表名 = null;
 
 async function 來源表名() {
@@ -64,9 +67,10 @@ async function 來源卡(r, 附) {
 }
 
 const _同法 = {
- "心願卡池": "時裝禮盒",
- "卡池": "時裝禮盒",
- "時裝招募": "時裝禮盒",
+ "心願卡池": "時裝卡池",
+ "卡池": "時裝卡池",
+ "時裝招募": "時裝卡池",
+ "時裝禮盒": "時裝卡池",
  "時裝拼圖": "錦衣拼圖",
  "花箋寄遠": "戰令"
 };
@@ -152,10 +156,10 @@ async function 升級板(x) {
  const 梯 = await 階梯板({
   "樣式": "拉桿",
   "鍵": "時裝升級",
-  "下限": 0,
+  "下限": 1,
   "上限": 上,
   "單位": "",
-  "起始": 0,
+  "起始": 1,
   "目標": 上,
   "格式": 階段,
   "格式H": v => {
@@ -174,7 +178,7 @@ async function 升級板(x) {
   }))),
   "算": (a, b) => {
    const 需 = {};
-   for (const n of 節) if (+n.節點 > a && +n.節點 <= b) for (const k in n.材料 || {}) 需[k] = (需[k] || 0) + n.材料[k];
+   for (const n of 節) if (+n.節點 >= a && +n.節點 < b) for (const k in n.材料 || {}) 需[k] = (需[k] || 0) + n.材料[k];
    return 需;
   },
   "量格式": n => n >= 1e4 ? (n / 1e4).toFixed(2).replace(/\.?0+$/, "") + "萬" : String(n),
@@ -182,10 +186,13 @@ async function 升級板(x) {
    if (b <= 0) return "";
    const n = 節[b - 1];
    if (!n) return "";
-   return [ n.屬性加成, n.換裝屬性加成 ? "換裝屬性+" + n.換裝屬性加成 : "" ].filter(Boolean).join(" · ");
+   return [ n.屬性加成 && {
+    "標": "屬性加成",
+    "屬性": n.屬性加成
+   }, n.換裝屬性加成 && [ "換裝屬性", "+" + n.換裝屬性加成 ] ];
   }
  });
- const 註 = 升星點.length ? `<p class="note">升星點(每星第0階):第 ${升星點.join("、")} 節點要花霓裳紗升星、解鎖星級效果,其餘用綢布升級。</p>` : "";
+ const 註 = 升星點.length ? `<p class="note">升到${升星點.map((v => 階段(v))).join("、")}時花費霓裳紗並解鎖星級效果，其餘花費綢布。</p>` : "";
  return 梯 + 註;
 }
 
@@ -252,7 +259,7 @@ async function 部件頁(x) {
  const 套 = x.所屬套裝 || {};
  const 套名 = 套.名稱 || String(x._名).split("/")[0];
  const 風 = x.風格標籤分數 || {};
- const 風表 = Object.keys(風).length ? `<h3 class="grp">風格標籤分數</h3><table class="aff"><tbody>${Object.entries(風).map((([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(String(v))}</td></tr>`)).join("")}</tbody></table>` : "";
+ const 風表 = Object.keys(風).length ? `<h3 class="grp">風格標籤分數</h3><table class="aff fst"><tbody>${Object.entries(風).map((([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(String(v))}</td></tr>`)).join("")}</tbody></table>` : "";
  const 套卡 = x.所屬套裝 ? await 引用塊({
   "類": "時裝",
   "名": 套名

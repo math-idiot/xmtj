@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260208">
+<link rel="stylesheet" href="../共用.css?v=202612260358">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260208"></script>
+<script src="../共用.js?v=202612260358"></script>
 <script>async function 角等級板() {
  const t = await 心醫表();
  const a = t && t.等級 || [];
@@ -50,7 +50,7 @@
   "單位": "級",
   "起始": 1,
   "目標": 50,
-  "標": v => (級(v) || {}).階級 || "",
+  "圖": v => `<span class="txt">${esc((級(v) || {}).階級 || "")}</span>`,
   "材料": [ {
    "類": "資源",
    "名": "個人名望"
@@ -60,8 +60,8 @@
   } ],
   "料標": "需要達到",
   "算": (x, y) => ({
-   "個人名望": (門[y - 1] || {}).威望值 || 0,
-   "家族影響力": (門[y - 1] || {}).家族影響力 || 0
+   "個人名望": (門[y - 2] || {}).威望值 || 0,
+   "家族影響力": (門[y - 2] || {}).家族影響力 || 0
   }),
   "獲得": {
    "材料": [ ...得名.values() ],
@@ -76,10 +76,17 @@
    const r = 級(y) || {};
    let 考 = 0, 選 = 0;
    for (let v = x + 1; v <= y; v++) {
-    if (級(v).考核) 考++;
+    if (級(v - 1).考核) 考++;
     if (級(v).可選能力) 選++;
    }
-   return [ `${y} 級・${r.階級 || ""}`, `總能力點需達 ${數((r.條件 || {}).總能力點)}`, `夥伴可升到 ${r.夥伴升級上限} 級`, `裝備可強化到 ${r.裝備強化上限}`, 考 ? `頭銜考核 ${考} 次` : "", 選 ? `可選能力 ${選} 次` : "" ].filter(Boolean).join(" · ");
+   const 試 = a.slice(x - 1, y - 1).filter((v => v.推薦戰力)).pop();
+   return [ y > 1 && [ "所需心醫經驗", 數((級(y - 1).條件 || {}).總能力點) ], r.開服天數 && [ "開放時間", `開服第 ${r.開服天數} 天` ], 考 && [ "頭銜考核", `${考} 次` ], 試 && [ `${試.級} 級考核推薦戰力`, 數(試.推薦戰力) ], 選 && [ "可選心醫技能", `${選} 次` ], [ "夥伴等級上限", r.夥伴升級上限 ], [ "裝備強化上限", r.裝備強化上限 ], ...(p => [ {
+    "標": `${y} 級屬性`,
+    "屬性": p.filter((s => !/%$/.test(s))).join("、")
+   }, {
+    "標": `${y} 級屬性加成`,
+    "屬性": p.filter((s => /%$/.test(s))).join("、")
+   } ])(String(r.累計屬性 || "").split("、").filter(Boolean)) ];
   }
  });
  const 選 = (await Promise.all(a.filter((r => (r.解鎖能力 || []).length)).map((async r => `<h3 class="grp">${r.級} 級起可選</h3>` + await 引用排(r.解鎖能力.map((n => ({
@@ -87,16 +94,40 @@
   "名": n,
   "顯類型": false
  })))))))).join("");
- return (梯 || '<p class="note">沒有</p>') + (選 ? `<h3 class="grp">心醫技能</h3><p class="note">到了可以選技能的等級,每次出現三個,選一個。</p><details class="fold"><summary>看每一級開放哪些技能</summary>${選}</details>` : "") + `<p class="note">需要達到的是門檻(到目標那一級要有多少),不是累計消耗。總能力點是六項能力的總和。頭銜考核每 5 級一次(36 級起),考過才能再升。</p>`;
+ return '<div class="xl">' + (梯 || '<p class="note">沒有</p>') + (選 ? `<h3 class="grp">心醫技能</h3><p class="note">達到指定等級時,從隨機出現的三個技能中選擇一個。</p><details class="fold"><summary>各等級開放的技能</summary>${選}</details>` : "") + `<h3 class="grp">頭銜考核</h3><p class="note">36 級起每 5 級一次，通過後才能繼續升級。</p>${(t.考核成功率 || []).length ? `<table class="aff nar"><thead><tr><th>戰力達推薦戰力</th><th>成功率</th></tr></thead><tbody>${t.考核成功率.map((o => `<tr><td>${o.戰力達推薦}% 以上</td><td>${o.成功率}%</td></tr>`)).join("")}</tbody></table>` : ""}</div>`;
 }
 
-async function 角時裝板() {
- const 卡 = await 引用塊({
-  "類": "時裝",
-  "名": "浮香引",
-  "附註": "預設時裝"
- });
- return `<div class="objs fam">${卡}</div><p class="note">全身的樣子由穿著的時裝決定。<a href="../時裝/${_靜態() ? "清單.html" : "時裝範本.html"}">全部時裝</a></p>`;
+async function 角技能板(x) {
+ const 全 = await 類索引("能力"), 表 = new Map(全.map((o => [ o.名, o ]))), 戰 = x.戰鬥技能 || {};
+ const 列 = async o => `<li>${await 引用塊({
+  "類": "能力",
+  "名": o.名,
+  "顯名": false,
+  "顯類型": false
+ })}<div><a href="${跨頁("能力", o.名)}">${esc(o.名稱 || o.名)}</a><p>${esc(o.效 || "")}</p></div></li>`;
+ const 單 = async L => `<ul class="sk">${(await Promise.all(L.map(列))).join("")}</ul>`;
+ const 段 = async (k, o) => o ? `<h3 class="grp">${k}技能（可裝配 ${o.格數} 個）</h3>` + await 單(o.能力.map((n => 表.get(n))).filter(Boolean)) : "";
+ const 種 = [ ...new Set(全.map((o => o.分類))) ], 序 = [ "戰鬥技能", "歷練技能", "特殊技能", "家園技能" ];
+ 種.sort(((a, b) => 序.indexOf(a) - 序.indexOf(b)));
+ const 塊 = await Promise.all(種.map((async k => k === "戰鬥技能" && 戰.主動 ? await 段("主動", 戰.主動) + await 段("被動", 戰.被動) : await 單(全.filter((o => o.分類 === k))))));
+ return `<div class="qf">${種.map(((k, i) => `<button type="button" data-sk="${i}" aria-pressed="${!i}">${esc(k.replace("技能", ""))}</button>`)).join("")}</div>` + 塊.map(((h, i) => `<div data-skb="${i}"${i ? " hidden" : ""}>${h}</div>`)).join("") + '<p class="note">效果數值為 1 級～最高級。</p>';
+}
+
+document.addEventListener("click", (e => {
+ const b = e.target.closest("[data-sk]");
+ if (!b) return;
+ document.querySelectorAll("[data-sk]").forEach((k => k.setAttribute("aria-pressed", k === b)));
+ document.querySelectorAll("[data-skb]").forEach((k => {
+  k.hidden = k.dataset.skb !== b.dataset.sk;
+ }));
+}));
+
+async function 角性格板() {
+ return `<ul class="xg">${(await 類索引("性格")).map((o => `<li><a href="${跨頁("性格", o.名)}"><img src="${基底()}飾框/${_段(o.稱號)}/${encodeURIComponent("圖.png")}" alt="${esc(String(o.稱號).split("/").pop())}" loading="lazy"><b>${esc(o.名稱)}</b></a></li>`)).join("")}</ul>`;
+}
+
+function 角時裝板() {
+ return `<div class="fz"><a class="fz-p" href="${跨頁("時裝", "浮香引")}"><img src="${基底()}${_段("時裝/浮香引/展示圖_抬頭.png")}" alt="浮香引"></a>\n    <div><h3><a href="${跨頁("時裝", "浮香引")}">浮香引</a></h3><p class="desc">預設時裝。女主的全身樣子由穿著的時裝決定。</p>\n    <a class="btn" href="../${encodeURIComponent("時裝")}/${encodeURIComponent(_靜態() ? "清單.html" : "時裝範本.html")}">查看全部時裝</a></div></div>`;
 }
 
 開範本({
@@ -105,8 +136,33 @@ async function 角時裝板() {
  "抬頭樣式": "半身",
  "副標不帶品質": true,
  "副標": x => [ x.稱號 ],
- "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "稱號", x => x.稱號 ], [ "介紹", x => x.介紹 ], [ "生日", x => x.生日 ], [ "星座", x => x.星座 ], [ "血型", x => x.血型 ], [ "年齡", x => x.年齡 ] ], x) ], [ "心醫等級", () => 角等級板() ], [ "時裝", () => 角時裝板() ], [ "性格", async () => 引用排((await 類索引("性格")).map((o => ({
-  "類": "性格",
-  "名": o.名
- })))) ], [ "其他", rows([ [ "編號", x => x.id ] ], x) ] ]
-});</script></body></html>
+ "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "稱號", x => x.稱號 ], [ "介紹", x => x.介紹 ], [ "生日", x => x.生日 ], [ "星座", x => x.星座 ], [ "血型", x => x.血型 ], [ "年齡", x => x.年齡 ] ], x) ], [ "心醫等級", () => 角等級板() ], [ "技能", () => 角技能板(x) ], [ "時裝", () => 角時裝板() ], [ "性格", () => 角性格板() ], [ "權位", async () => await 快列("權位", await 類索引("權位")) ], [ "其他", rows([ [ "編號", x => x.id ] ], x) ] ]
+});</script>
+<style>
+/* 心醫等級:拉桿、屬性、頭銜考核同一個寬度 */
+.xl{max-width:620px;margin:0 auto}
+.xl .aff.nar:not(.lv):not(.ev){width:100%;max-width:none}
+/* 抬頭:半身圖頭頂有一截透明,裁掉 */
+.top .art .rfi{height:calc(var(--c) * 1.9)}
+.art .rfi img{object-fit:cover;object-position:50% 100%}
+@media(max-width:720px){.top.big .art .rfi img{object-position:50% 44%}}
+.xl .ats{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--sp5)}
+.sk,.xg{list-style:none;margin:0;padding:0}
+.sk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--sp5)}
+.sk li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:var(--sp3);align-items:center;padding:var(--sp3) 0;border-bottom:1px solid var(--line2)}
+.sk .obj{width:auto;padding:0}
+.sk .rfi{--c:56px}
+.sk a:not(.obj){font-weight:500;font-size:15px}
+.sk a:not(.obj):hover{color:var(--q)}
+.sk p{margin:2px 0 0;font-size:14px;line-height:1.6;color:var(--fg2)}
+.xg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp4)}
+.xg a{display:block;padding:var(--sp3);border-radius:var(--r1);text-align:center}
+.xg a:hover{background:var(--raise)}
+.xg img{display:block;width:100%;max-width:240px;height:auto;margin:0 auto}
+.xg b{display:block;margin-top:var(--sp2);font:500 18px/1.4 var(--serif)}
+.fz{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:var(--sp5);align-items:center}
+.fz-p img{display:block;width:100%;max-height:480px;object-fit:contain}
+.fz h3{margin:0 0 var(--sp2);font:500 24px/1.4 var(--serif)}
+.fz .btn{margin-top:var(--sp4);height:40px;padding:0 var(--sp4);font-size:14px}
+@media(max-width:720px){.sk{grid-template-columns:1fr}.xg{grid-template-columns:1fr 1fr;gap:var(--sp2)}.xg a{padding:var(--sp2) 0}.fz{grid-template-columns:1fr;gap:var(--sp3)}.fz-p img{max-height:380px}}
+</style></body></html>
