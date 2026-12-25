@@ -261,6 +261,8 @@ function 麵包(類, 中段) {
  return `<span class="crumb"><a href="../首頁.html">巡夢圖鑑</a><i>/</i>` + `<a href="${_靜態() ? "清單.html" : encodeURIComponent(類) + "範本.html"}">${esc(類)}</a>` + 段 + `</span>`;
 }
 
+const 切色鈕 = '<button type="button" class="btn th" id="th" aria-label="切換深淺色" title="切換深淺色"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>';
+
 function 切色() {
  const r = document.documentElement;
  const cur = r.dataset.theme || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light");
@@ -1664,7 +1666,7 @@ async function 開範本(設定) {
     "印子項": !!設定.印子項
    };
    const grid = 設定.列表HTML ? await 設定.列表HTML(清單) : await 快列(類, 清單);
-   app.innerHTML = `\n        <div class="bar">${麵包(類)}${await 挑(清單)}<button class="btn" id="th">深淺色</button></div>\n        <h1 class="title" style="margin:0 0 var(--sp3)">${esc(類)}</h1>\n        <p class="note" style="margin:0 0 var(--sp4)">共 ${清單.length} 筆 · 點一個看詳情</p>\n        ${grid || '<p class="note">這一類還沒有可列的內容</p>'}`;
+   app.innerHTML = `\n        <div class="bar">${麵包(類)}${await 挑(清單)}${切色鈕}</div>\n        <h1 class="title" style="margin:0 0 var(--sp3)">${esc(類)}</h1>\n        <p class="note" style="margin:0 0 var(--sp4)">共 ${清單.length} 筆 · 點一個看詳情</p>\n        ${grid || '<p class="note">這一類還沒有可列的內容</p>'}`;
    document.title = 類 + " · 巡夢圖鑑";
    _錄完();
    return;
@@ -1744,7 +1746,7 @@ async function 開範本(設定) {
    const 字 = i === _屑段.length - 1 && /^\d+_|%s/.test(seg) && x && x.名稱 ? x.名稱 : seg.replace(/\u200b/g, "").replace(/_變異$/, "(變異)");
    return [ 字, 可 ? _靜態() ? 靜態路(類, 前) : "#/" + encodeURIComponent(類) + "/" + encodeURIComponent(前) : null ];
   }));
-  app.innerHTML = `\n    <div class="bar">${麵包(類, _屑)}\n      ${await 挑(清單)}<button class="btn" id="th">深淺色</button></div>\n    <div class="top">\n      <div><div class="art">${卡}</div></div>\n      <div><h1 class="title">${esc(x.名稱 || 這.名稱 || 這.名)}</h1>\n        <p class="kind">${esc([ 設定.副標不帶品質 ? null : 設定.品質為稀有 ? 稀有字(x.品質) : x.品質, ...副 ].filter(Boolean).join(" · "))}</p>\n        <p class="desc">${rich(x.說明 || "")}</p></div></div>\n    <div class="tabwrap"><div class="tabs" role="tablist">${頁.map(((t, i) => `<button class="tab" role="tab" aria-selected="${i === 選中頁籤}" data-tab="${i}">${esc(t[0])}</button>`)).join("")}</div></div>\n    ${頁.map(((t, i) => `<div class="panel" data-pi="${i}"${i === 選中頁籤 ? "" : " hidden"}>${typeof t[1] === "function" ? '<p class="note">載入中…</p>' : t[1]}</div>`)).join("")}`;
+  app.innerHTML = `\n    <div class="bar">${麵包(類, _屑)}\n      ${await 挑(清單)}${切色鈕}</div>\n    <div class="top">\n      <div><div class="art">${卡}</div></div>\n      <div><h1 class="title">${esc(x.名稱 || 這.名稱 || 這.名)}</h1>\n        <p class="kind">${esc([ 設定.副標不帶品質 ? null : 設定.品質為稀有 ? 稀有字(x.品質) : x.品質, ...副 ].filter(Boolean).join(" · "))}</p>\n        <p class="desc">${rich(x.說明 || "")}</p></div></div>\n    <div class="tabwrap"><div class="tabs" role="tablist">${頁.map(((t, i) => `<button class="tab" role="tab" aria-selected="${i === 選中頁籤}" data-tab="${i}">${esc(t[0])}</button>`)).join("")}</div></div>\n    ${頁.map(((t, i) => `<div class="panel" data-pi="${i}"${i === 選中頁籤 ? "" : " hidden"}>${typeof t[1] === "function" ? '<p class="note">載入中…</p>' : t[1]}</div>`)).join("")}`;
   window._延頁 = 頁.map((t => typeof t[1] === "function" ? t[1] : null));
   填頁(選中頁籤);
   _階梯全算();
