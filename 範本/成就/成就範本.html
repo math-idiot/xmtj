@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>成就 · 巡夢圖鑑</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../共用.css?v=202612251703">
+</head><body><div class="page" id="app"></div>
+<script src="../共用.js?v=202612251703"></script>
+<script>const 成基 = () => 基底() + "成就/";
+
+const 鏈 = c => typeof c === "string" ? esc(c) : `<a class="lk" href="${c.列表 ? `../${encodeURIComponent(c.列表)}/${_靜態() ? "清單.html" : encodeURIComponent(c.列表 + "範本.html")}` : 跨頁(c.類, c.名) + (c.頁 ? (_靜態() ? "#頁=" : "?頁=") + encodeURIComponent(c.頁) : "")}">${esc(c.文)}</a>`;
+
+const 點 = n => `<span class="pt" title="成就點"><img src="${成基()}${encodeURIComponent("頭銜成就")}/${encodeURIComponent("成就點.png")}" alt="成就點">${n}</span>`;
+
+const 獎 = async r => r ? `<div class="rw">${await 引用塊({
+ "類": r.類,
+ "名": r.名,
+ "顯名": false
+})}<span>${esc(r.名稱)}${r.量 > 1 || r.量文 ? `<b>${esc(r.量文 || r.量.toLocaleString("en-US"))}</b>` : ""}</span></div>` : '<div class="rw"></div>';
+
+const 一列 = async d => `<li id="a${d.編號}" data-n="${esc(d.名稱)}"><div class="tx"><h4>${esc(d.名稱)}${d.隱藏 ? "<em>隱藏</em>" : ""}${d.限時 ? `<em>限時地圖 ${esc(d.限時)}</em>` : ""}</h4><p>${d.條件.map(鏈).join("")}</p>${d.選 ? `<p class="ph"><small>選</small>${d.選.map(esc).join("<i>→</i>")}</p>` : ""}</div>${點(d.點)}${await 獎(d.獎勵)}</li>`;
+
+async function 成就列(組) {
+ const 段 = [];
+ for (const g of 組) {
+  const 末 = 段[段.length - 1];
+  if (g.length === 1 && 末 && !末.階) 末.列.push(g[0]); else 段.push({
+   "階": g.length > 1,
+   "列": [ ...g ]
+  });
+ }
+ return (await Promise.all(段.map((async s => `<ol class="ac${s.階 ? " st" : ""}">${(await Promise.all(s.列.map(一列))).join("")}</ol>`)))).join("");
+}
+
+const 點級 = async L => `<ol class="tier">${(await Promise.all(L.map((async t => `<li>${點(t.累計)}${await 獎(t.獎勵)}</li>`)))).join("")}</ol>`;
+
+function 捲到(次) {
+ let h = location.hash;
+ try {
+  h = decodeURIComponent(h);
+ } catch (e) {}
+ const m = /[?#]頁=([^&#?]+)$/.exec(h);
+ if (!m) return;
+ const li = [ ...document.querySelectorAll(".ac li") ].find((e => e.dataset.n === m[1]));
+ if (!li) {
+  if (次 < 60) setTimeout((() => 捲到(次 + 1)), 100);
+  return;
+ }
+ li.classList.add("hit");
+ li.scrollIntoView({
+  block: "center"
+ });
+}
+
+開範本({
+ "類別": "成就",
+ "副標不帶品質": true,
+ "副標": x => [ x.分頁, `成就點 ${x.點}` ],
+ "抬頭HTML": async x => `<img class="bdg" src="${成基()}${encodeURIComponent(x._名)}/${encodeURIComponent("圖.png")}" alt="">`,
+ "列表HTML": async 清單 => {
+  const 級 = await _讀(成基() + "_成就點獎勵.json") || [];
+  return (await Promise.all(級.map((async g => `<section class="cat"><h2>${esc(g.分頁)}</h2>\n      <ol class="sub">${清單.filter((o => o.分頁 === g.分頁)).map((o => `<li><a href="${跨頁("成就", o.名)}"><b>${esc(o.小類)}</b><span>${esc((o.例 || []).join("、"))}</span>${點(o.點)}</a></li>`)).join("")}</ol>\n      <details><summary>成就點獎勵</summary>${await 點級(g.級)}</details></section>`)))).join("");
+ },
+ "分頁": async x => [ [ "成就", async () => {
+  捲到(0);
+  return 成就列(x.組);
+ } ], [ "成就點獎勵", async () => `<p class="desc">「${esc(x.大類)}」的成就點累計到以下數字可以領。目前這一類全部達成是 ${x.大類點} 點。</p>` + await 點級(x.成就點獎勵) ] ]
+});</script>
+<style>
+.lk{color:inherit;text-decoration:underline;text-decoration-color:var(--q);text-underline-offset:3px}
+.lk:hover{color:var(--q)}
+.bdg{width:170px;height:auto;display:block}
+.art{padding:var(--sp4)}
+.ac,.sub,.tier{list-style:none;margin:0;padding:0}
+.ac+.ac{margin-top:var(--sp4);padding-top:var(--sp4);border-top:1px solid var(--line)}
+.ac li{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 64px 200px;gap:var(--sp4);align-items:center;padding:var(--sp3) var(--sp2);border-radius:var(--r1)}
+.ac li.hit{background:var(--raise)}
+/* 階段組:左邊一條線把同一串接起來 */
+.ac.st li{padding-left:32px}
+.ac.st li::before{content:"";position:absolute;left:8px;top:50%;width:9px;height:9px;margin-top:-5px;border-radius:50%;background:var(--q)}
+.ac.st li::after{content:"";position:absolute;left:12px;top:0;bottom:0;width:1px;background:var(--q);opacity:.45}
+.ac.st li:first-child::after{top:50%}
+.ac.st li:last-child::after{bottom:50%}
+.ac h4{margin:0;font:500 16px/1.5 var(--sans);display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--sp2)}
+.ac h4 em{font:400 12px/18px var(--sans);color:var(--fg3);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.ac p{margin:2px 0 0;font-size:14px;line-height:1.6;color:var(--fg2)}
+.ac .ph{color:var(--fg)}
+.ac .ph small{margin-right:6px;font-size:13px;color:var(--fg3)}
+.ac .ph i{font-style:normal;color:var(--q);margin:0 6px}
+.pt{display:inline-flex;align-items:center;gap:6px;font:500 15px/1 var(--sans);font-variant-numeric:tabular-nums}
+.pt img{width:20px;height:20px}
+.rw{display:flex;align-items:center;gap:var(--sp2);min-width:0}
+.rw .obj{width:auto;padding:0;flex:none}
+.rw .rfi{--c:44px}
+.rw>span{font-size:13px;line-height:1.45;color:var(--fg2);min-width:0}
+.rw b{display:block;font:500 14px/1.4 var(--sans);color:var(--fg);font-variant-numeric:tabular-nums}
+.tier li{display:flex;align-items:center;gap:var(--sp4);padding:var(--sp2)}
+.tier .pt{width:88px}
+.desc+.tier{margin-top:var(--sp3)}
+.cat{margin-bottom:var(--sp5)}
+.cat h2{margin:0;padding-bottom:var(--sp2);font:500 22px/1.4 var(--serif);border-bottom:1px solid var(--line)}
+.sub a{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:var(--sp4);align-items:center;padding:var(--sp3) var(--sp2);border-radius:var(--r1)}
+.sub a:hover{background:var(--raise)}
+.sub b{font-weight:500;font-size:16px}
+.sub span:not(.pt){font-size:13px;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat summary{cursor:pointer;padding:var(--sp2);font-size:13px;color:var(--fg3)}
+.cat summary:hover{color:var(--fg)}
+@media(max-width:600px){
+  .panel{padding:var(--sp3)}
+  .top{grid-template-columns:104px minmax(0,1fr);gap:var(--sp4)}.art{padding:var(--sp3)}.bdg{width:100%}
+  .ac li{grid-template-columns:minmax(0,1fr) auto;gap:var(--sp2) var(--sp3);padding:var(--sp3) 0}
+  .ac.st li{padding-left:24px}
+  .ac.st li::before{left:0}.ac.st li::after{left:4px}
+  .ac .tx{grid-column:1/-1}
+  .ac .pt{order:2;justify-self:end}
+  .rw .rfi{--c:36px}
+  .sub a{grid-template-columns:44px minmax(0,1fr) auto;gap:var(--sp3)}
+}
+</style>
+</body></html>

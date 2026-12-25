@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612250354">
+<link rel="stylesheet" href="../共用.css?v=202612251703">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612250354"></script>
+<script src="../共用.js?v=202612251703"></script>
 <script>let _升;
 
 async function 升級表() {
@@ -58,7 +58,7 @@ async function 升級板(x) {
    const 級 = v <= 0 ? 0 : (v - 1) % 每階 + 1;
    return `${階}<i>階</i>${級}<i>級</i>`;
   },
-  "圖": () => `<img src="${window.素材基底}坐騎/${encodeURIComponent(x._名)}/圖.png" alt="">`,
+  "圖": () => `<img src="${window.素材基底}坐騎/${encodeURIComponent(x._名)}/${encodeURIComponent((x.引用 || {}).縮圖 || (x.引用 || {}).圖 || "圖.png")}" alt="">`,
   "材料": 名單.map((n => ({
    "類": "資源",
    "名": n

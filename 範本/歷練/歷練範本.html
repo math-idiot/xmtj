@@ -5,35 +5,157 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612250354">
+<link rel="stylesheet" href="../共用.css?v=202612251703">
+<style>
+/* 歷練專用。逐列往下:等級分段、轉盤、探索度、事件等級都用同一種列 */
+.desc{white-space:pre-line}
+.ln{display:flex;flex-direction:column}
+.ln>*{padding:10px 0;border-bottom:1px solid var(--line2)}
+.ln>*:last-child{border-bottom:0}
+.ln .objs.fam{margin:0}
+.lk{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.lk:hover{text-decoration-color:currentColor}
+/* 等級分段的獎勵:小圖+名 | 哪一段才有 | 量;一筆以上可展開 */
+.lvk{margin:14px 0 2px;font-size:13px;color:var(--fg2)}
+.lvs{max-width:46rem;margin-bottom:var(--sp3)}
+.lvh{display:grid;grid-template-columns:minmax(0,1fr) 7.5em minmax(5em,auto) 14px;gap:4px 12px;align-items:center}
+.lvs .obj{flex-direction:row;width:auto;padding:0;gap:10px;background:none;justify-content:flex-start}
+.lvs .obj .rfi{--c:36px;flex:none}
+.lvs .obj .rfi .ov{display:none}
+.lvs .obj>b{text-align:left;font-size:14px}
+.lvs .obj>i{display:none}
+.lvh .s{font-size:13px;color:var(--fg2)}
+.lvh .n{font:400 14px/1.4 var(--mono);text-align:right;color:var(--fg)}
+details.lvr>summary{list-style:none;cursor:pointer}
+details.lvr>summary::-webkit-details-marker{display:none}
+details.lvr>summary .lvh::after{content:"";width:7px;height:7px;border:solid var(--fg3);border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform .14s var(--ease)}
+details.lvr[open]>summary .lvh::after{transform:rotate(225deg) translate(-2px,-2px)}
+details.lvr>summary:focus-visible,details.more>summary:focus-visible{outline:2px solid var(--q);outline-offset:2px;border-radius:4px}
+.lvt{margin:8px 0 4px 46px;max-width:22rem;border-collapse:collapse;width:calc(100% - 46px);font-size:13px}
+.lvt td{padding:5px 0;border-bottom:1px solid var(--line2);color:var(--fg2)}
+.lvt tr:last-child td{border-bottom:0}
+.lvt td:last-child{text-align:right;font-family:var(--mono);color:var(--fg)}
+/* 隨機獎池 */
+.pl>div>b{display:block;font-weight:500;font-size:14px;margin-bottom:4px}
+.pl>div>b em{font-style:normal;font:400 13px var(--mono);color:var(--fg3);margin-left:8px}
+.pr{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 12px;font-size:14px;line-height:1.7}
+.pr>span:first-child{color:var(--fg2);font-size:13px;line-height:1.85}
+.pr em{font-style:normal;font-family:var(--mono);font-size:13px;margin-left:4px;color:var(--fg)}
+.pr .u{white-space:nowrap;margin-right:14px;display:inline-block;color:var(--fg2)}
+details.more{margin:8px 0 var(--sp3)}
+details.more>summary{cursor:pointer;font-size:14px;color:var(--fg2);width:fit-content;padding:6px 0}
+/* 左標籤 | 內容 | 右數字 */
+.ro{display:grid;grid-template-columns:4em minmax(0,1fr) auto;gap:4px 14px;align-items:center}
+.ro.up{align-items:start}
+.ro>.k{font:400 14px/1.6 var(--mono);color:var(--fg2)}
+.ro>.v{font:400 13px/1.6 var(--mono);color:var(--fg2);text-align:right}
+.ro .sub{margin:0;font-size:13px;line-height:1.7;color:var(--fg2)}
+.ro.w{grid-template-columns:7em minmax(0,1fr) auto}
+.ro.w>.k{font-family:var(--sans);color:var(--fg)}
+.ro .objs.fam+.lvs{margin-top:8px}
+/* 場景台詞底下的小字與戰力 */
+.sc li .objs.fam{margin:8px 0 0}
+.sc li .rfi img{width:100%;height:100%;border-radius:0}
+.sc li .if{display:block;margin:2px 0 0;font-size:12px;line-height:1.6;color:var(--fg3)}
+.sc li .grp{margin-top:12px;padding-top:0;border-top:0;font-size:13px}
+.sc-g>.note:first-child{margin:0 0 6px;font-size:13px}
+.sc-g .grp:first-child{margin-top:0;padding-top:0;border-top:0}
+/* 圖鑑列 */
+.tjr-t b small{font:400 12px var(--sans);color:var(--fg3);margin-left:8px}
+.tjr-t .pw{margin:8px 0 2px;font-size:13px;color:var(--fg2)}
+.tjr-t .pw em{font-style:normal;font-family:var(--mono);color:var(--fg);margin-left:6px}
+.tjr-t .objs.fam{margin:4px 0 0}
+.tjr-t .obj>b{font:400 13px/1.4 var(--sans);color:var(--fg2)}
+@media(min-width:900px){.tjr{grid-template-columns:88px minmax(0,1fr) 36%}.tjr-c.objs.fam{max-width:none}}
+.who{margin:8px 0 0;font-size:14px;line-height:1.7;max-width:62ch}
+.who>div{display:grid;grid-template-columns:7em minmax(0,1fr);gap:10px;padding:4px 0}
+.who dt{color:var(--fg3);font-size:13px;line-height:1.85}
+.who dd{margin:0;color:var(--fg2)}
+/* 標題字圖是金色字,淺底看不見:在引用格、清單裡也給深底 */
+.obj .rfi.bare:has(:is(img[src*="標題"],img[src*="%E6%A8%99%E9%A1%8C"])),.tjr-i img[src*="%E6%A8%99%E9%A1%8C"],.sc>img[src*="%E6%A8%99%E9%A1%8C"]{background:#2b241e;border-radius:var(--r1)}
+.tjr-t,.tjr-c{min-width:0;overflow-wrap:anywhere}
+.ft-t em{font-style:normal}
+.ft-n.fight{border-color:color-mix(in srgb,var(--q) 45%,transparent)}
+@media(max-width:600px){
+  .lvh{grid-template-columns:minmax(0,1fr) auto 14px}
+  .lvh .s{grid-column:1;grid-row:2;padding-left:46px;margin-top:-6px;font-size:12px}
+  .lvh .n{grid-column:2;grid-row:1 / span 2}
+  details.lvr>summary .lvh::after{grid-column:3;grid-row:1 / span 2}
+  .ro{gap:4px 10px}.ro.w{grid-template-columns:minmax(0,1fr) auto}.ro.w>.k{grid-column:1 / -1}
+  .who>div{grid-template-columns:5.5em minmax(0,1fr)}
+}
+</style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612250354"></script>
+<script src="../共用.js?v=202612251703"></script>
 <script>const 歷基 = () => window.素材基底 + "歷練/";
 
 const 圖路 = p => p ? 歷基() + String(p).split("/").map(encodeURIComponent).join("/") : null;
 
 const 量字 = v => Array.isArray(v) ? `${v[0]}～${v[1]}` : v;
 
-const 卡類 = new Set([ "資源", "道具", "能力", "飾框", "夥伴", "裝備", "時裝", "寵物", "珍寶", "精粹", "碎片", "珍藏", "坐騎", "意志", "貼圖", "表情符號", "稱號", "夢魘", "歷練", "寶石", "花" ]);
+const 卡類 = new Set([ "資源", "道具", "能力", "飾框", "夥伴", "裝備", "時裝", "寵物", "珍寶", "精粹", "碎片", "珍藏", "坐騎", "意志", "貼圖", "表情符號", "稱號", "夢魘", "歷練", "寶石", "花", "家園", "權位" ]);
 
 const 屬性圖 = 名 => [ "健康值", "情報值", "氣運值" ].includes(名) ? 圖路("_圖示/屬性_" + 名 + ".png") : null;
 
 const 不畫 = r => r.類 === "資源" && r.名 === "技能屬性";
 
+document.head.insertAdjacentHTML("beforeend", "<style>" + [ 61120104, 61120105, 61120201, 61120404, 61130601, 61130605, 61130606, 61130607, 61140102, 61140202, 61140301, 61140302, 61140401, 61140501 ].map((n => `.obj .rfi.bare:has(img[src*="/${n}.png"]),.tjr-i img[src*="/${n}.png"]`)).join(",") + "{background:#2b241e;border-radius:var(--r1)}</style>");
+
+const 連到 = (類, 名, 字) => `<a class="lk" href="${跨頁(類, 名)}">${esc(字)}</a>`;
+
+const 級字 = (級, 種) => !/等級$/.test(種 || "") ? 級 : /以上$/.test(級) ? 級.replace(/ ?以上$/, " 級以上") : 級 + " 級";
+
+const 文行 = t => rich(t || "").replace(/\n/g, "<br>");
+
+async function 級板(L) {
+ const 群 = new Map;
+ for (const r of L) {
+  if (!群.has(r.等級種類)) 群.set(r.等級種類, []);
+  群.get(r.等級種類).push(r);
+ }
+ return (await Promise.all([ ...群 ].map((async ([種, a]) => `<p class="lvk">依${esc(種)}</p><div class="ln lvs">` + (await Promise.all(a.map((async r => {
+  const 列 = r.依等級 || [], 機 = (r.附註 || "").startsWith("機率") ? r.附註 : null;
+  const 頭 = `<div class="lvh">${await 引用塊({
+   "類": r.類,
+   "名": r.名
+  })}<span class="s">${esc([ r.級段 ? 級字(r.級段, 種) : "每級", 機 ].filter(Boolean).join(" · "))}</span><span class="n">${esc(量字(r.量))}</span></div>`;
+  return 列.length > 1 ? `<details class="lvr"><summary>${頭}</summary><table class="lvt"><tbody>${列.map((v => `<tr><td>${esc(級字(v.級, 種))}</td><td>${esc(v.量)}</td></tr>`)).join("")}</tbody></table></details>` : `<div class="lvr">${頭}</div>`;
+ })))).join("") + "</div>")))).join("");
+}
+
+async function 池板(p) {
+ const 組 = (await Promise.all(p.組.map((async g => `<div><b>${esc(g.名)}${g.機率 != null ? `<em>${g.機率}%</em>` : ""}</b>${await 獎排(g.內容)}</div>`)))).join("");
+ const 級 = p.各級 || [];
+ const 表 = 級.length ? `<div class="ln">${級.map((v => `<div class="pr"><span>${esc(級字(v.級, "等級"))}</span><span>${v.機率.map((m => `<span class="u">${esc(m.組)}<em>${m.值}%</em></span>`)).join("")}</span></div>`)).join("")}</div>` : "";
+ const 種 = esc(p.等級種類 || "等級");
+ return `<div class="ln pl">${組}</div>` + (!表 ? "" : 級.length > 8 ? `<details class="more"><summary>各${種}的機率</summary>${表}</details>` : `<p class="lvk">各${種}的機率</p>${表}`);
+}
+
 async function 獎排(a, 附註) {
- const L = (a || []).filter((r => r && !不畫(r)));
- if (!L.length) return "";
+ const 全 = (a || []).filter((r => r && !不畫(r)));
+ if (!全.length) return "";
+ const L = 全.filter((r => !r.等級種類 && r.類 !== "獎池"));
+ return (L.length ? await 平排(L, 附註) : "") + await 級板(全.filter((r => r.等級種類 && r.類 !== "獎池"))) + (await Promise.all(全.filter((r => r.類 === "獎池")).map(池板))).join("");
+}
+
+async function 平排(L, 附註) {
  const 卡 = await Promise.all(L.map((async r => {
   if (r.碼) return `<span class="obj miss"><span class="rfi bare"><span class="ab">?</span></span><b>${esc(r.碼)}</b><i>尚未建檔</i></span>`;
   const 量 = 量字(r.量);
+  if (r.引用) return 引用塊({
+   "類": r.引用.類,
+   "名": r.引用.名,
+   "附註": String(r.名 || "").replace(/^「.*?」/, "") || 附註 || null
+  });
   if (卡類.has(r.類)) return 引用塊({
    "類": r.類,
    "名": r.名,
    "量": 量 != null && 量 !== 1 ? 量 : null,
-   "附註": 附註 || r.附註 || (r.依等級 ? "依等級" : null)
+   "附註": 附註 || r.附註 || null
   });
-  const n = typeof 量 === "number" ? 量 > 0 ? "+" + 量 : String(量) : 量 != null ? String(量) : "";
+  const n = typeof 量 === "number" ? 量 > 0 && r.類 !== "活動資源" ? "+" + 量 : String(量) : 量 != null ? String(量) : "";
   const 屬圖 = r.類 === "事件屬性" ? 屬性圖(r.名) : null;
+  if (r.類 === "性格值") return `<a class="obj txt" href="${跨頁("性格", r.名)}"><span class="rfi bare"><span class="ab">性</span></span><b>${esc(r.名)}${n ? " <em>" + esc(n) + "</em>" : ""}</b>${附註 ? `<i>${esc(附註)}</i>` : ""}</a>`;
   return `<span class="obj txt">${屬圖 ? `<span class="rfi bare raw"><img src="${屬圖}" alt=""></span>` : `<span class="rfi bare"><span class="ab">${esc(r.類 === "事件屬性" ? r.名.slice(0, 1) : r.類.slice(0, 1))}</span></span>`}<b>${esc(r.名)}${n ? " <em>" + esc(n) + "</em>" : ""}</b>${附註 ? `<i>${esc(附註)}</i>` : ""}</span>`;
  })));
  return `<div class="objs fam">${卡.join("")}</div>`;
@@ -42,15 +164,58 @@ async function 獎排(a, 附註) {
 async function 獎組(g) {
  if (!g) return "";
  const 段 = [];
- for (const [k, v] of Object.entries(g)) {
+ for (const [k, v] of [ "共通", "基礎", "額外" ].map((k => [ k, g[k] ]))) {
   const h = await 獎排(v);
   if (h) 段.push(`<h3 class="grp">${esc(k)}獎勵</h3>${h}`);
  }
  return 段.join("");
 }
 
+async function 轉盤板(L, 規則) {
+ if (!(L || []).length) return "";
+ const 格 = new Map;
+ for (const r of L) {
+  if (!格.has(r.序)) 格.set(r.序, []);
+  格.get(r.序).push(r);
+ }
+ const 列 = await Promise.all([ ...格 ].map((async ([序, a]) => {
+  const 率 = a[0].機率 != null ? a[0].機率 + "%" : "", 限 = r => r.次數上限 ? `最多 ${r.次數上限} 次` : null;
+  const 平 = a.every((r => r.獎勵.length === 1 && !r.獎勵[0].等級種類 && r.獎勵[0].類 !== "獎池"));
+  const 內 = 平 ? await 平排(a.map((r => Object.assign({}, r.獎勵[0], {
+   "附註": 限(r)
+  })))) : (await Promise.all(a.map((async r => await 獎排(r.獎勵) + (限(r) ? `<p class="sub">${限(r)}</p>` : ""))))).join("");
+  const 名 = a[0].結果;
+  return `<div class="ro${名 ? " w" : ""}"><span class="k">${esc(名 || 序)}</span><div>${a[0].文 ? `<p class="sub">${文行(a[0].文)}</p>` : ""}${內}</div><span class="v">${率}</span></div>`;
+ })));
+ return `<h3 class="grp">${L.every((r => r.機率 == null)) ? "可能拿出的獎勵" : "轉盤獎勵"}</h3>${(規則 || []).map((t => `<p class="note">${esc(t)}</p>`)).join("")}<div class="ln">${列.join("")}</div>`;
+}
+
+async function 討教板(o) {
+ return (o.勝利獎勵 ? '<h3 class="grp">勝利獎勵</h3>' + await 獎排(o.勝利獎勵) : "") + (o.對話 ? '<h3 class="grp">對話</h3>' + 劇本(o.對話) : "");
+}
+
+const 之後 = async (a, 標) => (a || []).length ? `<h3 class="grp">${標}</h3><div class="objs fam">${(await Promise.all(a.map((r => 引用塊({
+ "類": r.類,
+ "名": r.名
+}))))).join("")}</div>` : "";
+
+const 可示 = c => c && (c.文 || c.引用 || c.事件 && typeof c.事件 === "object");
+
+const 條件字 = c => `<span class="obj txt"><span class="rfi bare"><span class="ab">${/^尚未/.test(c.文 || "") ? "未" : "需"}</span></span><b>${esc(c.文 || "")}</b></span>`;
+
+const 哪句 = r => `先在${連到(r.類, r.名, String(r.名).split("/").pop())}（${esc(場地(r.地圖))}）遇到「${esc(r.台詞)}」`;
+
+const 條件小字 = c => {
+ if ((c.事件 || {}).台詞) return 哪句(c.事件);
+ const r = c.引用 || (typeof c.事件 === "object" ? c.事件 : null), 名 = r && String(r.名).split("/").pop().replace(/^\d+_/, "");
+ return !r ? esc(c.文) : 連到(r.類, r.名, c.文 && c.文.includes(名) ? c.文 : [ c.文, 名 ].filter(Boolean).join("："));
+};
+
 async function 條件排(a, 標) {
- if (!a || !a.length) return "";
+ a = (a || []).filter(可示);
+ if (!a.length) return "";
+ const 句 = a.filter((c => (c.事件 || {}).台詞));
+ a = a.filter((c => !句.includes(c)));
  const 卡 = await Promise.all(a.map((async c => {
   if (c.事件 && typeof c.事件 === "object") return 引用塊({
    "類": c.事件.類,
@@ -62,10 +227,11 @@ async function 條件排(a, 標) {
    "名": c.引用.名,
    "附註": c.文 || null
   });
-  const t = [ c.文, typeof c.事件 === "string" ? c.事件 : null, c.碼 ].filter(Boolean).join(" ");
-  return `<span class="obj txt"><span class="rfi bare"><span class="ab">需</span></span><b>${esc(t)}</b></span>`;
+  const 性 = /^(智謀|仁善|正直|膽識|謹慎|灑脫)達到/.exec(c.文 || "");
+  if (性) return `<a class="obj txt" href="${跨頁("性格", 性[1])}"><span class="rfi bare"><span class="ab">需</span></span><b>${esc(c.文)}</b></a>`;
+  return 條件字(c);
  })));
- return (標 ? `<h3 class="grp">${esc(標)}</h3>` : "") + `<div class="objs fam">${卡.join("")}</div>`;
+ return (標 ? `<h3 class="grp">${esc(標)}</h3>` : "") + (卡.length ? `<div class="objs fam">${卡.join("")}</div>` : "") + 句.map((c => `<p class="desc">${哪句(c.事件)}</p>`)).join("");
 }
 
 async function 選項塊(a, 深) {
@@ -87,12 +253,30 @@ async function 選項塊(a, 深) {
 const _樹獎上限 = 4;
 
 async function 樹獎(a) {
- const L = (a || []).filter((r => r && !不畫(r)));
- if (!L.length) return "";
+ const 全 = (a || []).filter((r => r && !不畫(r))), 段 = new Map;
+ for (const r of 全) if (r.等級種類 && r.級段) {
+  if (!段.has(r.等級種類)) 段.set(r.等級種類, []);
+  段.get(r.等級種類).push(r.名);
+ }
+ const 抽 = r => r.類 === "獎池" || /^機率/.test(r.附註 || ""), 多抽 = 全.filter(抽).length > 1 || 全.some((r => r.類 === "獎池"));
+ const L = 全.filter((r => !(r.等級種類 && r.級段) && !(多抽 && 抽(r))));
+ if (!全.length) return "";
+ const 收 = [ ...段 ].map((([種, 名們]) => {
+  const u = [ ...new Set(名們) ];
+  return `<span class="ft-t">${esc(u.slice(0, 3).join("／"))}${u.length > 3 ? "…" : ""} <em>依${esc(種)}</em></span>`;
+ })).concat(多抽 ? [ '<span class="ft-t">隨機獎勵</span>' ] : []);
  const 片 = await Promise.all(L.slice(0, _樹獎上限).map((async r => {
   const 量 = 量字(r.量);
-  const 數 = typeof 量 === "number" ? r.類 === "事件屬性" || r.類 === "性格值" ? 量 > 0 ? "+" + 量 : String(量) : 量 !== 1 ? "×" + 量 : "" : 量 != null ? "×" + 量 : "";
+  const 數 = typeof 量 === "number" ? r.類 === "事件屬性" || r.類 === "性格值" ? 量 > 0 ? "+" + 量 : String(量) : 卡類.has(r.類) || r.類 === "活動資源" ? 量 !== 1 ? String(量) : "" : "+" + 量 : 量 != null ? String(量) : "";
   const 屬圖 = r.類 === "事件屬性" ? 屬性圖(r.名) : null;
+  if (r.引用) {
+   const h = await 引用塊({
+    "類": r.引用.類,
+    "名": r.引用.名
+   }), 進 = (/\+\d+%?/.exec(r.名 || "") || [ "" ])[0];
+   return 進 ? h.replace(/<\/b>(?![\s\S]*<\/b>)/, ` <em>領悟 ${進}</em></b>`) : h;
+  }
+  if (r.類 === "性格值") return `<a class="ft-t" href="${跨頁("性格", r.名)}" onclick="event.stopPropagation()">${esc(r.名)}${數 ? ` <em>${esc(數)}</em>` : ""}</a>`;
   if (r.碼 || !卡類.has(r.類)) return `<span class="ft-t">${屬圖 ? `<img src="${屬圖}" alt="">` : ""}${esc(r.碼 || r.名)}${數 ? ` <em>${esc(數)}</em>` : ""}</span>`;
   const h = await 引用塊({
    "類": r.類,
@@ -100,7 +284,7 @@ async function 樹獎(a) {
   });
   return 數 ? h.replace(/<\/b>(?![\s\S]*<\/b>)/, ` <em>${esc(數)}</em></b>`) : h;
  })));
- return `<div class="ft-mini">${片.join("")}${L.length > _樹獎上限 ? `<span class="ft-more">+${L.length - _樹獎上限}</span>` : ""}</div>`;
+ return `<div class="ft-mini">${片.join("")}${收.join("")}${L.length > _樹獎上限 ? `<span class="ft-more">+${L.length - _樹獎上限}</span>` : ""}</div>`;
 }
 
 window.選項詳 = el => {
@@ -119,6 +303,13 @@ async function 樹結果(r, 標, 率, 類, 路, 條, 耗, 頭) {
  return `<div class="ft-n out ${類}" role="button" tabindex="0" onclick="選項詳(this)" onkeydown="if(event.key==='Enter')選項詳(this)">` + (頭 || `<span class="ft-h">${標}${率 != null ? ` <em>${Math.round(率 * 10) / 10}%</em>` : ""}</span>`) + await 樹獎(r.獎勵) + (r.接戰鬥 ? `<span class="ft-more">→ 戰鬥：${esc(r.接戰鬥)}</span>` : r.接事件 ? '<span class="ft-more">→ 接續事件</span>' : "") + `<template>${詳}</template></div>`;
 }
 
+async function 樹戰(r, 標, 率, 路, 條, 耗, 頭, 子) {
+ const z = r.戰鬥, 名 = `與「${r.接戰鬥}」戰鬥`;
+ const 詳 = `<h3 class="grp">${esc([ ...路, 名 ].join(" › "))}</h3>` + (條 ? `<div class="need"><i>需要</i>${條}</div>` : "") + (耗 || "") + (z.開場白 ? `<p class="desc">${文行(z.開場白)}</p>` : "") + `<p class="desc">推薦戰力 ${esc(z.推薦戰力)}</p>`;
+ const 節 = `<div class="ft-n out fight" role="button" tabindex="0" onclick="選項詳(this)" onkeydown="if(event.key==='Enter')選項詳(this)">` + (頭 || `<span class="ft-h">${標}${率 != null ? ` <em>${Math.round(率 * 10) / 10}%</em>` : ""}</span>`) + `<span class="ft-t">${esc(名)}</span><span class="ft-t">推薦戰力 <em>${esc(z.推薦戰力)}</em></span><template>${詳}</template></div>`;
+ return `<li>${節}<ul><li>${await 樹結果(z.戰勝, "戰勝", null, "ok", [ ...路, 名, "戰勝" ])}${子 ? `<ul>${子}</ul>` : ""}</li><li>${await 樹結果(z.戰敗, "戰敗", null, "ng", [ ...路, 名, "戰敗" ])}</li></ul></li>`;
+}
+
 async function 樹選項(a, 路, 見過) {
  if (!a || !a.length) return "";
  const 枝 = [];
@@ -126,7 +317,7 @@ async function 樹選項(a, 路, 見過) {
   const 名 = o.文字 || "";
   const 條 = o.條件 ? await 條件排(o.條件) : "";
   const 耗 = o.消耗 ? await 獎排(o.消耗, "消耗") : "";
-  const 註 = [ o.提示, 條 || 耗 ? "有條件/消耗" : null ].filter(Boolean);
+  const 註 = [ o.提示, 條 ? "有條件" : null, 耗 && !/消耗|花費/.test(o.提示 || "") ? "有消耗" : null ].filter(Boolean);
   let 子 = "";
   if (o.接續 && o.接續.length) {
    const 鍵 = JSON.stringify(o.接續);
@@ -138,13 +329,17 @@ async function 樹選項(a, 路, 見過) {
   const 下 = c => c ? `<ul>${c}</ul>` : "";
   if (!o.失敗) {
    const 頭 = `<b>${esc(名)}</b>${註.length ? `<i>${esc(註.join(" · "))}</i>` : ""}`;
+   if ((o.成功 || {}).戰鬥) {
+    枝.push(await 樹戰(o.成功, "結果", null, [ ...路, 名 ], 條, 耗, 頭, 子));
+    continue;
+   }
    枝.push(`<li>${await 樹結果(o.成功, "結果", null, "ok solo", [ ...路, 名 ], 條, 耗, 頭)}${下(子)}</li>`);
    continue;
   }
   const p = o.成功率;
   const 選頭 = `<div class="ft-n opt"><b>${esc(名)}</b>${註.length ? `<i>${esc(註.join(" · "))}</i>` : ""}</div>`;
-  const 成 = `<li>${await 樹結果(o.成功, "成功", p, "ok", [ ...路, 名, "成功" ], 條, 耗)}${下(子)}</li>`;
-  const 敗 = `<li>${await 樹結果(o.失敗, "失敗", p != null ? 100 - p : null, "ng", [ ...路, 名, "失敗" ], 條, 耗)}</li>`;
+  const 成 = (o.成功 || {}).戰鬥 ? await 樹戰(o.成功, "成功", p, [ ...路, 名, "成功" ], 條, 耗, null, 子) : `<li>${await 樹結果(o.成功, "成功", p, "ok", [ ...路, 名, "成功" ], 條, 耗)}${下(子)}</li>`;
+  const 敗 = o.失敗.戰鬥 ? await 樹戰(o.失敗, "失敗", p != null ? 100 - p : null, [ ...路, 名, "失敗" ], 條, 耗, null, "") : `<li>${await 樹結果(o.失敗, "失敗", p != null ? 100 - p : null, "ng", [ ...路, 名, "失敗" ], 條, 耗)}</li>`;
   枝.push(`<li>${選頭}<ul>${成}${敗}</ul></li>`);
  }
  return 枝.join("");
@@ -155,33 +350,108 @@ async function 選項樹(x) {
  return `<div class="ft-box"><div class="ft-wrap"><ul class="ft"><li><div class="ft-n root"><b>${esc(x.名稱 || "")}</b></div><ul>${枝}</ul></li></ul></div>` + `<p class="note ft-tip">點節點看劇情與完整獎勵</p><div class="ft-det" hidden></div></div>`;
 }
 
-const 劇情板 = a => a && a.length ? 劇本(a) : "";
+const 劇選 = L => (L || []).map((l => !l.選項 ? l : {
+ "選項": l.選項.map((o => typeof o === "string" ? o : Object.assign({}, o, {
+  "文": o.文 + (o.獎勵 || []).map((r => `　${r.名} +${r.量}`)).join(""),
+  "接": 劇選(o.接)
+ })))
+}));
+
+const 劇情板 = a => a && a.length ? 劇本(劇選(a)) : "";
+
+const _性序 = [ "健康值", "情報值", "氣運值" ];
+
+const 限字 = o => [ o.推薦戰力 ? "推薦戰力 " + o.推薦戰力 : null, o.影響屬性 ? "影響" + o.影響屬性 : null, o.總次數上限 ? `最多 ${o.總次數上限} 次` : null, o.可受倍率加成 ? "可受倍率加成" : null ].filter(Boolean).join(" · ");
+
+async function 台詞(t) {
+ const 條 = (t.條件 || []).filter(可示), 小 = [ 限字(t) ? esc(限字(t)) : null, 條.length ? "需要 " + 條.map(條件小字).join("、") : null, (t.後續事件 || []).length ? "完成後會出現 " + t.後續事件.map((r => 連到(r.類, r.名, String(r.名).split("/").pop().replace(/^\d+_/, "")))).join("、") : null ].filter(Boolean);
+ return `<li>${t.開場白 ? 文行(t.開場白) + "<br>" : ""}${文行(t.文)}${t.區域 ? `<i>${esc(t.區域)}</i>` : ""}${小.map((h => `<span class="if">${h}</span>`)).join("")}${t.獎勵 ? await 獎組(t.獎勵) : ""}${await 討教板(t)}</li>`;
+}
+
+async function 場景板(x, 場們, 排序) {
+ const 見 = new Set, 內 = o => JSON.stringify(Object.entries(o).filter((([k]) => k !== "編號" && k !== "選項")));
+ 場們 = 場們.filter((s => {
+  if (!s.選項) return true;
+  const k = 內(Object.assign({}, s, {
+   "台詞": s.台詞.map(內)
+  }));
+  return 見.has(k) ? false : 見.add(k);
+ }));
+ const 段 = new Map;
+ for (const s of 場們) {
+  const k = JSON.stringify([ s.獎 ?? null, s.獎勵, s.條件, s.影響屬性, s.轉盤獎勵, s.總次數上限, s.可受倍率加成 ]);
+  if (!段.has(k)) 段.set(k, []);
+  段.get(k).push(s);
+ }
+ let 群 = [ ...段.values() ];
+ if (排序) 群.sort(((a, b) => !!a[0].條件 - !!b[0].條件 || _性序.indexOf(a[0].影響屬性) - _性序.indexOf(b[0].影響屬性)));
+ const 共條 = 群.length > 1 && 群[0][0].條件 && 群.every((L => JSON.stringify(L[0].條件) === JSON.stringify(群[0][0].條件))) ? 群[0][0].條件 : null;
+ return (共條 ? await 條件排(共條, "出現條件") : "") + (await Promise.all(群.map((async L => {
+  const h = L[0], 獎 = h.獎 != null ? (x.獎勵們 || [])[h.獎] : h.獎勵;
+  const 頭 = (限字(h) ? `<p class="note">${esc(限字(h))}</p>` : "") + (h.條件 && !共條 ? await 條件排(h.條件, "出現條件") : "") + (獎 ? await 獎組(獎) : "");
+  const 尾 = await 轉盤板(h.轉盤獎勵);
+  const 列 = await Promise.all(L.map((async s => {
+   const 標 = x.類型 === "舊聞趣事" ? "ol" : "ul";
+   return `<div class="sc">${s.圖 ? `<img src="${圖路(s.圖)}" alt="" loading="lazy">` : ""}<${標}>${(await Promise.all((s.台詞 || []).map(台詞))).join("")}</${標}></div>`;
+  })));
+  return `<section class="sc-g">${頭}${列.join("")}${尾}</section>`;
+ })))).join("");
+}
+
+const 場地 = m => m === "通用" ? "不限地圖" : m;
 
 async function 事件頁(x) {
  const 清單 = await 類索引("歷練");
- const 地 = x.地圖 || "通用";
- const 基本 = rows([ [ "類型", x => [ x.大類, x.類型 ].filter(Boolean).join(" · ") ], [ "地點", x => [ x.地圖, ...x.區域 || [] ].filter(Boolean).join(" · ") || (x.地圖 ? null : "不限地圖") ], [ "說明", x => x.說明 ], [ "影響屬性", x => x.影響屬性 ], [ "總次數上限", x => x.總次數上限 ? `${x.總次數上限} 次` : null ], [ "倍率加成", x => x.可受倍率加成 ? "可" : null ], ...x.圖類 === "類型圖" ? [ [ "圖示", () => "同類型事件共用的圖示,不是這個事件專屬" ] ] : [] ], x);
+ const 地 = x.地圖 || "通用", 場 = x.場景 || [];
+ const 圖們 = [ ...new Set(場.map((s => s.地圖))) ], 跨圖 = 圖們.length > 1;
+ const 有值 = L => L.filter((([, v]) => v));
+ const 基本 = rows(有值([ [ "類型", [ ...new Set([ x.大類, x.類型 ]) ].filter(Boolean).join(" · ") ], [ "地點", x.地圖們 || 跨圖 ? "各地圖" : x.地圖 ? {
+  html: [ 連到("歷練", x.地圖, x.地圖), ...(x.區域 || []).map(esc) ].join(" · ")
+ } : "不限地圖" ], [ "遇到時", x.開場白 ], [ "推薦戰力", x.推薦戰力 ], [ "規則", !(x.轉盤獎勵 || []).length && (x.轉盤規則 || []).join("") || null ], [ "影響屬性", x.影響屬性 ], [ "總次數上限", x.總次數上限 ? `${x.總次數上限} 次` : null ], [ "倍率加成", x.可受倍率加成 ? "可" : null ] ]).map((([k, v]) => [ k, () => v ])), x);
  const 條 = x.條件 ? await 條件排(x.條件, "出現條件") : "";
- const 多 = (x.事件 || []).length ? `<h3 class="grp">這張卡的事件(${x.事件.length})</h3><table class="aff ev"><tbody>${(await Promise.all(x.事件.map((async e => `<tr><td class="m">${esc(e.編號)}</td><td>${rich(e.說明 || "")}${e.區域 ? `<i class="where">${esc(e.區域)}</i>` : ""}${e.獎勵 ? await 獎組(e.獎勵) : ""}</td></tr>`)))).join("")}</tbody></table>` : "";
- const 轉 = (x.轉盤獎勵 || []).length ? `<h3 class="grp">轉盤獎勵</h3><table class="aff lv"><tbody>${(await Promise.all(x.轉盤獎勵.map((async r => `<tr><td>${esc(r.序)}</td><td>${await 獎排(r.獎勵)}</td><td class="m">${r.權重 != null ? "權重 " + r.權重 : ""}</td></tr>`)))).join("")}</tbody></table>` : "";
- const 同 = 清單.filter((o => o.種類 === "事件" && o.地圖 === 地 && o.類型 === x.類型 && o.名 !== x._名));
- return [ [ "資訊", 基本 + 條 + await 獎組(x.獎勵) + 轉 + 多 ], x.選項 ? [ "選項", async () => await 選項樹(x) ] : null, x.劇情 ? [ "劇情", () => 劇情板(x.劇情) ] : null, [ "同類", async () => 同.length ? `<h3 class="grp">${esc(地)}的${esc(x.類型)}(${同.length})</h3>` + await 快列("歷練", 同) : '<p class="note">沒有別的</p>' ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "圖鑑編號", x => x.圖鑑編號 ] ], x) ] ].filter(Boolean);
+ const 多 = (x.事件 || []).length ? `<h3 class="grp">台詞</h3><div class="sc"><ul>${(await Promise.all(x.事件.map((e => 台詞(Object.assign({}, e, {
+  "文": e.說明
+ })))))).join("")}</ul></div>` : "";
+ const 轉 = await 轉盤板(x.轉盤獎勵, x.轉盤規則);
+ const 同圖 = o => (o.地圖們 || [ o.地圖 ]).some((m => (x.地圖們 || [ 地 ]).includes(m)));
+ const 同 = 清單.filter((o => o.種類 === "事件" && 同圖(o) && o.類型 === x.類型 && o.名 !== x._名));
+ return [ [ "資訊", 基本 + 條 + await 討教板(x) + await 獎組(x.獎勵) + 轉 + 多 + (場.length && !跨圖 ? '<h3 class="grp">台詞</h3>' + await 場景板(x, 場) : "") + await 之後(x.後續事件, "完成後會出現") ], 有等級.has(x.類型) ? [ "等級", () => 等級頁(x.類型) ] : null, ...跨圖 ? 圖們.map((m => [ 場地(m), () => 場景板(x, 場.filter((s => s.地圖 === m)), true) ])) : [], x.選項 ? [ "選項", async () => await 選項樹(x) ] : null, 場.some((s => s.選項)) ? [ "選項", async () => (await Promise.all(場.filter((s => s.選項)).map((async s => `<h3 class="grp">${rich(((s.台詞 || [])[0] || {}).文 || x.名稱)}</h3>` + await 選項樹(Object.assign({}, x, {
+  "選項": s.選項
+ })))))).join("") ] : null, x.劇情 ? [ "劇情", () => 劇情板(x.劇情) ] : null, 同.length ? [ "同類", async () => await 快列("歷練", 同) ] : null, x.編號 || x.圖鑑編號 ? [ "其他", rows([ [ "編號", x.編號 ], [ "圖鑑編號", x.圖鑑編號 ] ].filter((r => r[1])).map((([k, v]) => [ k, () => v ])), x) ] : null ].filter(Boolean);
 }
 
-const 類序 = [ "歷練失敗", "歷練成功", "歷練大成功", "限時日常", "舊聞趣事", "織造司快訊", "領取月例", "閱讀藏書", "靈力修煉", "花房培育", "四季新衣", "首飾上新", "釣魚養成", "高級事件", "輕度抉擇", "深度抉擇", "草藥事件", "技能領悟", "風景打卡", "出遊", "花籤占卜", "海外投資", "異邦進貢", "幽泉祭祀", "貼紙轉盤", "發現新區域", "發現新景點", "發現新線索", "討教", "寶箱", "單人挖寶", "氣運抽獎", "太醫院搶救", "太醫院治療", "劇情事件", "戰鬥事件" ];
+const 有等級 = new Set([ "歷練成功", "歷練大成功", "派發俸祿", "蘭台閱卷", "夢境拾遺", "花圃尋芳", "錦市裁衣", "內廷贈寶", "靈台照影", "出遊", "採英擷實" ]);
+
+async function 等級頁(型) {
+ const d = (await _讀(歷基() + "_事件等級.json") || {})[型];
+ if (!d) return "";
+ const 列 = d.等級.map((v => `<div class="ro up"><span class="k">${v.級}</span><div>${v.收益.map((t => `<div>${esc(t)}</div>`)).join("")}${v.消耗 ? `<p class="sub">升下一級：${連到(v.消耗.類, v.消耗.名, v.消耗.名)} ${v.消耗.量}${v.需要 ? `，權位達到${連到(v.需要.類, v.需要.名, v.需要.名)}` : ""}</p>` : ""}</div></div>`)).join("");
+ return rows([ [ "滿級", () => d.滿級 + " 級" ] ], d) + `<h3 class="grp">升到滿級共需要</h3>${await 獎排(d.升滿消耗)}<h3 class="grp">每一級的收益</h3><div class="ln">${列}</div>`;
+}
+
+async function 氣運頁(x) {
+ const 兌 = await Promise.all((x.兌換 || []).map((async r => `<div class="ro w up"><span class="k">${esc(r.拿.名)} ${r.拿.量} 換 ${esc(r.換.名)} ${r.換.量}</span><div>${r.條件 ? `<p class="sub">${esc(r.條件)}</p>` : ""}${(r.地點 || []).length ? `<p class="sub">地點：${r.地點.map((m => 連到("歷練", m, m))).join("、")}</p>` : ""}<p class="sub">每日上限看能力${連到("能力", r.能力.名, r.能力.名)}：</p>${(r.每日上限 || []).map((u => `<p class="sub">${u.能力等級} 級　${u.上限} 次</p>`)).join("")}</div></div>`)));
+ return [ [ "資訊", rows([ [ "初始氣運值", x => x.初始氣運值 ], [ "開一次需要", x => x.開一次需要 ] ], x) + await 之後(x.大獎事件 ? [ x.大獎事件 ] : [], "對應事件") + `<h3 class="grp">功能</h3><div class="ln">${(x.子功能 || []).map((f => `<div class="ro w up"><span class="k">${esc(f.名稱)}</span><div><p class="sub">${esc(f.說明)}</p><p class="sub">${esc(f.解鎖條件)}</p></div></div>`)).join("")}</div>` ], [ "兌換", `<div class="ln">${兌.join("")}</div>` ], [ "轉盤", () => 轉盤板(x.轉盤獎勵, x.轉盤規則) ] ];
+}
+
+const 大類序 = [ "劇情事件", "奇遇事件", "高級事件", "情報大獎", "日常", "追加事件" ];
+
+const 類序 = [ "歷練失敗", "歷練成功", "歷練大成功", "限時日常", "舊聞趣事", "織造司快訊", "派發俸祿", "蘭台閱卷", "夢境拾遺", "花圃尋芳", "錦市裁衣", "內廷贈寶", "靈台照影", "高級事件", "輕度抉擇", "深度抉擇", "草藥事件", "技能領悟", "採英擷實", "出遊", "花籤占卜", "海上游商", "異邦進貢", "幽泉祭祀", "貼紙轉盤", "發現新區域", "發現新景點", "發現新線索", "討教", "神祕寶箱", "龍脈祕寶", "氣運大獎", "太醫院搶救", "太醫院治療", "劇情事件" ];
 
 async function 地圖頁(x) {
  const 清單 = await 類索引("歷練");
  const 名 = x._名;
- const 自 = 清單.filter((o => o.種類 === "事件" && o.地圖 === 名));
+ const 自 = 清單.filter((o => o.種類 === "事件" && (o.地圖們 ? o.地圖們.includes(名) : o.地圖 === 名)));
  const 群 = new Map;
  for (const o of 自) {
-  if (!群.has(o.類型)) 群.set(o.類型, []);
-  群.get(o.類型).push(o);
+  const k = o.大類 || o.類型;
+  if (!群.has(k)) 群.set(k, []);
+  群.get(k).push(o);
  }
- const 排 = [ ...群.keys() ].sort(((a, b) => (類序.indexOf(a) + 1 || 99) - (類序.indexOf(b) + 1 || 99)));
- const 事件tab = async () => 排.length ? (await Promise.all(排.map((async k => `<h3 class="grp">${esc(k)}(${群.get(k).length})</h3>` + await 快列("歷練", 群.get(k)))))).join("") : '<p class="note">沒有事件</p>';
- const 區域tab = async () => (x.區域 || []).length ? `<div class="pics areas">${(await Promise.all(x.區域.map((async r => `<figure class="pic">${r.圖 ? `<img src="${圖路(r.圖)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<figcaption><b>${esc(r.名稱)}</b>${r.介紹 ? `<p class="desc sm">${rich(r.介紹)}</p>` : ""}${r.解鎖消耗 ? await 獎排(r.解鎖消耗, "解鎖") : ""}${r.解鎖條件 ? await 條件排(r.解鎖條件) : ""}<i>${r.事件數 || 0} 個事件</i></figcaption></figure>`)))).join("")}</div>` : '<p class="note">沒有區域</p>';
+ for (const L of 群.values()) L.sort(((a, b) => (類序.indexOf(a.類型) + 1 || 99) - (類序.indexOf(b.類型) + 1 || 99)));
+ const 排 = [ ...群.keys() ].sort(((a, b) => (大類序.indexOf(a) + 1 || 99) - (大類序.indexOf(b) + 1 || 99)));
+ const 事件tab = async () => 排.length ? (await Promise.all(排.map((async k => `<h3 class="grp">${esc(k)}</h3>` + await 快列("歷練", 群.get(k)))))).join("") : '<p class="note">沒有事件</p>';
+ const 區域tab = async () => (x.區域 || []).length ? `<div class="pics areas">${(await Promise.all(x.區域.map((async r => `<figure class="pic">${r.圖 ? `<img src="${圖路(r.圖)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<figcaption><b>${esc(r.名稱)}</b>${r.介紹 ? `<p class="desc sm">${rich(r.介紹)}</p>` : ""}${r.解鎖消耗 ? await 獎排(r.解鎖消耗, "解鎖") : ""}${r.解鎖條件 ? await 條件排(r.解鎖條件) : ""}</figcaption></figure>`)))).join("")}</div>` : '<p class="note">沒有區域</p>';
  const 圖鑑類tab = L => async () => {
   const 列 = await Promise.all(L.map((async e => {
    const 尾 = [ e.小類, e.探索度 ? `探索度 +${e.探索度}` : null ].filter(Boolean).join(" · ");
@@ -203,7 +473,7 @@ async function 地圖頁(x) {
      "名": e.圖引用.名
     });
    }
-   for (const c of e.解鎖 || []) {
+   for (const c of (e.解鎖 || []).filter(可示)) {
     const 名 = c.事件 && typeof c.事件 === "object" ? c.事件.名 : null;
     if (名) {
      if (已.has(名)) continue;
@@ -217,17 +487,14 @@ async function 地圖頁(x) {
      "類": c.引用.類,
      "名": c.引用.名,
      "附註": c.文 || null
-    })); else {
-     const t = [ c.文, typeof c.事件 === "string" ? c.事件 : null, c.碼 ].filter(Boolean).join(" ");
-     卡.push(`<span class="obj txt"><span class="rfi bare"><span class="ab">需</span></span><b>${esc(t)}</b></span>`);
-    }
+    })); else 卡.push(條件字(c));
    }
    if (e.事件 && !已.has(e.事件.名)) 卡.push(引用塊({
     "類": "歷練",
     "名": e.事件.名,
     "附註": "事件"
    }));
-   if (e.能力) 卡.push(引用塊({
+   if (e.能力 && !(e.解鎖 || []).some((c => c.引用 && c.引用.類 === "能力" && c.引用.名 === e.能力.名))) 卡.push(引用塊({
     "類": "能力",
     "名": e.能力.名,
     "附註": "能力"
@@ -239,24 +506,35 @@ async function 地圖頁(x) {
     "附註": "圖鑑獎勵"
    }));
    const 卡s = await Promise.all(卡);
-   return `<div class="tjr"><div class="tjr-i">${圖}</div><div class="tjr-t"><b>${esc(e.名稱)}</b>${尾 ? `<i>${esc(尾)}</i>` : ""}${e.說明 ? `<p class="desc sm">${rich(e.說明)}</p>` : ""}</div><div class="tjr-c objs fam">${卡s.join("")}</div></div>`;
+   const 戰 = e.推薦戰力 ? `<p class="pw">推薦戰力<em>${esc(e.推薦戰力)}</em></p><p class="pw">勝利獎勵</p>${await 獎排(e.勝利獎勵)}` : "";
+   const 檔 = (e.檔案 || []).length ? `<dl class="who">${e.檔案.map((r => {
+    const k = (r.解鎖事件 || {}).名, 露 = k && !已.has(k);
+    if (露) 已.add(k);
+    return `<div><dt>${esc(r.項)}</dt><dd>${文行(r.文)}${露 ? " " + 連到("歷練", k, k.split("/").pop().replace(/^\d+_/, "")) : ""}</dd></div>`;
+   })).join("")}</dl>` : "";
+   const 主 = e.事件 || (e.解鎖 || []).map((c => c.事件)).find((o => o && typeof o === "object"));
+   return `<div class="tjr"><div class="tjr-i">${圖}</div><div class="tjr-t"><b>${主 ? `<a class="lk" href="${跨頁("歷練", 主.名)}">${esc(e.名稱)}</a>` : e.圖引用 ? `<a class="lk" href="${跨頁(e.圖引用.類, e.圖引用.名)}">${esc(e.名稱)}</a>` : esc(e.名稱)}${e.詳情名 ? `<small>${esc(e.詳情名)}</small>` : ""}</b>${尾 ? `<i>${esc(尾)}</i>` : ""}${e.說明 ? `<p class="desc sm">${rich(e.說明)}</p>` : ""}${戰}${檔}</div><div class="tjr-c objs fam">${卡s.join("")}</div></div>`;
   })));
   return `<div class="tjl">${列.join("")}</div>`;
  };
  const 圖鑑頁 = Object.entries(x.探索圖鑑 || {}).map((([k, L]) => [ k === "事件" ? "事件圖鑑" : k, 圖鑑類tab(L) ]));
- const 資訊 = rows([ [ "類型", x => x.類型 ], [ "介紹", x => x.介紹 ], [ "事件", x => x.事件數 ? `${x.事件數} 個` : null ] ], x) + (x.所屬活動 || x.限定夥伴 ? `<h3 class="grp">所屬活動</h3><div class="objs fam">${x.所屬活動 ? x.活動有頁 ? await 引用塊({
+ const 資訊 = rows([ [ "類型", x => x.類型 ], [ "介紹", x => x.介紹 ] ], x) + (x.所屬活動 || x.限定夥伴 ? `<h3 class="grp">所屬活動</h3><div class="objs fam">${x.所屬活動 ? x.活動有頁 ? await 引用塊({
   "類": "活動",
   "名": x.所屬活動
  }) : `<span class="obj txt"><span class="rfi bare"><span class="ab">活</span></span><b>${esc(x.所屬活動)}</b><i>主題活動</i></span>` : ""}${x.限定夥伴 ? await 引用塊({
   "類": "夥伴",
   "名": x.限定夥伴.名,
   "附註": "限定夥伴"
- }) : ""}</div>` : "") + (x.解鎖條件 ? await 條件排(x.解鎖條件, "開放條件") : "");
+ }) : ""}</div>` : "") + (x.解鎖條件 ? await 條件排(x.解鎖條件, "開放條件") : "") + ((x.探索度獎勵 || []).length ? `<h3 class="grp">探索度獎勵</h3><div class="ln">${(await Promise.all(x.探索度獎勵.map((async r => `<div class="ro"><span class="k">${r.探索度}%</span>${await 獎排(r.獎勵)}</div>`)))).join("")}</div>` : "");
  return [ [ "資訊", 資訊 ], [ "區域", 區域tab ], [ "事件", 事件tab ], ...圖鑑頁, [ "其他", rows([ [ "編號", x => x.編號 ] ], x) ] ];
 }
 
 async function 效果頁(x) {
- const 源 = await 關聯板("歷練", x._名, "給");
+ const 源 = (x.來源 || []).length ? `<div class="objs fam">${(await Promise.all(x.來源.map((r => 引用塊({
+  "類": r.類,
+  "名": r.名,
+  "附註": r.附註 || null
+ }))))).join("")}</div>` : await 關聯板("歷練", x._名, "給");
  return [ [ "資訊", rows([ [ "效果", x => x.說明 ? {
   html: rich(x.說明)
  } : null ], [ "生效", x => x.生效 ] ], x) ], [ "獲取", 源 || '<p class="note">沒有</p>' ], [ "其他", rows([ [ "編號", x => x.編號 ] ], x) ] ];
@@ -274,7 +552,7 @@ async function 效果總頁(x) {
  "類別": "歷練",
  "預設名": "杏林院",
  "副標不帶品質": true,
- "副標": x => x.種類 === "效果" ? [ x.類型, x.生效 ] : String(x._名).includes("/") ? [ x.類型, [ x.地圖, ...x.區域 || [] ].filter(Boolean).join("・") || null ] : [ x.類型, x.所屬活動 ? "屬 " + x.所屬活動 : null ],
+ "副標": x => x._名 === "氣運" ? [] : x.種類 === "效果" ? [ x.類型, x.生效 ] : String(x._名).includes("/") ? [ x.類型 === x.名稱 ? null : x.類型, [ x.地圖, ...x.區域 || [] ].filter(Boolean).join("・") || null ] : [ x.類型, x.所屬活動 ? "屬 " + x.所屬活動 : null ],
  "抬頭HTML": async x => {
   const 是事件 = String(x._名).includes("/");
   if (x.圖 && x.圖類 === "標題字圖") return x.地圖 ? `<span class="rfi bare" style="--比:0.67;border-radius:var(--r1);overflow:hidden;background:#2b241e url('${圖路(x.地圖 + "/底圖.webp")}') center/cover"><span style="position:absolute;inset:0;background:rgba(20,16,12,.55)"></span><img src="${圖路(x.圖)}" alt="" style="inset:auto;position:relative;width:88%;height:auto"></span>` : `<span class="rfi bare" style="--比:0.29;background:#2b241e;border-radius:var(--r1)"><img src="${圖路(x.圖)}" alt=""></span>`;
@@ -285,5 +563,5 @@ async function 效果總頁(x) {
   return `<span class="rfi bare"><span class="ab">${esc((x.名稱 || "").slice(0, 2))}</span></span>`;
  },
  "子項": true,
- "分頁": async x => x.種類 === "效果" ? 效果頁(x) : x._名 === "效果" ? 效果總頁(x) : String(x._名).includes("/") ? 事件頁(x) : x._名 === "氣運" ? [ [ "資訊", rows([ [ "說明", x => x.這是什麼 ] ], x) ] ] : 地圖頁(x)
+ "分頁": async x => x.種類 === "效果" ? 效果頁(x) : x._名 === "效果" ? 效果總頁(x) : String(x._名).includes("/") ? 事件頁(x) : x._名 === "氣運" ? 氣運頁(x) : 地圖頁(x)
 });</script></body></html>

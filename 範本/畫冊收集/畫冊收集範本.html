@@ -5,9 +5,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612250354">
+<link rel="stylesheet" href="../共用.css?v=202612251703">
+<style>
+.cr h4{margin:var(--sp4) 0 var(--sp1);font:500 14px/1.6 var(--sans);color:var(--fg)}
+.cr p{margin:0 0 var(--sp1);font-size:14px;line-height:1.8;color:var(--fg2);max-width:64ch}
+.xl{display:flex;flex-direction:column}
+.xl .r{display:grid;grid-template-columns:104px minmax(0,1fr);gap:var(--sp3);align-items:center;padding:var(--sp2) 0;border-bottom:1px solid var(--line2)}
+.xl .r:last-child{border-bottom:0}
+.xl .r>b{font:500 14px/1.5 var(--sans);color:var(--fg2)}
+.xl .or{margin:var(--sp1) 0;font-size:12px;color:var(--fg3)}
+@media (max-width:720px){.xl .r{grid-template-columns:76px minmax(0,1fr);gap:var(--sp2)}}
+</style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612250354"></script>
+<script src="../共用.js?v=202612251703"></script>
 <script>const 冊基 = () => window.素材基底 + "畫冊收集/";
 
 let _冊;
@@ -59,7 +69,7 @@ function 冊段(碼串) {
 async function 冊碼文(碼串) {
  const 碼 = 冊段(碼串).flatMap((g => g.碼.split(","))).map((s => s.trim())).filter(Boolean);
  const 解 = await Promise.all(碼.map(解獎勵));
- return 解.map(((r, i) => r ? r.名.split("/").pop() + (r.量 > 1 ? " ×" + r.量 : "") : 碼[i])).join("、") || null;
+ return 解.map(((r, i) => r ? r.名.split("/").pop() + (r.量 > 1 ? " " + r.量 : "") : 碼[i])).join("、") || null;
 }
 
 async function 冊碼卡(碼串, 附註) {
@@ -126,6 +136,27 @@ async function 冊讀(主題名, 冊名) {
  return _讀(冊基() + encodeURIComponent(主題名) + "/" + encodeURIComponent(冊名) + "/資料.json");
 }
 
+const 百分 = p => Math.round(p * 1e4) / 100 + "%";
+
+async function 規則頁() {
+ const g = await _讀(冊基() + "_玩法.json");
+ if (!g) return '<p class="note">沒有</p>';
+ const 文 = L => `<div class="cr">${L.map((p => /title$/.test(p.層 || "") && !/^\d|=/.test(p.文) ? `<h4>${esc(p.文)}</h4>` : `<p>${esc(p.文)}</p>`)).join("")}</div>`;
+ const 星 = await Promise.all(g.星星兌換.map((async o => `<div class="r"><b>${o.星星} 星星</b><div>${(await Promise.all(o.任選.map((async c => `<div class="objs fam">${await 冊碼卡(c)}</div>`)))).join('<p class="or">或</p>')}</div></div>`)));
+ const 勛 = await Promise.all(g.勛章兌換.map((async o => `<div class="r"><b>${o.勛章} 勛章</b><div class="objs fam">${await 冊碼卡(o.獎勵碼, "限購 " + o.限購)}</div></div>`)));
+ return `<h3 class="grp">畫冊收集</h3>${文(g.規則)}` + `<h3 class="grp">星星兌換</h3><div class="xl">${星.join("")}</div>` + `<h3 class="grp">拆包勛章兌換</h3><div class="xl">${勛.join("")}</div>` + `<h3 class="grp">貼紙抽獎</h3>${文(g.抽獎)}` + `<h3 class="grp">畫冊商店</h3><div class="objs fam">${await 引用塊({
+  "類": "商店",
+  "名": "畫冊商店"
+ })}</div>`;
+}
+
+async function 貼紙機率板(v) {
+ if (!v) return "";
+ if (v.開出) return `<h3 class="grp">開出</h3><div class="objs fam">${(await Promise.all(v.開出.map((o => 冊碼卡(o.獎勵碼, 百分(o.機率)))))).join("")}</div>`;
+ const 列 = L => `<div class="rows">${L.map((o => kv(o.星, 百分(o.機率)))).join("")}</div>`;
+ return `<h3 class="grp">開出</h3><div class="rows">${kv("貼紙", v.張數 + " 張") + (v.必得 ? kv("必得", esc(v.必得)) : "")}</div>` + (v.必出.length ? `<h3 class="grp">必出的 1 張</h3>${列(v.必出)}` : "") + `<h3 class="grp">${v.必出.length ? "其餘每張" : "每張機率"}</h3>${列(v.其餘)}` + `<h3 class="grp">集齊全部貼紙後</h3><div class="rows">${kv("拆包勛章", v.拆包勛章)}</div>` + `<h3 class="grp">活動期間外獲得</h3><div class="objs fam">${await 冊碼卡(v.活動外)}</div>`;
+}
+
 async function 主題頁(x) {
  const T = await 冊表(x._名);
  const m = T.主題[x._名] || {};
@@ -140,7 +171,7 @@ async function 主題頁(x) {
   if (!d) return "";
   return `<h3 class="grp"><a href="#/畫冊收集/${encodeURIComponent(x._名)}/${encodeURIComponent(n)}">${esc(n)}</a></h3><div class="stks">${await 冊貼紙格(x._名, n, d)}</div>`;
  })))).join("");
- return [ [ "資料", rows([ [ "主題編號", x => x.主題編號 ], [ "畫冊數", x => (x.畫冊 || []).length + " 本" ], [ "貼紙數", x => (x.畫冊 || []).reduce(((t, a) => t + (a.貼紙數 || 0)), 0) + " 張" ], [ "檔期", () => (m.檔期 || []).map((p => p[0].slice(0, 10).replace(/-/g, "/") + "～" + p[1].slice(0, 10).replace(/-/g, "/"))).join("、") || null ] ], x) + `<h3 class="grp">本檔獎勵</h3><div class="objs fam">${await 冊碼卡(x.獎勵預覽原碼 || m.獎勵預覽) || '<span class="note">沒有</span>'}</div>` + `<h3 class="grp">九冊集滿合計</h3><div class="objs fam">${await 冊碼卡(await 冊合計(m.畫冊 || [])) || '<span class="note">沒有</span>'}</div>` ], [ "畫冊", `<div class="objs set">${卡.join("")}</div>` ], [ "貼紙", 貼 ], [ "其他", rows([], x) ] ];
+ return [ [ "資料", rows([ [ "主題編號", x => x.主題編號 ], [ "畫冊數", x => (x.畫冊 || []).length + " 本" ], [ "貼紙數", x => (x.畫冊 || []).reduce(((t, a) => t + (a.貼紙數 || 0)), 0) + " 張" ], [ "檔期", () => (m.檔期 || []).map((p => p[0].slice(0, 10).replace(/-/g, "/") + "～" + p[1].slice(0, 10).replace(/-/g, "/"))).join("、") || null ] ], x) + `<h3 class="grp">本檔獎勵</h3><div class="objs fam">${await 冊碼卡(x.獎勵預覽原碼 || m.獎勵預覽) || '<span class="note">沒有</span>'}</div>` + `<h3 class="grp">九冊集滿合計</h3><div class="objs fam">${await 冊碼卡(await 冊合計(m.畫冊 || [])) || '<span class="note">沒有</span>'}</div>` ], [ "畫冊", `<div class="objs set">${卡.join("")}</div>` ], [ "貼紙", 貼 ], [ "規則", 規則頁 ], [ "其他", rows([], x) ] ];
 }
 
 async function 畫冊頁(x) {
@@ -168,7 +199,7 @@ async function 畫冊頁(x) {
 }
 
 async function 貼紙包頁(x) {
- return [ [ "資料", rows([ [ "名稱", x => x.名稱 ], [ "說明", x => x.說明 || x.介紹 ] ], x) ], [ "獲取", async () => await 獲取頁(x) || '<p class="note">尚未建檔</p>' ], [ "用途", async () => await 用途頁(x) || '<p class="note">沒有</p>' ], [ "其他", rows([], x) ] ];
+ return [ [ "資料", rows([ [ "名稱", x => x.名稱 ], [ "說明", x => x.說明 || x.介紹 ] ], x) + await 貼紙機率板(x.貼紙機率) ], [ "獲取", async () => await 獲取頁(x) || '<p class="note">尚未建檔</p>' ], [ "用途", async () => await 用途頁(x) || '<p class="note">沒有</p>' ], [ "其他", rows([], x) ] ];
 }
 
 開範本({
