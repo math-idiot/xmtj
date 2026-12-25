@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家族 · 巡夢圖鑑</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../共用.css?v=202612260208">
+<link rel="stylesheet" href="../活動/活動頁.css?v=202612260208">
+<style>
+.lb{display:flex;flex-direction:column;margin:0 0 var(--sp4)}
+.lb .r{display:grid;grid-template-columns:112px minmax(0,1fr);gap:var(--sp3);align-items:center;padding:var(--sp2) 0;border-bottom:1px solid var(--line2)}
+.lb .r:last-child{border-bottom:0}
+.lb .r>b{font:500 14px/1.5 var(--sans);color:var(--fg2)}
+.lb .r>b small{display:block;font-weight:400;font-size:12px;color:var(--fg3)}
+.ls{margin:0 0 var(--sp4);padding:0;list-style:none}
+.ls li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--sp3);padding:8px 0;border-bottom:1px solid var(--line2);font-size:14px;line-height:1.6}
+.ls li i{font-style:normal;color:var(--fg2);text-align:right;font-variant-numeric:tabular-nums}
+.ls li em{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--fg3)}
+.zs{display:flex;flex-wrap:wrap;gap:var(--sp2);margin:0 0 var(--sp3)}
+.zs button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:20px;background:none;color:var(--fg2);font:14px/1 var(--sans);cursor:pointer}
+.zs button[aria-pressed=true]{color:var(--fg);border-color:var(--fg)}
+.pt{padding:var(--sp3) 0;border-bottom:1px solid var(--line2)}
+.pt h4{margin:0 0 var(--sp1);font:500 15px/1.6 var(--sans);color:var(--fg)}
+.pt h4 span{margin-left:8px;font-weight:400;font-size:13px;color:var(--fg2)}
+@media (max-width:720px){.lb .r{grid-template-columns:84px minmax(0,1fr);gap:var(--sp2)}}
+</style>
+</head><body><div class="page" id="app"></div>
+<script src="../共用.js?v=202612260208"></script>
+<script>const 區 = {
+ "家族活動": [ "搶佔藥田", "夢域尋光", "家族爭霸賽", "家族邀請賽", "家族盛會" ],
+ "家族系統": [ "名士之爭", "家族商店", "家族戰利品" ]
+};
+
+const N = n => Number(n || 0).toLocaleString("zh-TW");
+
+let _玩 = "";
+
+const 自資源 = {
+ "夢露": "夢域尋光",
+ "夢域徽章": "夢域尋光"
+};
+
+const 物 = (o, 附) => 引用塊(Object.assign({
+ "類": o.類,
+ "名": o.名,
+ "量": o.量 > 1 ? o.量 : null,
+ "附註": [ 附, o.天數 ? o.天數 + " 天" : null, o.機率 != null ? o.機率 + "%" : null ].filter(Boolean).join(" · ") || null
+}, o.類 === "資源" && 自資源[o.名] ? {
+ "所屬家族": 自資源[o.名],
+ "改過": true
+} : {}));
+
+const 排 = async (L, 附) => `<div class="objs fam">${(await Promise.all((L || []).map((o => 物(o, 附))))).join("")}</div>`;
+
+const 標 = t => `<h3 class="grp">${esc(t)}</h3>`;
+
+const 列板 = async (L, 頭, 取) => `<div class="lb">${(await Promise.all(L.map((async o => `<div class="r"><b>${頭(o)}</b>${await 排(取(o))}</div>`)))).join("")}</div>`;
+
+const 字列 = L => `<ul class="ls">${L.map((([a, b, c]) => `<li><span>${esc(a)}</span><i>${esc(b == null ? "" : b)}</i>${c ? `<em>${esc(c)}</em>` : ""}</li>`)).join("")}</ul>`;
+
+const 價 = o => o ? o.名 + " " + N(o.量) : "";
+
+let _組 = 0;
+
+function 切組(項) {
+ if (項.length < 2) return 項.length ? 項[0][1] : "";
+ const g = "z" + ++_組;
+ return `<div class="zs">${項.map((([t], i) => `<button type="button" data-zg="${g}" data-zi="${i}" aria-pressed="${!i}">${esc(t)}</button>`)).join("")}</div>` + 項.map((([, h], i) => `<div data-zb="${g}" data-zi="${i}"${i ? " hidden" : ""}>${h}</div>`)).join("");
+}
+
+document.addEventListener("click", (e => {
+ const b = e.target.closest("[data-zg]");
+ if (!b) return;
+ document.querySelectorAll(`[data-zg="${b.dataset.zg}"]`).forEach((x => x.setAttribute("aria-pressed", x === b)));
+ document.querySelectorAll(`[data-zb="${b.dataset.zg}"]`).forEach((x => {
+  x.hidden = x.dataset.zi !== b.dataset.zi;
+ }));
+}));
+
+const 區名 = z => {
+ const a = [].concat(z).map(String);
+ return "戰區 " + (a.length > 1 ? a[0] + "～" + a[a.length - 1] : a[0]) + " 級";
+};
+
+const 戰區組 = async (L, 畫) => 切組(await Promise.all((L || []).map((async o => [ 區名(o.戰區等級), await 畫(o) ]))));
+
+async function 商品格(L) {
+ return `<div class="objs fam">${(await Promise.all((L || []).map((o => {
+  const a = o.物 || o.商品, p = o.價 || o.價格;
+  return 物(a, [ p ? 價(p) + (o.原價 ? "(原價 " + N(o.原價.量) + ")" : "") : null, typeof o.限購 === "number" ? (o.限購週期 || "") + "限 " + o.限購 : o.限購, o.解鎖 || o.解鎖條件 ].filter(Boolean).join(" · "));
+ })))).join("")}</div>`;
+}
+
+function 賽程頁(s) {
+ return 標("賽程") + 字列(s.賽程.map((o => [ o.階段, o.開始 + " ～ " + o.結束 ])));
+}
+
+async function 打法頁(s) {
+ const a = s.積分賽, k = s.淘汰賽, c = s.助威;
+ let h = "";
+ h += 標("積分賽") + 字列([ [ "每日挑戰次數", a.每日挑戰次數 ], [ "每日免費刷新對手", a.每日免費刷新 + " 次" ], [ "入族後計分等待時間", a.入族幾小時後計分 + " 小時" ], [ "晉級", a.晉級 ] ]);
+ h += 標("每場得分") + 字列(a.得分.map((o => [ "目前積分 " + o.目前積分, "勝 +" + o.勝 + " · 敗 " + (o.敗 ? "+" + o.敗 : "0") ]))) + 標("連勝加分") + 字列(a.連勝加分.map((o => [ o.連勝 + " 連勝", "+" + o.加分 ])));
+ h += 標("每場獎勵") + await 列板([ [ "勝利", a.得分[0].勝利獎勵 ], [ "失敗", a.得分[0].失敗獎勵 ] ], (o => o[0]), (o => o[1]));
+ h += 標("加購挑戰次數") + 字列(a.加購挑戰.map((o => [ "第 " + o.第幾次 + " 次", 價(o.花費) ]))) + 標("加購刷新對手") + 字列(a.加購刷新.map((o => [ "第 " + o.第幾次 + " 次", 價(o.花費) ])));
+ if (k.難度) {
+  h += 標("淘汰賽") + 字列([ [ "每日挑戰次數", k.每日挑戰次數 ], [ "防守人數", k.防守人數 + " 人" ], [ "重新挑戰", 價(k.重試.花費), k.重試.免費 ], [ "偵查削弱", "每層降低對手 " + k.偵查削弱.每層降低 + "%", "最多 " + k.偵查削弱.最多層數 + " 層" ] ]) + 標("挑戰難度") + 字列(k.難度.map((o => [ o.難度, "扣 " + o.扣星 + " 星", o.對手屬性加成 ? "對手屬性 +" + o.對手屬性加成 + "%" : null ]))) + 標("守方星數") + 字列(k.守方星數.map((o => [ "家族戰力" + o.家族戰力排名, o.星 + " 星" ]))) + 標("淘汰賽獎勵") + await 列板([ [ "勝利", k.勝利獎勵 ], [ "失敗", k.失敗獎勵 ], [ "偵查削弱", k.偵查削弱.獎勵 ] ], (o => o[0]), (o => o[1])) + 標("驚喜獎勵") + `<p class="note">${esc(k.驚喜獎勵.哪些會觸發)}有 ${k.驚喜獎勵.觸發機率}% 機率觸發</p>` + await 排(k.驚喜獎勵.內容);
+ } else h += 標("淘汰賽") + 字列([ [ "勝負", k.勝負 ], [ "隊伍", k.隊伍數 + " 隊，每隊最多 " + k.每隊人數上限 + " 人" ], [ "編隊最低個人積分", k.編隊最低積分 ], [ "每輪疲勞值", k.每輪疲勞值 ] ]) + 標("疲勞消耗") + 字列(k.疲勞消耗.map((o => [ "雙方戰力差距 " + o.雙方戰力差距, "扣 " + o.扣除 ])));
+ if (c) h += 標("助威") + 字列([ [ "投入金錠", c.投入金錠.join(" 或 ") ], [ "助威成功", c.猜中 ], [ "助威失敗", c.猜錯 ], [ "次數", c.次數 ] ]);
+ if (s.競猜) h += 標("競猜") + 字列([ [ "投入金錠", s.競猜.投入金錠.join(" 或 ") ] ]);
+ return h;
+}
+
+async function 賽獎頁(s) {
+ let h = "";
+ const 群 = [ [ "個人積分寶箱", o => o.積分 + " 積分" ], [ "個人排名", o => o.名次 ], [ "家族排名", o => o.名次 ], [ "家族戰利品", o => o.名次 ] ];
+ for (const [k, 頭] of 群) {
+  const L = s.獎勵[k] || [];
+  if (!L.length) continue;
+  const zs = [ ...new Set(L.flatMap((o => o.依戰區等級.map((z => z.戰區等級))))) ];
+  h += 標(k) + 切組(await Promise.all(zs.map((async z => [ "戰區 " + z + " 級", await 列板(L.filter((o => o.依戰區等級.some((q => q.戰區等級 === z)))), (o => esc(頭(o))), (o => o.依戰區等級.find((q => q.戰區等級 === z)).獎勵)) ]))));
+ }
+ if (s.本輪目標) h += 標("晉級目標") + await 戰區組(s.本輪目標, (async o => 列板([ [ "十六強", o.十六強 ], [ "四強", o.四強 ] ], (q => q[0]), (q => q[1]))));
+ return h;
+}
+
+const 盛任務 = s => {
+ const r = s.任務規則;
+ return 標("接任務") + 字列([ [ "專屬任務一次可接", r.專屬任務一次幾個 + " 個" ], [ "專屬任務每日次數", r.專屬任務每日次數 ], [ "加購任務", "每日 " + (r.加購任務.每日免費 + r.加購任務.每日付費) + " 次", "免費 " + r.加購任務.每日免費 + " 次，之後每次" + 價(r.加購任務.每次花費) ], [ "立即刷新專屬任務", 價(r.專屬任務立即刷新) ], [ "公共任務刷新權限", r.誰能刷新公共任務.join("、") ] ]) + 標("任務積分") + 字列(s.任務.map((o => [ o.任務, "公共 " + N(o.公共任務積分) + " · 專屬 " + N(o.專屬任務積分), "限 " + o.時限小時 + " 小時" ])));
+};
+
+const 盛里程 = async s => 切組(await Promise.all(s.段位.map((async d => [ d.段位, 標("里程碑") + `<div class="lb">${(await Promise.all(d.里程碑.map((async m => `<div class="r"><b>第 ${m.級} 級<small>家族 ${N(m.家族積分)}</small><small>個人 ${N(m.個人積分)}</small></b>${await 排([ ...m.家族獎勵 || [], ...m.個人獎勵 || [] ])}</div>`)))).join("")}</div>` + (d.全部領完後 ? 標("里程碑領取完畢後") + `<p class="note">每 ${N(d.全部領完後.每多少個人積分)} 個人積分隨機獲得一份</p>` + await 排(d.全部領完後.隨機獎勵) : "") ]))));
+
+const 盛排名 = async s => 切組(await Promise.all(s.段位.map((async d => [ d.段位, 標("升降段") + 字列([ [ "升段", d.升段 ? d.升段.名次 : "已是最高段位", d.升段 ? "家族積分至少 " + N(d.升段.家族積分至少) : null ], [ "降段", d.降段 || "無降段" ], [ "上榜所需家族積分", N(d.家族上榜需家族積分) ] ]) + 標("個人排名") + await 列板(d.個人排名, (o => esc(o.名次)), (o => o.獎勵)) + 標("家族排名(進戰利品庫)") + await 列板(d.家族排名戰利品, (o => esc(o.名次)), (o => o.獎勵)) ]))));
+
+const 藥田頁 = d => d.藥田.map((o => `<div class="pt"><h4>${esc(o.名稱)}<span>${esc(o.開放)} · ${o.塊數} 塊 · 保護 ${o.保護分鐘} 分鐘</span></h4><p class="note">${esc(o.介紹)}</p>` + 字列(o.產量.map((p => [ "每分鐘 " + p.每分鐘積分 + " 積分", p.塊數 + " 塊", p.採滿一天積分 ? "一天採滿 3 小時得 " + N(p.採滿一天積分) : "產出上限 " + N(p.產出上限) + ",附屬位置 " + p.附屬位置 + " 個，每分鐘 " + p.附屬每分鐘積分 ]))) + "</div>")).join("") + 標("爭奪次數") + 字列([ [ "每日免費次數", d.爭奪次數.每日免費次數 + " 次" ] ]) + 標("加購爭奪次數") + 字列(d.爭奪次數.加購價格.map((o => [ o.次數, "每次" + 價(o.每次) ])));
+
+const 名次區 = async (t, L, 附) => L ? 標(t) + (附 ? `<p class="note">${esc(附)}</p>` : "") + await 戰區組(L, (o => 列板(o.檔, (x => esc(x.名次)), (x => x.獎勵)))) : "";
+
+async function 藥田獎(d) {
+ return 標("個人積分獎勵") + await 戰區組(d.個人積分獎勵, (o => 列板(o.檔, (x => N(x.積分) + " 積分"), (x => x.獎勵)))) + await 名次區("家族名次獎勵", d.家族名次獎勵, d.家族名次獎勵發放) + 標("藥田饋贈") + `<p class="note">家族每 ${N(d.寶箱.每多少積分一箱)} 積分解鎖一箱，每日最多領 ${d.寶箱.每日領取上限} 箱，隨機獲得下列其中一項</p>` + await 排(d.寶箱.開出) + 標("夥伴加成") + `<div class="objs fam">${(await Promise.all(d.夥伴加成.map((o => 引用塊({
+  "類": "夥伴",
+  "名": o.夥伴.名,
+  "附註": "採藥積分增加"
+ }))))).join("")}</div>`;
+}
+
+async function 光點頁(d) {
+ const 名 = new Map(d.光點.map((o => [ o.編號, o.名稱 ])));
+ const 組 = [];
+ for (const o of d.光點) {
+  let g = 組.find((x => x[0] === o.區));
+  if (!g) 組.push(g = [ o.區, [] ]);
+  g[1].push(o);
+ }
+ return 標("夢露") + 字列([ [ "初始數量", d.夢露.初始 ], [ "自動回復", "每 " + d.夢露.幾分鐘回一點 + " 分鐘 1 點" ], [ "每次行動消耗", d.夢露.每次行動消耗 ], ...d.夢露.每日購買價格.map((o => [ "加購 " + d.夢露.每次購買得到 + " 點," + o.次數, 價(o.每次) ])) ]) + 標("光點") + 切組(await Promise.all(組.map((async ([z, L]) => [ z, (await Promise.all(L.map((async (o, i) => `<div class="pt"><h4>${i + 1}. ${esc(o.名稱)}<span>${esc(o.方式)}</span></h4>` + (o.派遣條件 || o.淨化後加成 || o.暴動期 ? `<p class="note">${esc([ o.派遣條件 ? "派遣條件:" + o.派遣條件.join("、") : null, o.淨化後加成 ? "淨化後" + o.淨化後加成 : null, o.暴動期 ].filter(Boolean).join(" · "))}</p>` : "") + await 列板([ ...o.捐獻 ? [ [ "捐獻", o.捐獻 ] ] : [], ...o.每次獎勵 ? [ [ "每次", o.每次獎勵 ] ] : [], [ "淨化完成", o.淨化獎勵 ] ], (q => q[0]), (q => q[1])) + "</div>")))).join("") ]))));
+}
+
+async function 夢域獎(d) {
+ const zs = [ ...new Set(d.傷害獎勵.map((o => o.戰區等級))) ];
+ return await 名次區("個人名次獎勵", d.個人名次獎勵, d.個人名次獎勵發放) + await 名次區("家族名次獎勵", d.家族名次獎勵, d.家族名次獎勵發放) + 標("戰鬥傷害獎勵") + 切組(await Promise.all(zs.map((async z => [ "戰區 " + z + " 級", 切組(await Promise.all(d.傷害獎勵.filter((o => o.戰區等級 === z)).map((async o => [ "第 " + o.期數 + " 期", await 列板(o.檔, (x => N(x.傷害下限) + " 以上" + `<small>進度 +${x.進度}%</small>`), (x => x.獎勵)) ])))) ]))));
+}
+
+async function 關卡頁(x) {
+ const L = await Promise.all((x.子活動 || []).map((async s => [ s.名稱, await _讀(window.類基底.家族 ? window.類基底.家族 + "家族/名士之爭/" + encodeURIComponent(s.名稱) + "/資訊.json" : window.素材基底 + "家族/" + encodeURIComponent("名士之爭") + "/" + encodeURIComponent(s.名稱) + "/資訊.json") ])));
+ return `<div class="lb">${(await Promise.all(L.filter((([, d]) => d)).map((async ([n, d]) => `<div class="r" style="align-items:start"><b>第 ${d.關 || parseInt(n.slice(1))} 關<small>${esc(n.split("_")[1] || "")}</small><small>推薦戰力 ${N(d.推薦戰力)}</small><small>${esc(d.解鎖條件 || "")}</small></b>${await 排((d.獎勵 || []).filter((o => o.類)))}</div>`)))).join("")}</div>`;
+}
+
+async function 關獎頁(d) {
+ let h = "";
+ for (const [k, t] of [ [ "首通禮", "首通禮" ], [ "首通獎勵", "首通獎勵" ], [ "獎勵", "通關獎勵" ] ]) if ((d[k] || []).length) h += 標(t) + await 排(d[k].filter((o => o.類)));
+ if ((d.組隊獎勵 || []).length) h += 標("組隊獎勵") + await 列板(d.組隊獎勵, (o => o.人數 + " 人"), (o => [ o ]));
+ return h;
+}
+
+async function 加頁(x, 路徑, 基) {
+ const 名 = 路徑[0];
+ if (!名) return [];
+ if (名 === "名士之爭") return 路徑.length > 1 ? [ [ "獎勵", await 關獎頁(x) ] ] : [ [ "關卡", await 關卡頁(x) ], [ "名次獎勵", (await Promise.all((x.名次獎勵 || []).map((async b => 標(b.名) + await 列板(b.列, (o => esc(o.名次)), (o => o.獎勵)))))).join("") ] ];
+ if (名 === "家族商店") return [ [ "商品", 標("商品") + await 商品格(x.商品) ] ];
+ if (名 === "家族戰利品") return [ [ "戰利品", 標("可申請戰利品") + '<p class="note">所列數值為申請所需的家族貢獻</p>' + await 商品格(x.商品) + 標("由族長分配") + await 商品格(x.分配品) ] ];
+ const d = x.遊玩資料;
+ if (名 === "搶佔藥田" && d && d.藥田) return [ [ "藥田", 藥田頁(d) ], [ "獎勵", await 藥田獎(d) ] ];
+ if (名 === "夢域尋光" && d && d.光點) return [ [ "光點", await 光點頁(d) ], [ "獎勵", await 夢域獎(d) ], [ "商店", 標("夢域商店") + await 商品格(d.商品) ] ];
+ if ([ "家族爭霸賽", "家族邀請賽", "家族盛會" ].includes(名) && 路徑.length === 1) {
+  const s = await _讀(基 + "/賽事.json");
+  if (!s) return [];
+  return s.段位 ? [ [ "任務", 盛任務(s) ], [ "里程碑", await 盛里程(s) ], [ "排名獎勵", await 盛排名(s) ] ] : [ [ "賽程", 賽程頁(s) ], [ "玩法", await 打法頁(s) ], [ "獎勵", await 賽獎頁(s) ] ];
+ }
+ return [];
+}
+
+async function 資訊尾(x, 路徑) {
+ if (!路徑.length) return (await Promise.all(Object.entries(區).map((async ([t, L]) => 標(t) + `<div class="objs fam">${(await Promise.all(L.map((n => 引用塊({
+  "類": "家族",
+  "名": n,
+  "顯類型": false
+ }))))).join("")}</div>`)))).join("");
+ const d = x.遊玩資料;
+ if (!d || !d.流程) return "";
+ return 標("玩法說明") + `<ul class="bul">${[ ...d.流程, d.入場 ].filter(Boolean).map((t => `<li>${esc(t.replace(/([\u4e00-\u9fff]),(?=[\u4e00-\u9fff])/g, "$1，"))}</li>`)).join("")}</ul>`;
+}
+
+window.活動頁設定 = {
+ "根類": "家族",
+ "目錄": Object.values(區).flat(),
+ "預設": "",
+ "根名": "家族",
+ "類型預設": 深 => 深 > 1 ? "關卡" : "家族",
+ "上層附註": "所屬玩法",
+ "加分頁": 加頁,
+ "資訊附加": 資訊尾,
+ "有系列": 路徑 => 路徑[0] === "名士之爭" && 路徑.length > 1,
+ "不列": [ "檔期", "規則鍵", "數值", "獎勵", "商品" ]
+};</script>
+<script src="../活動/活動頁.js?v=202612260208"></script>
+</body></html>
