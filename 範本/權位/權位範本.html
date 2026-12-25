@@ -5,16 +5,88 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612250354">
+<link rel="stylesheet" href="../共用.css?v=202612251703">
+<style>
+.lx summary img{width:32px;height:32px;object-fit:contain;flex:none}
+.lx-n{flex:none;font:400 12px/1.4 var(--mono);color:var(--fg2)}
+.lx .rgsub{white-space:pre-line}
+.lx-p{margin:0 0 12px;font-size:14px;line-height:1.75;color:var(--fg2)}
+</style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612250354"></script>
-<script>開範本({
+<script src="../共用.js?v=202612251703"></script>
+<script>function 條件列(x) {
+ const L = x.解鎖條件細項 || [];
+ if (!L.length) return x.解鎖條件;
+ const 頁 = (_靜態() ? "#頁=" : "?頁=") + encodeURIComponent("心醫等級");
+ return {
+  html: L.map((c => c.類型 === "心醫等級" ? `<a class="lk" href="${跨頁("主角", "女主")}${頁}">心醫等級 ${c.值} 級</a>（${esc(c.階級)}）` : esc(c.說明))).join("<br>")
+ };
+}
+
+function 存款列(x) {
+ const o = x.存款;
+ if (!o) return null;
+ return {
+  html: `每期可存 ${o.最少}～${o.最多} 靈玉，須為 ${o.最少} 的倍數<br>` + o.每期.map((d => `存 ${d.天} 天　利息 ${d.合計}%`)).join("<br>") + (o.加成 ? `<br>利息已含權位加成 ${o.加成}%` : "")
+ };
+}
+
+async function 歷練等級頁(x) {
+ const t = await _讀(基底() + "權位/_歷練等級.json");
+ const 組 = t && t.事件 || [];
+ if (!組.length) return '<p class="note">沒有</p>';
+ const 全 = [ ...new Set(組.flatMap((g => g.級.flatMap((o => [ ...(o.得 || []).map((a => a[0])), ...o.花 ? [ o.花[0] ] : [] ]))))) ];
+ const 對 = new Map(await Promise.all(全.map((async n => {
+  const h = await 找物(n);
+  return [ n, h && h.類 ? {
+   "類": h.類,
+   "名": h.名
+  } : null ];
+ }))));
+ const 名單 = (g, 取) => [ ...new Set(g.級.flatMap(取)) ].map((n => 對.get(n))).filter(Boolean);
+ const 短 = n => n >= 1e4 ? (n / 1e4).toFixed(2).replace(/\.?0+$/, "") + "萬" : String(n);
+ const 官名 = new Map((await 類索引("權位")).map((o => [ o.編號, o.名稱 ])));
+ const 出 = await Promise.all(組.map((async g => {
+  const 頂 = Math.max(...g.級.filter((o => (o.權位 || 0) <= x.編號)).map((o => o.級)));
+  const 首 = g.級.find((o => o.權位));
+  const 梯 = await 階梯板({
+   "樣式": "拉桿",
+   "鍵": "歷練等級" + g.名,
+   "下限": 1,
+   "上限": g.級.length,
+   "單位": "級",
+   "起始": 1,
+   "目標": Math.max(頂, 2),
+   "圖": v => `<span class="txt">Lv.${v}</span>`,
+   "材料": 名單(g, (o => o.花 ? [ o.花[0] ] : [])),
+   "算": (a, b) => {
+    const 需 = {};
+    for (const o of g.級) if (o.花 && o.級 > a && o.級 <= b) 需[o.花[0]] = (需[o.花[0]] || 0) + o.花[1];
+    return 需;
+   },
+   "獲得": {
+    "材料": 名單(g, (o => (o.得 || []).map((a => a[0])))),
+    "標": "目標等級的獎勵",
+    "算": (a, b) => Object.fromEntries(g.級[b - 1].得 || [])
+   },
+   "附文": (a, b) => {
+    const o = g.級[b - 1];
+    return [ o.擇一 ? o.擇一.join("、") + "每次只會獲得其中一種" : "", ...o.文 || [], o.權位 ? "升到 " + b + " 級需要權位 " + 官名.get(o.權位) : "" ].filter(Boolean).join("\n");
+   },
+   "量格式": 短
+  });
+  return `<details class="hd lx"><summary><img src="${基底()}權位/_歷練等級/${encodeURIComponent(g.圖)}" alt="" loading="lazy"><span class="hd-t">${esc(g.名)}</span><span class="lx-n">${頂 > 1 ? `最高 ${頂} 級` : 首 ? esc(官名.get(首.權位)) + "起可升級" : ""}</span></summary><div class="hd-body">${梯}</div></details>`;
+ })));
+ return `<p class="lx-p">歷練事件可以升級，等級愈高獎勵愈好，最高能升到幾級由權位決定。</p>` + 出.join("");
+}
+
+開範本({
  "類別": "權位",
  "副標": x => [ x.編號 != null ? "第 " + x.編號 + " 階" : null ],
  "分頁": async (x, 清單) => {
   const 階 = [ ...清單 ].sort(((a, b) => (a.編號 || 0) - (b.編號 || 0)));
   const 晉 = x.晉升後得到 || [];
-  return [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "編號", x => x.編號 ], [ "說明", x => x.說明 ], [ "解鎖條件", x => x.解鎖條件 ], [ "存款說明", x => x.存款說明 ], [ "事件技能欄位", x => x.事件技能欄位 ], [ "登入廣播", x => x.登入廣播 ] ], x) + `<h3 class="grp">徽章</h3><div class="objs fam">${await 引用塊({
+  return [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "編號", x => x.編號 ], [ "說明", x => x.說明 ], [ "解鎖條件", 條件列 ], [ "內務府庫", 存款列 ], [ "事件技能欄位", x => x.事件技能欄位 != null ? x.事件技能欄位 + " 格（裝配歷練技能用）" : null ], [ "登入廣播", x => x.登入廣播 ] ], x) + `<h3 class="grp">徽章</h3><div class="objs fam">${await 引用塊({
    "類": "權位",
    "名": x._名,
    "樣式": "徽章",
@@ -27,6 +99,9 @@
   } ].filter(Boolean), null, "前後階") + (晉.length ? `<h3 class="grp">晉升後得到</h3><ul class="bul">${晉.map((s => `<li>${rich(String(s).replace(/^\d+、/, ""))}</li>`)).join("")}</ul>` : "") + await 名字排((x.獎勵 || []).map((a => ({
    "名": a.名稱,
    "量": a.數量
-  }))), "獎勵") ], [ "全部階級", () => 索引排("權位", 階, x._名, "全部") ], [ "其他", rows([ [ "名牌圖號", x => x.名牌圖號 ], [ "徽章圖號", x => x.徽章圖號 ], [ "名牌品階", x => x.名牌品階 ] ], x) ] ];
+  }))), "獎勵") + await 引用排((x.開放地圖 || []).map((名 => ({
+   "類": "歷練",
+   "名": 名
+  }))), "開放歷練地圖") ], [ "歷練等級", () => 歷練等級頁(x) ], [ "全部階級", () => 索引排("權位", 階, x._名, "全部") ], [ "其他", rows([ [ "名牌圖號", x => x.名牌圖號 ], [ "徽章圖號", x => x.徽章圖號 ], [ "名牌品階", x => x.名牌品階 ] ], x) ] ];
  }
 });</script></body></html>

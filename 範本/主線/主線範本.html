@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612250354">
+<link rel="stylesheet" href="../共用.css?v=202612251703">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612250354"></script>
+<script src="../共用.js?v=202612251703"></script>
 <script>const 章標 = x => (x.章 === 0 ? "序章" : `第 ${x.章} 章`) + (x.章名 ? ` ${x.章名}` : "");
 
 const 主基 = () => window.素材基底 + "主線/";
@@ -87,7 +87,10 @@ async function 檔案板(d, x) {
  "抬頭HTML": async x => `<span class="rfi bare" ><img src="${主圖("_章/" + x.章 + ".webp")}" alt="" style="object-fit:cover;object-position:88% 50%"></span>`,
  "分頁": async x => {
   const 獎 = await 獎勵板(x), 病 = (await 檔案()).filter((d => d.章 === x.章));
-  return [ [ "劇情", async () => (x.簡介 ? `<p class="desc">${rich(x.簡介)}</p>` : "") + `${劇本(x.逐字稿)}` + await 前後(x) ], ...獎 ? [ [ "獎勵", 獎 ] ] : [], ...病.length ? [ [ "心醫檔案", async () => (await Promise.all(病.map((d => 檔案板(d, x))))).join("") ] ] : [], [ "同章", async () => 節列((await 章節()).filter((e => e.章 === x.章)), x._名) ], [ "其他", rows([ [ "劇情編號", x => x.編號 ] ], x) ] ];
+  return [ [ "劇情", async () => (x.簡介 ? `<p class="desc">${rich(x.簡介)}</p>` : "") + `${劇本(x.逐字稿)}` + await 前後(x) ], ...獎 ? [ [ "獎勵", 獎 ] ] : [], ...病.length ? [ [ "心醫檔案", async () => (await Promise.all(病.map((d => 檔案板(d, x))))).join("") ] ] : [], ...(x.登場夥伴 || []).length ? [ [ "登場夥伴", async () => 引用排(x.登場夥伴.map((n => ({
+   "類": "夥伴",
+   "名": n
+  })))) ] ] : [], [ "同章", async () => 節列((await 章節()).filter((e => e.章 === x.章)), x._名) ], [ "其他", rows([ [ "劇情編號", x => x.編號 ] ], x) ] ];
  }
 });</script>
 <style>

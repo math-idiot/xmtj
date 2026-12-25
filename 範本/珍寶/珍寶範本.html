@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612250354">
+<link rel="stylesheet" href="../共用.css?v=202612251703">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612250354"></script>
+<script src="../共用.js?v=202612251703"></script>
 <script>const _珍 = {};
 
 async function 珍表(名) {
@@ -147,5 +147,5 @@ async function 技能板(x) {
  "抬頭不框": true,
  "品質為稀有": true,
  "副標": x => [ x.階 != null ? "第 " + x.階 + " 階" : null, x.定位, x.專屬 ? "專屬" : null ],
- "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "階", x => x.階 ], [ "定位", x => x.定位 ], [ "基礎戰力", x => x.基礎戰力 ], [ "啟動屬性", x => x.啟動屬性 ], [ "分解可得", x => x.分解可得 ], [ "專屬", x => x.專屬 === true ? "是" : x.專屬 === false ? "否" : null ], [ "說明", x => x.說明 ] ], x) + (x.綁定夥伴 ? await 名字排([ x.綁定夥伴 ], "綁定夥伴") : "") + await 索引排("珍寶", 清單.filter((o => o.品質 === x.品質 && o.名 !== x._名)), x._名, "同品質") ], [ "升級", () => 升級板(x) ], [ "突破", () => 突破板(x) ], [ "技能", () => 技能板(x) ], [ "獲取", async () => await 獲取頁(x) || '<p class="note">尚未建檔</p>' ], [ "其他", rows([ [ "編號", x => x.id ?? x.編號 ], [ "升級範本", x => x.升級範本 ], [ "突破範本", x => x.突破範本 ], [ "隨機被動組", x => x.隨機被動組 ] ], x) ] ]
+ "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "階", x => x.階 ], [ "定位", x => x.定位 ], [ "基礎戰力", x => x.基礎戰力 ], [ "啟動屬性", x => x.啟動屬性 ], [ "分解可得", x => x.分解可得 ], [ "專屬", x => x.專屬 === true ? "是" : x.專屬 === false ? "否" : null ], [ "說明", x => x.說明 ] ], x) + (x.綁定夥伴 ? await 名字排([].concat(x.綁定夥伴 || []), "推薦夥伴") : "") + await 索引排("珍寶", 清單.filter((o => o.品質 === x.品質 && o.名 !== x._名)), x._名, "同品質") ], [ "升級", () => 升級板(x) ], [ "突破", () => 突破板(x) ], [ "技能", () => 技能板(x) ], [ "獲取", async () => await 獲取頁(x) || '<p class="note">尚未建檔</p>' ], [ "其他", rows([ [ "編號", x => x.id ?? x.編號 ], [ "升級範本", x => x.升級範本 ], [ "突破範本", x => x.突破範本 ], [ "隨機被動組", x => x.隨機被動組 ] ], x) ] ]
 });</script></body></html>

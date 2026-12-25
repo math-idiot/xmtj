@@ -5,9 +5,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612250354">
+<link rel="stylesheet" href="../共用.css?v=202612251703">
+<style>
+/* 詞條名、數值分布的左欄比預設長 */
+.row dt{word-break:keep-all}
+</style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612250354"></script>
+<script src="../共用.js?v=202612251703"></script>
 <script>const 類型 = x => String(x.名稱 || "").split("·")[1] || null;
 
 const 組前綴 = x => String(x.編號 || "").slice(0, 3);
@@ -23,22 +27,47 @@ async function 家族(x, 清單) {
 }
 
 async function 獲取合(x, 清單) {
- const 同名 = (清單 || []).filter((o => o.名稱 === x.名稱 && o.名 !== x._名));
- const 其他 = (await Promise.all(同名.map((o => 類資料("精粹", o.名).catch((() => null)))))).filter(Boolean);
- if (!其他.length) return 獲取頁(x);
- const 併 = Object.assign({}, x), 途 = Object.assign({}, x.獲得途徑 || {});
- for (const o of 其他) {
-  const t = o.獲得途徑 || {};
-  for (const k of [ "遊戲標示", "正向來源", "反查" ]) 途[k] = [ ...途[k] || [], ...t[k] || [] ];
-  併.反查來源 = [ ...併.反查來源 || [], ...o.反查來源 || [] ];
-  併.玩法來源 = [ ...併.玩法來源 || [], ...o.玩法來源 || [] ];
+ const 同名 = (清單 || []).filter((o => o.名稱 === x.名稱)), 卡 = new Map;
+ const 放 = r => {
+  const k = r.類 + "|" + r.名;
+  if (!卡.has(k)) 卡.set(k, r);
+ };
+ const 筆 = await Promise.all(同名.map((o => 類資料("精粹", o.名))));
+ const 聯 = await Promise.all(同名.map((o => _讀(基底() + "_關聯/依目標/" + encodeURIComponent("精粹") + "/" + encodeURIComponent(o.名) + ".json"))));
+ for (const d of 筆) for (const g of ((d || {}).獲得途徑 || {}).遊戲標示 || []) {
+  const h = await 找物(g.名稱);
+  放({
+   "類": h && h.類 || "商店",
+   "名": h && h.名 || g.名稱,
+   "附註": g.開啟條件 || null
+  });
  }
- 併.獲得途徑 = 途;
- return 獲取頁(併);
+ for (const d of 筆) for (const r of (d || {}).玩法來源 || []) {
+  const h = await 找物(r.玩法);
+  放({
+   "類": h && h.類 || "玩法",
+   "名": h && h.名 || r.玩法
+  });
+ }
+ for (const d of 聯) for (const r of (d || {}).給 || []) if (r.來源 && r.方式 !== "遊戲標示") 放(Object.assign({}, r.來源, {
+  "附註": r.機率 != null && r.機率 < 1 ? "機率 " + Math.round(r.機率 * 1e3) / 10 + "%" : null
+ }));
+ return 引用排([ ...卡.values() ]);
+}
+
+async function 屬性板(x) {
+ const T = await _讀(基底() + encodeURIComponent("精粹") + "/_詞條.json"), 我 = T && ((T.部位 || {})[類型(x)] || {})[x.品質];
+ if (!我) return '<p class="note">尚未建檔</p>';
+ const 布 = T.數值分布, 低 = 布[0].從 / 100, 修 = v => +v.toFixed(2);
+ return `<h3 class="grp">主屬性</h3>` + rows([ [ 我.主屬性.名稱, () => "+" + 我.主屬性.數值 ] ], x) + `<h3 class="grp">隨機詞條</h3><p class="note">下面的屬性和戰鬥效果，隨機獲得其中一條</p>` + `<div class="wd">` + rows(T.屬性詞條[x.品質].map((o => [ o.名稱, () => 修(o.最高 * 低) + "%～" + o.最高 + "%" ])), x) + `</div>` + `<h3 class="grp">戰鬥效果</h3>` + rows(我.戰鬥效果.map((o => [ o.名稱, () => o.效果 ])), x) + `<h3 class="grp">屬性數值落在哪</h3>` + rows(布.map((o => [ `最高值的 ${o.從}%～${o.到}%`, () => "機率 " + o.機率 + "%" ])), x);
 }
 
 開範本({
  "類別": "精粹",
  "副標": x => [ 類型(x) ],
- "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "類型", x => 類型(x) ], [ "等級上限", x => x.等級上限 ] ], x) + await 家族(x, 清單) ], [ "獲取", await 獲取合(x, 清單) || '<p class="note">尚未建檔</p>' ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "對應圖像編號", x => x.對應圖像編號 ] ], x) ] ]
+ "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "類型", x => 類型(x) ] ], x) + (x.分解 ? await 引用排([ {
+  "類": "資源",
+  "名": x.分解.名稱,
+  "量": x.分解.數量
+ } ], "分解可得") : "") + await 家族(x, 清單) ], [ "屬性", () => 屬性板(x) ], [ "獲取", async () => await 獲取合(x, 清單) || '<p class="note">目前查不到取得方式</p>' ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "對應圖像編號", x => x.對應圖像編號 ] ], x) ] ]
 });</script></body></html>

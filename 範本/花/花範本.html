@@ -5,11 +5,30 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612250354">
+<link rel="stylesheet" href="../共用.css?v=202612251703">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612250354"></script>
-<script>開範本({
+<script src="../共用.js?v=202612251703"></script>
+<script>async function 補充排(項) {
+ const 卡 = [], 文 = [];
+ for (const o of 項 || []) {
+  if (o.列表) 卡.push(列表卡(o.列表, {
+   "名": o.名,
+   "附註": o.附註
+  })); else if (o.類) 卡.push(await 引用塊(o)); else 文.push(`<span class="way"><b>${esc(o.名)}</b></span>`);
+ }
+ return (卡.length ? `<div class="objs fam">${卡.join("")}</div>` : "") + (文.length ? `<div class="ways">${文.join("")}</div>` : "");
+}
+
+開範本({
  "類別": "花",
  "副標": x => [ x.等級 != null ? x.等級 + " 級" : null ],
- "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "等級上限", x => x.等級上限 ] ], x) ], [ "獲取", async () => await 獲取頁(x) || '<p class="note">尚未建檔</p>' ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "對應圖像編號", x => x.對應圖像編號 ], [ "編號", x => x.編號 ] ], x) ] ]
+ "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "花語", x => x.花語 ] ], x) + await 引用排([ {
+  "類": "資源",
+  "名": "魅力值",
+  "附註": "送花的人"
+ }, {
+  "類": "資源",
+  "名": "人氣值",
+  "附註": "收花的人"
+ } ], "贈送後增加") ], [ "獲取", async () => await 獲取頁(x) || await 補充排(x.獲取補充) || '<p class="note">目前查不到取得方式</p>' ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "對應圖像編號", x => x.對應圖像編號 ] ], x) ] ]
 });</script></body></html>

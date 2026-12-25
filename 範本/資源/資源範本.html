@@ -5,9 +5,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612250354">
+<link rel="stylesheet" href="../共用.css?v=202612251703">
+<style>
+/* 情報點:一個區域一行,名字在左、數量在右 */
+.ulk>span{display:flex;justify-content:space-between;max-width:260px;padding:2px 0}
+.ulk b{font-weight:400}
+.ulk i{font-style:normal;color:var(--fg2)}
+</style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612250354"></script>
+<script src="../共用.js?v=202612251703"></script>
 <script>async function 貼紙包清單() {
  const L = await 類索引("畫冊收集");
  return (L || []).filter((o => String(o.名).startsWith("資源/"))).map((o => {
@@ -19,6 +25,43 @@
    "圖": "../畫冊收集/資源/" + n + "/圖.png"
   };
  }));
+}
+
+async function 補充排(項) {
+ const 卡 = [], 文 = [];
+ for (const o of 項 || []) {
+  if (o.列表) 卡.push(列表卡(o.列表, {
+   "名": o.名,
+   "附註": o.附註
+  })); else if (o.類) 卡.push(await 引用塊(o)); else 文.push(`<span class="way"><b>${esc(o.名)}</b></span>`);
+ }
+ return (卡.length ? `<div class="objs fam">${卡.join("")}</div>` : "") + (文.length ? `<div class="ways">${文.join("")}</div>` : "");
+}
+
+async function 送花板(x) {
+ let h = "";
+ for (const g of x.送花所得) h += await 索引排("花", g.花.map((n => ({
+  "名": n
+ }))), null, `每${x.送花方式}一朵，+${g.數量}`, null, null, true);
+ return h;
+}
+
+const 分解板 = x => x.分解所得 ? `<h3 class="grp">分解一顆精粹</h3>` + rows(x.分解所得.map((g => [ g.品質 + "精粹", () => g.數量 ])), x) : "";
+
+const 解鎖板 = x => `<h3 class="grp">解鎖地圖區域</h3><div class="rows">${x.解鎖區域.map((g => `<div class="row"><dt><a class="lk" href="${跨頁("歷練", g.地圖)}">${esc(g.地圖)}</a></dt><dd class="ulk">${g.區域.map((o => `<span><b>${esc(o.名稱)}</b><i>${o.數量}</i></span>`)).join("")}</dd></div>`)).join("")}</div>`;
+
+async function 獲取板(x, 關) {
+ if (x.送花所得) return 送花板(x);
+ if (x.分解所得) 關 = Object.assign({}, 關, {
+  "獲得途徑": Object.assign({}, 關.獲得途徑, {
+   "遊戲標示": ((關.獲得途徑 || {}).遊戲標示 || []).filter((o => o.名稱 !== "精粹分解"))
+  })
+ });
+ return (await 獲取頁(關) || await 補充排(x.獲取補充)) + 分解板(x) || '<p class="note">目前查不到取得方式</p>';
+}
+
+async function 用途板(x, 關) {
+ return (x.解鎖區域 ? 解鎖板(x) : "") + (await 關聯板(關._類, 關._名, "用") || await 補充排(x.用途補充) || await 用途頁(關)) || '<p class="note">沒有用途</p>';
 }
 
 開範本({
@@ -35,6 +78,6 @@
    "名": x.所屬活動,
    "顯類型": false
   } ], "所屬活動") : `<h3 class="grp">所屬活動</h3><p class="note">沒有</p>`;
-  return [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "別稱", x => x.別稱 ] ], x) + 屬 + (x.這是什麼 ? `<h3 class="grp">這是什麼</h3><p class="note long">${rich(x.這是什麼)}</p>` : "") + ((x.圖組 || []).length ? `<h3 class="grp">各活動的圖</h3><div class="objs fam">${x.圖組.map((g => `<span class="obj"><span class="rfi bare"><img src="${window.素材基底}資源/${encodeURIComponent(x._名)}/${String(g.圖).split("/").map(encodeURIComponent).join("/")}" alt="" loading="lazy"></span><i>${esc(String(g.extend))}</i></span>`)).join("")}</div>` : "") ], [ "獲取方式", async () => await 獲取頁(關) || '<p class="note">尚未建檔</p>' ], [ "用途", async () => await 用途頁(關) || '<p class="note">沒有用途</p>' ], [ "全部資源", async () => await 索引排("資源", 清單, x._名, "全部資源") || '<p class="note">沒有</p>' ], [ "其他", rows([ [ "資源編號", x => x.資源編號 ?? x.編號 ], [ "對應圖像編號", x => x.對應圖像編號 ?? x.圖像編號 ], ...x.所屬活動 ? [ [ "檔期", x => x.檔期 ] ] : [] ], x) ] ];
+  return [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], ...x.別稱 ? [ [ "別稱", x => x.別稱 ] ] : [], ...x.養成 ? [ [ "養成", x => x.養成 ] ] : [] ], x) + 屬 + (x.這是什麼 ? `<h3 class="grp">這是什麼</h3><p class="note long">${rich(x.這是什麼)}</p>` : "") + ((x.圖組 || []).length ? `<h3 class="grp">各活動的圖</h3><div class="objs fam">${x.圖組.map((g => `<span class="obj"><span class="rfi bare"><img src="${window.素材基底}資源/${encodeURIComponent(x._名)}/${String(g.圖).split("/").map(encodeURIComponent).join("/")}" alt="" loading="lazy"></span><b>${esc(g.顯示名 || "積分")}</b><i>${esc(g.活動 || "")}</i></span>`)).join("")}</div>` : "") ], [ "獲取方式", async () => await 獲取板(x, 關) ], [ "用途", async () => await 用途板(x, 關) ], [ "全部資源", async () => await 索引排("資源", 清單, x._名, "全部資源") || '<p class="note">沒有</p>' ], [ "其他", rows([ [ "資源編號", x => x.資源編號 ?? x.編號 ], [ "對應圖像編號", x => x.對應圖像編號 ?? x.圖像編號 ], ...x.所屬活動 ? [ [ "檔期", x => x.檔期 ] ] : [] ], x) ] ];
  }
 });</script></body></html>

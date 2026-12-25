@@ -1,1 +1,1 @@
-{"名稱":"避水珠","說明":"稀有的避水珠，收集避水珠可以探祕獲取珊瑚祕境禮物。","圖":"圖.png = 圖片素材_new/item/comz_icon_res_150_24_1091.png,128x128。對應依據:版面 milestoneactivitypanel1091.json 有 UIImage comz_icon_res_150_24_1091(img/item/comz_icon_res_150_24_1091.png),放在 txt_max 進度數字旁;但沒有程式明確寫「這張圖=避水珠」,是版面位置推定。"}
+{"名稱":"避水珠","說明":"稀有的避水珠，收集避水珠可以探祕獲取珊瑚祕境禮物。","圖":"圖.png = 圖片素材_new/item/comz_icon_res_150_24_1091.png,128x128。對應依據:版面 milestoneactivitypanel1091.json 有 UIImage comz_icon_res_150_24_1091(img/item/comz_icon_res_150_24_1091.png),放在 txt_max 進度數字旁;但沒有程式明確寫「這張圖=避水珠」,是版面位置推定。","所屬玩法":"珊瑚祕境"}

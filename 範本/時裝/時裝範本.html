@@ -5,9 +5,24 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612250354">
+<link rel="stylesheet" href="../共用.css?v=202612251703">
+<style>
+/* 系列等級、部件經驗:可展開,數字欄不換行 */
+.szd{margin:var(--sp3) 0 0}
+.szd>summary{cursor:pointer;padding:8px 0;font:500 14px/20px var(--sans);color:var(--fg2)}
+.szd>summary:hover{color:var(--fg)}
+.szt{table-layout:fixed}
+.szt th,.szt td{white-space:nowrap;padding-right:8px;width:auto;color:var(--fg2)}
+.obj.miss i.szn{color:var(--fg2)}
+/* 升星效果三欄:階段窄、後兩欄平分,中間留縫,390px 不會黏在一起 */
+.szx{table-layout:fixed}
+.szx th:first-child,.szx td:first-child{width:72px}
+.szx th:nth-child(n+2),.szx td:nth-child(n+2){width:auto}
+.szx th:nth-child(2),.szx td:nth-child(2){padding-right:16px}
+.szl{display:block;margin-top:var(--sp3)}
+</style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612250354"></script>
+<script src="../共用.js?v=202612251703"></script>
 <script>let _來源表名 = null;
 
 async function 來源表名() {
@@ -37,6 +52,55 @@ async function 時裝來源(摘要) {
  return html;
 }
 
+async function 來源卡(r, 附) {
+ const h = await 引用塊(Object.assign({
+  "類": r.類,
+  "名": r.名,
+  "附註": 附 || null
+ }, r.頁 ? {
+  "頁": r.頁
+ } : {}));
+ return 附 && h.includes("obj miss") && !h.includes(esc(附)) ? h.replace(/<\/span>\s*$/, `<i class="szn">${esc(附)}</i></span>`) : h;
+}
+
+const _同法 = {
+ "心願卡池": "時裝禮盒",
+ "卡池": "時裝禮盒",
+ "時裝招募": "時裝禮盒",
+ "時裝拼圖": "錦衣拼圖",
+ "花箋寄遠": "戰令"
+};
+
+async function 時裝獲取(x, 摘要) {
+ const d = await _讀(window.素材基底 + "_關聯/依目標/" + encodeURIComponent("時裝") + "/" + encodeURIComponent(String(x._名).replace(/\//g, "／")) + ".json");
+ const 自 = x.獲取管道 || [], 自有 = new Set(自.map((r => r.方式)));
+ const 自盒 = new Set(自.filter((r => r.類 === "道具")).map((r => r.名)));
+ const 關 = (d && d.給 || []).map((r => ({
+  "類": r.來源 && r.來源.類,
+  "名": r.來源 && r.來源.名,
+  "頁": r.來源 && r.來源.頁,
+  "方式": _同法[r.方式] || r.方式,
+  "附註": r.標 && r.來源 && !String(r.標).startsWith(r.來源.名) && r.標 !== r.方式 && r.標 !== "兌換" ? r.標 : null
+ }))).filter((r => r.類 && r.方式 !== "遊戲標示" && !自有.has(r.方式) && !(r.類 === "道具" && 自盒.has(r.名))));
+ const 組 = new Map;
+ for (const r of [ ...自, ...關 ]) {
+  if (!組.has(r.方式)) 組.set(r.方式, new Map);
+  const m = 組.get(r.方式), k = r.文 || r.類 + "|" + r.名;
+  if (!m.has(k)) m.set(k, {
+   r: r,
+   "附": []
+  });
+  if (r.附註 && !m.get(k).附.includes(r.附註)) m.get(k).附.push(r.附註);
+ }
+ if (!組.size) return await 時裝來源(摘要) || '<p class="note">尚未建檔(來源不明)</p>';
+ let h = "";
+ for (const [方, m] of 組) {
+  const 卡 = await Promise.all([ ...m.values() ].map((({r: r, "附": 附}) => r.文 ? `<span class="way"><b>${esc(r.文)}</b></span>` : 來源卡(r, 附.join("、")))));
+  h += `<h3 class="grp">${esc(方)}</h3><div class="objs fam">${卡.join("")}</div>`;
+ }
+ return h;
+}
+
 let _系;
 
 async function 系列表() {
@@ -55,7 +119,19 @@ async function 系列板(x) {
   "類": "時裝",
   "名": n
  }))));
- return `<h3 class="grp">${esc(名)}(${成員.length} 套)</h3><div class="objs fam">${卡.join("")}</div>`;
+ return await 系列等級板(S, sid) + `<h3 class="grp">${esc(名)}</h3><div class="objs fam">${卡.join("")}</div>`;
+}
+
+async function 系列等級板(S, sid) {
+ const 級 = ((S.等級 || {})[sid] || []).filter((o => o.級 > 1)), 經 = S.部件經驗 || [], 獎 = S.升級獎勵;
+ if (!級.length) return "";
+ const 位 = 經.length ? Object.keys(經[0].經驗) : [];
+ const 卡 = 獎 ? await 引用塊({
+  "類": 獎.類,
+  "名": 獎.名,
+  "量": 獎.量
+ }) : "";
+ return `<h3 class="grp">系列等級</h3>\n    ${卡 ? `<span class="lvt">每升一級獲得</span><div class="objs fam">${卡}</div>` : ""}\n    <details class="szd"><summary>各級所需經驗</summary><table class="aff szt"><thead><tr><th>等級</th><th>累計經驗</th></tr></thead><tbody>${級.map((o => `<tr><td>${o.級} 級</td><td>${o.經驗}</td></tr>`)).join("")}</tbody></table></details>\n    ${位.length ? `<details class="szd"><summary>獲得部件增加的經驗</summary><table class="aff szt"><thead><tr><th>部位</th>${經.map((o => `<th>${esc(稀有字(o.品質))}</th>`)).join("")}</tr></thead><tbody>${位.map((w => `<tr><td>${esc(w)}</td>${經.map((o => `<td>${o.經驗[w]}</td>`)).join("")}</tr>`)).join("")}</tbody></table></details>` : ""}`;
 }
 
 let _升;
@@ -106,7 +182,7 @@ async function 升級板(x) {
    if (b <= 0) return "";
    const n = 節[b - 1];
    if (!n) return "";
-   return [ n.屬性加成, n.感知力加成 ? "感知力+" + n.感知力加成 : "" ].filter(Boolean).join(" · ");
+   return [ n.屬性加成, n.換裝屬性加成 ? "換裝屬性+" + n.換裝屬性加成 : "" ].filter(Boolean).join(" · ");
   }
  });
  const 註 = 升星點.length ? `<p class="note">升星點(每星第0階):第 ${升星點.join("、")} 節點要花霓裳紗升星、解鎖星級效果,其餘用綢布升級。</p>` : "";
@@ -116,10 +192,17 @@ async function 升級板(x) {
 function 升星效果板(x, t) {
  const 效 = (t.節點 || []).filter((n => n.星級效果));
  if (!效.length) return '<p class="note">這套沒有升星效果</p>';
- return `<h3 class="grp">升星效果</h3><table class="aff"><thead><tr><th>階段</th><th>星級效果</th></tr></thead><tbody>${效.map((n => {
+ const 累 = {};
+ const 累計 = de => {
+  const m = /^(.*?)\+([\d.]+)(%?)$/.exec(de);
+  if (!m) return "";
+  累[m[1]] = Math.round(((累[m[1]] || 0) + +m[2]) * 100) / 100;
+  return `${m[1]}+${累[m[1]]}${m[3]}`;
+ };
+ return `<h3 class="grp">升星效果</h3><table class="aff szx"><thead><tr><th>階段</th><th>星級效果</th><th>累計</th></tr></thead><tbody>${效.map((n => {
   const p = String(n.星級效果).split(":");
   const nm = p[0], de = p.slice(1).join(":");
-  return `<tr><td>${esc(n.階段 || n.星 + " 星")}</td><td><b>${esc(nm)}</b>${de ? " · " + esc(de) : ""}</td></tr>`;
+  return `<tr><td>${esc(n.階段 || n.星 + " 星")}</td><td><b>${esc(nm)}</b>${de ? " · " + esc(de) : ""}</td><td>${esc(累計(de))}</td></tr>`;
  })).join("")}</tbody></table>`;
 }
 
@@ -129,19 +212,27 @@ function 升星效果板(x, t) {
  "品質為稀有": true,
  "子項": true,
  "資料檔": 名 => String(名).includes("/") ? "資料.json" : "套裝.json",
- "副標": x => String(x._名).includes("/") ? [ x.部位, x.所屬套裝 && "屬 " + (x.所屬套裝.名稱 || "") ] : [ x.品牌 ? "品牌 " + x.品牌 : null, x.件數 ? x.件數 + " 件" : null ],
+ "副標": x => String(x._名).includes("/") ? [ x.限定 ? "限定" : null, x.部位, x.所屬套裝 && "屬 " + (x.所屬套裝.名稱 || "") ] : [ x.限定 ? "限定" : null, x.品牌 ? "品牌 " + x.品牌 : null, x.件數 ? x.件數 + " 件" : null ],
  "抬頭HTML": async x => {
-  if (String(x._名).includes("/")) return await 引用塊({
+  if (String(x._名).includes("/") || x.單件) return await 引用塊({
    "類": "時裝",
    "名": x._名,
    "顯名": false,
    "樣式": "大"
   });
   const u = window.素材基底 + "時裝/" + encodeURIComponent(x._名) + "/展示圖_抬頭.png";
-  return `<span class="rfi bare" style="--比:1.3">\n      <img src="${u}" alt="" loading="lazy" onerror="this.src='${window.素材基底}時裝/'+encodeURIComponent(x._名)+'/預覽圖.png'"></span>`;
+  return `<span class="rfi bare" style="--比:1.3">\n      <img src="${u}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${window.素材基底}時裝/${encodeURIComponent(x._名)}/預覽圖.png'"></span>`;
  },
  "分頁": async (x, 清單) => String(x._名).includes("/") ? await 部件頁(x) : await 套裝頁(x, 清單)
 });
+
+async function 染色板(部位) {
+ return `<h3 class="grp">可染色</h3><div class="rows">${部位 ? kv("部位", esc(部位.join("、"))) : ""}${kv("染色方案", "最多存 3 個")}</div>\n    <span class="lvt szl">每改一個區域消耗</span><div class="objs fam">${await 引用塊({
+  "類": "道具",
+  "名": "染色券",
+  "量": 1
+ })}</div>`;
+}
 
 async function 套裝頁(x, 清單) {
  const r = await 升星表();
@@ -152,17 +243,19 @@ async function 套裝頁(x, 清單) {
   "名": x._名 + "/" + (p.資料夾 || p.名稱),
   "附註": p.部位
  }))));
- return [ [ "資訊", rows([ [ "品質", x => 稀有字(x.品質) ], [ "品牌", x => x.品牌 ], [ "件數", x => x.件數 + " 件" ], [ "穿齊套裝加成", x => x.穿齊套裝加成 ], [ "介紹", x => x.介紹 ] ], x) + (件.length ? `<h3 class="grp">套裝部件(${件.length} 件,點進去看單件)</h3><div class="objs fam">${卡.join("")}</div>` : "") ], [ "升級", () => 升級板(x) ], [ "升星效果", t ? 升星效果板(x, t) : '<p class="note">這套沒有升星效果</p>' ], [ "系列", () => 系列板(x) ], [ "獲取", async () => await 獲取頁(x) || await 時裝來源(x.獲得途徑摘要) || '<p class="note">尚未建檔(來源不明)</p>' ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "升星範本", x => x.升星範本編號 ] ], x) ] ];
+ if (x.單件) return [ [ "資訊", `<h3 class="grp">部件</h3><div class="objs fam">${卡.join("")}</div>` ] ];
+ const 染 = (x.可染色 || []).length ? await 染色板(x.可染色) : "";
+ return [ [ "資訊", rows([ [ "品質", x => 稀有字(x.品質) ], [ "品牌", x => x.品牌 ], [ "件數", x => x.件數 + " 件" ], [ "穿齊套裝加成", x => x.穿齊套裝加成 ], [ "介紹", x => x.介紹 ] ], x) + (件.length ? `<h3 class="grp">套裝部件</h3><div class="objs fam">${卡.join("")}</div>` : "") + 染 ], [ "升級", () => 升級板(x) ], [ "升星效果", t ? 升星效果板(x, t) : '<p class="note">這套沒有升星效果</p>' ], [ "系列", () => 系列板(x) ], [ "獲取", () => 時裝獲取(x, x.獲得途徑摘要) ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "升星範本", x => x.升星範本編號 ] ], x) ] ];
 }
 
 async function 部件頁(x) {
  const 套 = x.所屬套裝 || {};
  const 套名 = 套.名稱 || String(x._名).split("/")[0];
  const 風 = x.風格標籤分數 || {};
- const 風表 = Object.keys(風).length ? `<h3 class="grp">風格標籤分數(搭配用)</h3><table class="aff"><tbody>${Object.entries(風).map((([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(String(v))}</td></tr>`)).join("")}</tbody></table>` : "";
- const 套卡 = await 引用塊({
+ const 風表 = Object.keys(風).length ? `<h3 class="grp">風格標籤分數</h3><table class="aff"><tbody>${Object.entries(風).map((([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(String(v))}</td></tr>`)).join("")}</tbody></table>` : "";
+ const 套卡 = x.所屬套裝 ? await 引用塊({
   "類": "時裝",
   "名": 套名
- });
- return [ [ "資訊", rows([ [ "部位", x => x.部位 ], [ "品質", x => 稀有字(x.品質) ], [ "單件加成", x => x.屬性加成 ], [ "說明", x => x.說明 ] ], x) + (套卡 ? `<h3 class="grp">所屬套裝</h3><div class="objs fam">${套卡}</div>` : "") + 風表 ], [ "獲取", async () => await 獲取頁(x) || await 時裝來源((x.獲得途徑 || {}).反查摘要) || '<p class="note">尚未建檔(來源不明)</p>' ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "對應圖像編號", x => x.對應圖像編號 ] ], x) ] ];
+ }) : "";
+ return [ [ "資訊", rows([ [ "部位", x => x.部位 ], [ "品質", x => 稀有字(x.品質) ], [ "單件加成", x => x.屬性加成 ], [ "說明", x => x.說明 ] ], x) + (套卡 ? `<h3 class="grp">所屬套裝</h3><div class="objs fam">${套卡}</div>` : "") + 風表 + (x.可染色 ? await 染色板() : "") ], [ "獲取", () => 時裝獲取(x, (x.獲得途徑 || {}).反查摘要) ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "對應圖像編號", x => x.對應圖像編號 ] ], x) ] ];
 }</script></body></html>

@@ -5,11 +5,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612250354">
+<link rel="stylesheet" href="../共用.css?v=202612251703">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612250354"></script>
+<script src="../共用.js?v=202612251703"></script>
 <script>開範本({
  "類別": "貼圖",
- "副標": x => [ x.系列 && x.系列.名稱 ],
- "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "系列", x => x.系列 && x.系列.名稱 ], [ "子分頁", x => x.子分頁 ], [ "取得類型", x => x.取得類型 ] ], x) ], [ "獲取", async () => await 獲取頁(x) || '<p class="note">尚未建檔</p>' ], [ "全部", () => 索引排("貼圖", 清單, x._名, "全部", 200) ], [ "其他", rows([ [ "編號", x => x.編號 ] ], x) ] ]
+ "副標": () => [],
+ "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "所屬表情包", x => x.子分頁 ] ], x) ], [ "獲取", async () => await 獲取頁(x) || '<p class="note">尚未建檔</p>' ], [ "全部", () => 索引排("貼圖", 清單, x._名, "全部", 200) ], [ "其他", rows([ [ "編號", x => x.編號 ] ], x) ] ]
 });</script></body></html>

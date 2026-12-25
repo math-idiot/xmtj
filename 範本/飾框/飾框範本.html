@@ -5,16 +5,32 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612250354">
+<link rel="stylesheet" href="../共用.css?v=202612251703">
+<style>.kp{display:block;width:min(100%,360px);height:auto;margin:0}</style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612250354"></script>
+<script src="../共用.js?v=202612251703"></script>
 <script>開範本({
  "類別": "飾框",
- "副標": x => [ x.種類, x.系列 && x.系列.名稱 ],
+ "副標": x => [ x.種類 ],
  "分頁": async (x, 清單) => {
   const 種 = x.種類 || x._索 && x._索.種類;
   const 同種 = 清單.filter((o => o.種類 && o.種類 === 種));
-  const 系 = x.系列 && x.系列.成員 || [];
-  return [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "種類", x => x.種類 ], [ "說明", x => x.說明 ], [ "取得類型", x => x.取得類型 ?? x.取得途徑 ], [ "解鎖說明", x => x.解鎖說明 ?? (x.獲取說明 || []).join("、") ], [ "系列", x => x.系列 && x.系列.名稱 ] ], x) + (系.length > 1 ? `<h3 class="grp">同系列「${esc(x.系列.名稱)}」· ${系.length} 件</h3>` + `<p class="note">同一個主題常常同時出頭像/頭像框/聊天氣泡/宮牌/稱號。</p>` : "") ], [ "獲取", async () => await 獲取頁(x) || '<p class="note">尚未建檔</p>' ], [ "同種類", () => 索引排("飾框", 同種, x._名, 種 || "同種類", 120) ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "圖片編號", x => x.圖片編號 ?? x.圖號 ], [ "有效秒數", x => x.有效秒數 ] ], x) ] ];
+  const 系 = (x.系列 && x.系列.成員 || []).map((m => 清單.find((o => o.名 === m.種類 + "/" + m.資料夾)))).filter((o => o && o.名 !== x._名));
+  const 有列 = defs => {
+   const L = defs.filter((([, f]) => has(f(x))));
+   return L.length ? rows(L, x) : "";
+  };
+  const 頁 = [ [ "資訊", 有列([ [ "品質", x => x.品質 ], [ "種類", x => x.種類 ], [ "啟動加成", x => x.啟動加成 ], [ "有效期限", x => x.有效期限 ], [ "未取得時", x => x.未取得時 ] ]) + await 引用排(系.map((o => ({
+   "類": "飾框",
+   "名": o.名,
+   "附註": o.種類
+  }))), "同系列") ], [ "獲取", async () => {
+   const h = await 獲取頁(x);
+   const 無空 = h.replace(/\s/g, "");
+   const 條 = (x.取得條件 || []).filter((t => !無空.includes(esc(t).replace(/\s/g, "")) && !(/第 \d[^，]*名$/.test(t) && /第\d+/.test(無空))));
+   return (條.length ? rows([ [ "條件", () => 條 ] ], x) : "") + h || '<p class="note">遊戲內沒有標示取得方式</p>';
+  } ], [ "同種類", () => 索引排("飾框", 同種, x._名, 種 || "同種類", 120) ], [ "其他", 有列([ [ "編號", x => x.編號 ] ]) ] ];
+  if (x.大圖) 頁.splice(1, 0, [ "底圖", () => `<img class="kp" src="${基底()}飾框/${_段(x._名)}/${encodeURIComponent(x.大圖)}" alt="${esc(x.名稱)} 底圖">` ]);
+  return 頁;
  }
 });</script></body></html>

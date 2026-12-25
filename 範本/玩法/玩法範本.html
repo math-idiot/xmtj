@@ -5,10 +5,24 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612250354">
-<link rel="stylesheet" href="../活動/活動頁.css?v=202612250354">
+<link rel="stylesheet" href="../共用.css?v=202612251703">
+<link rel="stylesheet" href="../活動/活動頁.css?v=202612251703">
+<style>
+.lb{display:flex;flex-direction:column;margin:0 0 var(--sp4)}
+.lb .r{display:grid;grid-template-columns:104px minmax(0,1fr);gap:var(--sp3);align-items:center;padding:var(--sp2) 0;border-bottom:1px solid var(--line2)}
+.lb .r:last-child{border-bottom:0}
+.lb .r>b{white-space:nowrap;font:500 14px/1.5 var(--sans);color:var(--fg2)}
+.day{margin:0 0 var(--sp4)}
+.day h4{margin:0 0 var(--sp1);font:500 15px/1.6 var(--sans);color:var(--fg)}
+.day h4 span{margin-left:8px;font-weight:400;font-size:13px;color:var(--fg2)}
+.day .t{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--sp3);padding:7px 0;border-bottom:1px solid var(--line2);font-size:14px;line-height:1.6}
+.day .t i{font-style:normal;color:var(--fg2);text-align:right;font-variant-numeric:tabular-nums}
+.day .t em{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--fg3)}
+.day .alt{margin-top:var(--sp2);padding-left:var(--sp3);border-left:2px solid var(--line)}
+@media (max-width:720px){.lb .r{grid-template-columns:84px minmax(0,1fr);gap:var(--sp2)}}
+</style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612250354"></script>
+<script src="../共用.js?v=202612251703"></script>
 <script>let _本玩法 = "", _資源名 = {};
 
 async function 解碼(c) {
@@ -18,10 +32,16 @@ async function 解碼(c) {
   "名": _資源名[g[1]],
   "量": +g[2] || 1,
   "所屬玩法": _本玩法,
+  "改過": true,
   "_在": true
  };
  return 解獎勵(c);
 }
+
+const 限時 = c => {
+ const m = /^215_\d+_(\d+)$/.exec(c);
+ return m ? Math.round(m[1] / 86400) + " 天" : null;
+};
 
 async function 碼卡(碼串, 附註) {
  const 碼 = String(碼串 || "").split(",").map((s => s.trim())).filter(Boolean);
@@ -30,9 +50,10 @@ async function 碼卡(碼串, 附註) {
   "類": r.類,
   "名": r.名,
   "量": r.量 > 1 ? r.量 : null,
-  "附註": 附註 || null
+  "附註": 附註 || 限時(碼[i])
  }, r.所屬玩法 ? {
-  "所屬玩法": r.所屬玩法
+  "所屬玩法": r.所屬玩法,
+  "改過": true
  } : {})) : Promise.resolve(`<span class="obj miss" title="這個獎勵碼還沒解開"><span class="rfi bare"><span class="ab">?</span></span><b>${esc(碼[i])}</b><i>尚未建檔</i></span>`))));
  return h.join("");
 }
@@ -53,6 +74,7 @@ async function 資源ref(資源名) {
    "類": "資源",
    "名": 名,
    "所屬玩法": _本玩法,
+   "改過": true,
    "_在": true
   };
  }
@@ -93,16 +115,19 @@ async function 階解(r) {
     "字": x.道具
    };
   }
-  if (st.獎勵碼) {
-   const m = 得by[1] || (得by[1] = {});
-   for (const c of String(st.獎勵碼).split(",")) {
-    const rr = c.trim() && await 解碼(c.trim());
-    if (rr) {
-     m[rr.名] = {
-      ref: rr,
-      "量": (m[rr.名] ? m[rr.名].量 : 0) + (rr.量 || 1)
-     };
-    }
+  for (const g of [ ...st.獎勵碼 ? [ {
+   "名次": 1,
+   "獎勵碼": st.獎勵碼
+  } ] : [], ...st.名次碼 || [] ]) {
+   const m = 得by[g.名次] || (得by[g.名次] = {});
+   for (const c of String(g.獎勵碼).split(",")) {
+    const rr = await 解碼(c.trim());
+    const k = rr ? rr.名 : c.trim();
+    m[k] = {
+     ref: rr,
+     "量": (m[k] ? m[k].量 : 0) + (rr ? rr.量 || 1 : 1),
+     "字": c.trim()
+    };
    }
   }
   out.push({
@@ -142,7 +167,7 @@ document.addEventListener("click", (e => {
  _階梯算(鍵);
 }));
 
-const 文卡 = (v, 附) => `<span class="src"><b>${esc(v.字 || "?")}</b><i>${esc([ v.量 ? "×" + v.量 : null, 附 ].filter(Boolean).join(" · "))}</i></span>`;
+const 文卡 = (v, 附) => `<span class="src"><b>${esc(v.字 || "?")}</b><i>${esc([ v.量 ? v.量 : null, 附 ].filter(Boolean).join(" · "))}</i></span>`;
 
 async function 卡排(m, 附) {
  return (await Promise.all(Object.values(m).map((v => v.ref ? 引用塊(Object.assign({}, v.ref, {
@@ -197,17 +222,14 @@ async function 階段梯(r, 鍵) {
   "標": v => v && 列[v - 1].累積 != null ? 列[v - 1].累積 + " " + esc(r.需求單位 || "") : "",
   "附文": 需字.length || 得字.length ? (a, b) => {
    const n = 合(列, "需", a, b), g = 合(列, "得", a, b);
-   return [ ...需字.map((k => n[k] ? `需要 ${k} ×${n[k]}` : "")), ...得字.map((k => g[k] ? `獲得 ${k} ×${g[k]}` : "")) ].filter(Boolean).join(" · ");
+   return [ ...需字.map((k => n[k] ? `需要 ${k} ${n[k]}` : "")), ...得字.map((k => g[k] ? `獲得 ${k} ${g[k]}` : "")) ].filter(Boolean).join(" · ");
   } : null
  });
  let h = 梯 || '<p class="note">沒有</p>';
  if (r.隨機) {
   const 格 = [];
-  for (let i = 0; i < 列.length; i++) {
-   const 機 = (r.機率 || [])[i];
-   格.push(await 卡排(列[i].得, 機 != null ? "機率 " + Math.round(機 * 1e3) / 10 + "%" : null));
-  }
-  h += `<h4 class="way">翻牌(順序隨機)</h4><div class="objs grid9">${格.map((g => `<div class="g9">${g || '<span class="note">空</span>'}</div>`)).join("")}</div>`;
+  for (const g of r.翻牌 || []) 格.push(await 碼卡(g.獎勵碼, Math.round(g.機率 * 1e3) / 10 + "%"));
+  h += `<h4 class="way">翻牌獎勵(不重複,機率為第一次翻牌)</h4><div class="objs grid9">${格.map((g => `<div class="g9">${g || '<span class="note">空</span>'}</div>`)).join("")}</div>`;
  }
  if (r.靈感迸發) {
   const g = r.靈感迸發;
@@ -216,8 +238,28 @@ async function 階段梯(r, 鍵) {
  return h;
 }
 
+async function 合碼(串們) {
+ const 資 = await 資源編號表(), m = new Map;
+ for (const c of 串們.flatMap((s => String(s).split(",")))) {
+  const g = c.split("_"), 兩 = g.length === 2 && 資.has(g[0]);
+  const k = 兩 ? g[0] : g.slice(0, 2).join("_");
+  m.set(k, (m.get(k) || 0) + (+(兩 ? g[1] : g[2]) || 1));
+ }
+ return [ ...m ].map((([k, n]) => k + "_" + n)).join(",");
+}
+
+async function 名次板(榜們) {
+ return (await Promise.all((榜們 || []).map((async b => `${榜們.length > 1 ? `<h4 class="way">${esc(b.名)}${b.門檻 ? "(積分達 " + b.門檻 + " 才上榜)" : ""}</h4>` : ""}<div class="lb">${(await Promise.all(b.列.map((async o => `<div class="r"><b>${esc(o.名次)}</b><div class="objs fam">${await 碼卡(o.獎勵碼)}</div></div>`)))).join("")}</div>`)))).join("");
+}
+
+function 每日板(日們) {
+ const 列 = L => L.map((t => `<div class="t"><span>${esc(t.文)}</span><i>+${t.積分}</i><em>${t.上限 ? "上限 " + t.上限 + " 積分" : "無上限"}</em></div>`)).join("");
+ return 日們.map((d => `<div class="day"><h4>${esc(d.日)}<span>${esc(d.名)}</span></h4>${列(d.任務)}${d.換成 && d.換成.length ? `<div class="alt"><p class="note">${d.換掉.length ? "部分檔期沒有「" + esc(d.換掉.join("、")) + "」,改為" : "部分檔期多這一項"}</p>${列(d.換成)}</div>` : ""}</div>`)).join("");
+}
+
 async function 總獎勵卡(r) {
  const m = {};
+ if (r.翻牌) return 碼卡(await 合碼(r.翻牌.map((g => g.獎勵碼))));
  const 列 = await 階解(r);
  for (const x of 列) for (const [k, v] of Object.entries(x.得)) {
   if (!m[k]) m[k] = {
@@ -226,6 +268,16 @@ async function 總獎勵卡(r) {
    "字": v.字
   };
   m[k].量 += v.量;
+ }
+ for (const o of r.場次獎勵 || []) for (const c of o.獎勵碼.split(",")) {
+  const rr = await 解碼(c);
+  if (rr) {
+   if (!m[rr.名]) m[rr.名] = {
+    ref: rr,
+    "量": 0
+   };
+   m[rr.名].量 += rr.量 || 1;
+  }
  }
  return 卡排(m);
 }
@@ -242,12 +294,16 @@ async function 獎勵分頁(x, 路徑) {
  const 空 = t => `<p class="note">${esc(t)}</p>`;
  let h = "";
  const 來 = r.積分來源 || [];
- h += `<h3 class="grp">積分來源</h3>` + (來.length ? `<div class="objs fam">${(await Promise.all(來.map((o => o.類 === "文" ? `<span class="src"><b>${esc(o.名)}</b><i>${esc("+" + o.積分 + " 積分" + (o.上限 ? " · 上限 " + o.上限 : ""))}</i></span>` : 引用塊({
+ const 單 = r.需求單位 || "積分";
+ h += `<h3 class="grp">積分來源</h3>` + (r.每日 ? 每日板(r.每日) : 來.length ? `<div class="objs fam">${(await Promise.all(來.map((o => 引用塊({
   "類": o.類,
   "名": o.名,
-  "附註": "+" + o.積分 + " 積分"
- }))))).join("")}</div>` : 空("沒有"));
- h += `<h3 class="grp">階段獎勵</h3>` + (await 階段梯(r, "玩法階段") || 空("沒有"));
+  "顯類型": false,
+  "附註": "+" + o.積分 + " " + 單 + (o.上限 ? " · " + o.上限 : "")
+ }))))).join("")}</div>` : 空(r.需求單位 ? "歷練消耗行動力時有機率獲得" + r.需求單位 : "沒有"));
+ h += `<h3 class="grp">${r.每日 ? "每日積分獎勵" : "階段獎勵"}</h3>` + (await 階段梯(r, "玩法階段") || 空("沒有"));
+ if (r.場次獎勵) h += `<h3 class="grp">跑滿場次獎勵</h3><div class="lb">${(await Promise.all(r.場次獎勵.map((async o => `<div class="r"><b>第 ${o.場} 場</b><div class="objs fam">${await 碼卡(o.獎勵碼)}</div></div>`)))).join("")}</div>`;
+ if (r.名次榜) h += `<h3 class="grp">名次獎勵</h3>` + await 名次板(r.名次榜);
  let n = 0;
  const t = setInterval((() => {
   if (document.querySelector("[data-梯組]")) {
@@ -277,7 +333,8 @@ window.活動頁設定 = {
  "預設": "",
  "類型預設": 深 => "玩法",
  "上層附註": "所屬玩法",
- "加分頁": 獎勵分頁
+ "加分頁": 獎勵分頁,
+ "不列": [ "檔期", "規則鍵", "數值", "獎勵", "商品" ]
 };</script>
 <script>(async () => {
  const j = await _讀(window.素材基底 + "玩法/_索引.json");

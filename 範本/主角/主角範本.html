@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612250354">
+<link rel="stylesheet" href="../共用.css?v=202612251703">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612250354"></script>
+<script src="../共用.js?v=202612251703"></script>
 <script>async function 角等級板() {
  const t = await 心醫表();
  const a = t && t.等級 || [];
@@ -16,11 +16,7 @@
  const 得 = [];
  const 得名 = new Map;
  for (const r of a) {
-  const 列 = (r.解鎖能力 || []).map((n => ({
-   "類": "能力",
-   "名": n,
-   "量": 1
-  })));
+  const 列 = [];
   for (const c of String(r.獎勵 || "").split(",").map((x => x.trim())).filter(Boolean)) {
    const h = await 解獎勵(c);
    if (h) 列.push({
@@ -86,7 +82,12 @@
    return [ `${y} 級・${r.階級 || ""}`, `總能力點需達 ${數((r.條件 || {}).總能力點)}`, `夥伴可升到 ${r.夥伴升級上限} 級`, `裝備可強化到 ${r.裝備強化上限}`, 考 ? `頭銜考核 ${考} 次` : "", 選 ? `可選能力 ${選} 次` : "" ].filter(Boolean).join(" · ");
   }
  });
- return (梯 || '<p class="note">沒有</p>') + `<p class="note">需要達到的是門檻(到目標那一級要有多少),不是累計消耗。總能力點是六項能力的總和。頭銜考核每 5 級一次(36 級起),考過才能再升。</p>`;
+ const 選 = (await Promise.all(a.filter((r => (r.解鎖能力 || []).length)).map((async r => `<h3 class="grp">${r.級} 級起可選</h3>` + await 引用排(r.解鎖能力.map((n => ({
+  "類": "能力",
+  "名": n,
+  "顯類型": false
+ })))))))).join("");
+ return (梯 || '<p class="note">沒有</p>') + (選 ? `<h3 class="grp">心醫技能</h3><p class="note">到了可以選技能的等級,每次出現三個,選一個。</p><details class="fold"><summary>看每一級開放哪些技能</summary>${選}</details>` : "") + `<p class="note">需要達到的是門檻(到目標那一級要有多少),不是累計消耗。總能力點是六項能力的總和。頭銜考核每 5 級一次(36 級起),考過才能再升。</p>`;
 }
 
 async function 角時裝板() {
@@ -104,5 +105,8 @@ async function 角時裝板() {
  "抬頭樣式": "半身",
  "副標不帶品質": true,
  "副標": x => [ x.稱號 ],
- "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "稱號", x => x.稱號 ], [ "介紹", x => x.介紹 ], [ "生日", x => x.生日 ], [ "星座", x => x.星座 ], [ "血型", x => x.血型 ], [ "年齡", x => x.年齡 ] ], x) ], [ "心醫等級", () => 角等級板() ], [ "時裝", () => 角時裝板() ], [ "其他", rows([ [ "編號", x => x.id ] ], x) ] ]
+ "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "稱號", x => x.稱號 ], [ "介紹", x => x.介紹 ], [ "生日", x => x.生日 ], [ "星座", x => x.星座 ], [ "血型", x => x.血型 ], [ "年齡", x => x.年齡 ] ], x) ], [ "心醫等級", () => 角等級板() ], [ "時裝", () => 角時裝板() ], [ "性格", async () => 引用排((await 類索引("性格")).map((o => ({
+  "類": "性格",
+  "名": o.名
+ })))) ], [ "其他", rows([ [ "編號", x => x.id ] ], x) ] ]
 });</script></body></html>
