@@ -133,6 +133,11 @@ document.addEventListener("change", (e => {
 const 勾表 = (頭, 欄, 列) => `<table class="ckt"><thead><tr><th>${esc(頭)}</th>${欄.map((c => `<th><span>${esc(c)}</span></th>`)).join("")}</tr></thead><tbody>${列.map((([名, 格]) => `<tr><th>${esc(名)}</th>${格.map(((v, i) => `<td>${v === true ? `<svg viewBox="0 0 24 24" role="img" aria-label="${esc(欄[i])}可用"><path d="M20 6 9 17l-5-5"/></svg>` : v ? esc(v) : ""}</td>`)).join("")}</tr>`)).join("")}</tbody></table>`;
 
 function 墊底(i) {
+ const 入 = i.closest(".entry");
+ if (入 && i.naturalWidth > i.naturalHeight * 1.6 && document.querySelector(".ahero .bn")) {
+  入.remove();
+  return;
+ }
  const 盒 = i.closest(".obj .rfi,.entry");
  if (!盒 || !/%E5%85%A5%E5%8F%A3%E5%9C%96|入口圖|_icon_/.test(i.src) || !i.naturalWidth) return;
  try {

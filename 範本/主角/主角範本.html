@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260558">
+<link rel="stylesheet" href="../共用.css?v=202612260712">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260558"></script>
+<script src="../共用.js?v=202612260712"></script>
 <script>async function 角等級板() {
  const t = await 心醫表();
  const a = t && t.等級 || [];
@@ -94,7 +94,7 @@
   "名": n,
   "顯類型": false
  })))))))).join("");
- return '<div class="xl">' + (梯 || '<p class="note">沒有</p>') + (選 ? `<h3 class="grp">心醫技能</h3><p class="note">達到指定等級時,從隨機出現的三個技能中選擇一個。</p><details class="fold"><summary>各等級開放的技能</summary>${選}</details>` : "") + `<h3 class="grp">頭銜考核</h3><p class="note">36 級起每 5 級一次，通過後才能繼續升級。</p>${(t.考核成功率 || []).length ? `<table class="aff nar"><thead><tr><th>戰力達推薦戰力</th><th>成功率</th></tr></thead><tbody>${t.考核成功率.map((o => `<tr><td>${o.戰力達推薦}% 以上</td><td>${o.成功率}%</td></tr>`)).join("")}</tbody></table>` : ""}</div>`;
+ return '<div class="xl">' + (梯 || '<p class="note">沒有</p>') + (選 ? `<h3 class="grp">心醫技能</h3><p class="note">達到指定等級時，從隨機出現的三個技能中選擇一個。</p><details class="fold"><summary>各等級開放的技能</summary>${選}</details>` : "") + `<h3 class="grp">頭銜考核</h3><p class="note">36 級起每 5 級一次，通過後才能繼續升級。</p>${(t.考核成功率 || []).length ? `<table class="aff nar"><thead><tr><th>戰力達推薦戰力</th><th>成功率</th></tr></thead><tbody>${t.考核成功率.map((o => `<tr><td>${o.戰力達推薦}% 以上</td><td>${o.成功率}%</td></tr>`)).join("")}</tbody></table>` : ""}</div>`;
 }
 
 async function 角技能板(x) {
@@ -123,11 +123,16 @@ document.addEventListener("click", (e => {
 }));
 
 async function 角性格板() {
- return `<ul class="xg">${(await 類索引("性格")).map((o => `<li><a href="${跨頁("性格", o.名)}"><img src="${基底()}飾框/${_段(o.稱號)}/${encodeURIComponent("圖.png")}" alt="${esc(String(o.稱號).split("/").pop())}" loading="lazy"><b>${esc(o.名稱)}</b></a></li>`)).join("")}</ul>`;
+ const 名 = o => String(o.稱號).split("/").pop();
+ return `<p class="note">在主線、歷練中做選擇會提升性格，累積到 50、100 時達成歷練成就；部分歷練選項需要性格達到指定數值才能選。</p>` + `<ul class="xg">${(await 類索引("性格")).map((o => `<li><a class="xg-n" href="${跨頁("性格", o.名)}">${esc(o.名稱)}</a>\n      <span>達到 100 獲得稱號</span><a class="xg-t" href="${跨頁("飾框", o.稱號)}"><img src="${基底()}飾框/${_段(o.稱號)}/${encodeURIComponent("圖.png")}" alt="${esc(名(o))}" loading="lazy"></a></li>`)).join("")}</ul>`;
 }
 
-function 角時裝板() {
- return `<div class="fz"><a class="fz-p" href="${跨頁("時裝", "浮香引")}"><img src="${基底()}${_段("時裝/浮香引/展示圖_抬頭.png")}" alt="浮香引"></a>\n    <div><h3><a href="${跨頁("時裝", "浮香引")}">浮香引</a></h3><p class="desc">預設時裝。女主的全身樣子由穿著的時裝決定。</p>\n    <a class="btn" href="../${encodeURIComponent("時裝")}/${encodeURIComponent(_靜態() ? "清單.html" : "時裝範本.html")}">查看全部時裝</a></div></div>`;
+async function 角時裝板() {
+ return `<div class="fz"><a class="fz-p" href="${跨頁("時裝", "浮香引")}"><img src="${基底()}${_段("時裝/浮香引/展示圖_抬頭.png")}" alt="浮香引"></a>\n    <div>${await 引用排([ {
+  "類": "時裝",
+  "名": "浮香引",
+  "顯類型": false
+ } ])}<p class="desc">預設時裝。女主的全身樣子由穿著的時裝決定。</p>\n    <a class="btn" href="../${encodeURIComponent("時裝")}/${encodeURIComponent(_靜態() ? "清單.html" : "時裝範本.html")}">查看全部時裝</a></div></div>`;
 }
 
 開範本({
@@ -136,7 +141,7 @@ function 角時裝板() {
  "抬頭樣式": "半身",
  "副標不帶品質": true,
  "副標": x => [ x.稱號 ],
- "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "稱號", x => x.稱號 ], [ "介紹", x => x.介紹 ], [ "生日", x => x.生日 ], [ "星座", x => x.星座 ], [ "血型", x => x.血型 ], [ "年齡", x => x.年齡 ] ], x) ], [ "心醫等級", () => 角等級板() ], [ "技能", () => 角技能板(x) ], [ "時裝", () => 角時裝板() ], [ "性格", () => 角性格板() ], [ "權位", async () => await 快列("權位", await 類索引("權位")) ], [ "其他", rows([ [ "編號", x => x.id ] ], x) ] ]
+ "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "稱號", x => x.稱號 ], [ "介紹", x => x.介紹 ], [ "生日", x => x.生日 ], [ "星座", x => x.星座 ], [ "血型", x => x.血型 ], [ "年齡", x => x.年齡 ] ], x) ], [ "心醫等級", () => 角等級板() ], [ "技能", () => 角技能板(x) ], [ "時裝", () => 角時裝板() ], [ "性格", () => 角性格板() ], [ "權位", async () => '<p class="note">圖上是宮牌和聊天頻道顯示的字樣，下方是權位名稱。</p>' + await 快列("權位", await 類索引("權位")) ], [ "其他", rows([ [ "編號", x => x.id ] ], x) ] ]
 });</script>
 <style>
 /* 心醫等級:拉桿、屬性、頭銜考核同一個寬度 */
@@ -155,14 +160,22 @@ function 角時裝板() {
 .sk a:not(.obj){font-weight:500;font-size:15px}
 .sk a:not(.obj):hover{color:var(--q)}
 .sk p{margin:2px 0 0;font-size:14px;line-height:1.6;color:var(--fg2)}
-.xg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp4)}
-.xg a{display:block;padding:var(--sp3);border-radius:var(--r1);text-align:center}
-.xg a:hover{background:var(--raise)}
-.xg img{display:block;width:100%;max-width:240px;height:auto;margin:0 auto}
-.xg b{display:block;margin-top:var(--sp2);font:500 18px/1.4 var(--serif)}
+.xg li{display:grid;grid-template-columns:5em minmax(0,1fr) auto;gap:var(--sp4);align-items:center;padding:var(--sp2) 0;border-bottom:1px solid var(--line2);color:var(--fg2);font-size:14px}
+.xg-n{font:500 18px/1.4 var(--serif);color:var(--fg)}
+.xg-n:hover{color:var(--q)}
+.xg img{display:block;width:var(--圖大);height:auto}
+/* 電腦版:立繪固定在左、分頁和內容排右邊,不把內容推到下半頁 */
+@media(min-width:900px){
+  #app:has(>.top){display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);column-gap:var(--sp5);align-items:start;grid-template-rows:auto auto auto 1fr}
+  #app>.bar{grid-column:1/-1}
+  #app>.top{display:contents}
+  #app .topa{grid-column:1;grid-row:2/span 3}
+  #app .topt{grid-column:2;margin-bottom:var(--sp4)}
+  #app>.tabwrap,#app>.panel{grid-column:2;min-width:0}
+}
 .fz{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:var(--sp5);align-items:center}
 .fz-p img{display:block;width:100%;max-height:480px;object-fit:contain}
 .fz h3{margin:0 0 var(--sp2);font:500 24px/1.4 var(--serif)}
 .fz .btn{margin-top:var(--sp4);height:40px;padding:0 var(--sp4);font-size:14px}
-@media(max-width:720px){.sk{grid-template-columns:1fr}.xg{grid-template-columns:1fr 1fr;gap:var(--sp2)}.xg a{padding:var(--sp2) 0}.fz{grid-template-columns:1fr;gap:var(--sp3)}.fz-p img{max-height:380px}}
+@media(max-width:720px){.sk{grid-template-columns:1fr}.xg li{grid-template-columns:3em minmax(0,1fr) auto;gap:var(--sp2);font-size:13px}.xg img{width:140px}.fz{grid-template-columns:1fr;gap:var(--sp3)}.fz-p img{max-height:380px}}
 </style></body></html>

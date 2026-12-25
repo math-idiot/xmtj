@@ -5,11 +5,22 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260558">
-<link rel="stylesheet" href="../活動/活動頁.css?v=202612260558">
+<link rel="stylesheet" href="../共用.css?v=202612260712">
+<link rel="stylesheet" href="../活動/活動頁.css?v=202612260712">
+<style>
+/* 一列兩組(購買獲得/達成贈送、基礎/超值):左右並排,放不下才換行 */
+.two{display:flex;flex-wrap:wrap;gap:var(--sp2) var(--sp4)}
+.two>div{min-width:0}
+.two .note{margin:0 0 4px}
+.lb .r>b small.ln{display:block;margin-left:0}
+@media (min-width:900px){
+  .lb.half{columns:2;column-gap:48px;display:block}
+  .lb.half .r{grid-template-columns:6em minmax(0,1fr);break-inside:avoid}
+}
+</style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260558"></script>
-<script src="../活動/活動頁件.js?v=202612260558"></script>
+<script src="../共用.js?v=202612260712"></script>
+<script src="../活動/活動頁件.js?v=202612260712"></script>
 <script>const 區 = {
  "儲值": [ "靈玉儲值", "心願禮遇", "首儲", "月卡", "終身卡" ],
  "基金": [ "權位基金", "等級基金", "夢境派遣基金", "鎮魘塔基金", "行動力基金" ],
@@ -18,11 +29,11 @@
  "限時活動": [ "無盡禮包", "紙鳶寄情", "靈貓銜玉", "零元購" ]
 };
 
-const 頭 = o => esc(o.頭) + (o.小 || []).map((t => `<small>${esc(t)}</small>`)).join("");
+const 頭 = o => esc(o.頭) + (o.小 || []).map((t => `<small${/^達成條件/.test(t) ? ' class="ln"' : ""}>${esc(t)}</small>`)).join("");
 
-const 組標 = t => `<p class="note" style="margin:0 0 4px">${esc(t)}</p>`;
+const 組標 = t => `<p class="note">${esc(t)}</p>`;
 
-const 雙板 = async (L, 名) => `<div class="lb">${(await Promise.all(L.map((async o => `<div class="r" style="align-items:start"><b>${頭(o)}</b><div>${(o.基礎.length ? 組標(名[0]) + await 排(o.基礎) : "") + (o.超值.length ? 組標(名[1]) + await 排(o.超值) : "")}</div></div>`)))).join("")}</div>`;
+const 雙板 = async (L, 名) => `<div class="lb${L.some((o => (o.小 || []).length)) ? "" : " half"}">${(await Promise.all(L.map((async o => `<div class="r" style="align-items:start"><b>${頭(o)}</b><div class="two">${(o.基礎.length ? `<div>${組標(名[0])}${await 排(o.基礎)}</div>` : "") + (o.超值.length ? `<div>${組標(名[1])}${await 排(o.超值)}</div>` : "")}</div></div>`)))).join("")}</div>`;
 
 const 表格 = t => `<table class="aff"><thead><tr>${t.欄.map((c => `<th>${esc(c)}</th>`)).join("")}</tr></thead><tbody>${t.列.map((r => `<tr>${r.map((c => `<td>${esc(c)}</td>`)).join("")}</tr>`)).join("")}</tbody></table>`;
 
@@ -46,10 +57,11 @@ window.活動頁設定 = {
  "預設": "",
  "類型預設": 深 => 深 > 1 ? "養成助力" : "儲值",
  "上層附註": "所屬商品",
+ "檔期": x => x.檔期 && String(x.檔期).replace(/(\d) (?=\d{2}:)/g, "$1 ").replace(/ (?=[～~])/g, " "),
  "加分頁": 加頁,
  "有系列": 路徑 => 路徑[0] === "養成助力",
  "有機制": () => false,
  "不列": [ "規則鍵", "數值", "獎勵", "商品" ]
 };</script>
-<script src="../活動/活動頁.js?v=202612260558"></script>
+<script src="../活動/活動頁.js?v=202612260712"></script>
 </body></html>

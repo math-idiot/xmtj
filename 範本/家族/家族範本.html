@@ -5,11 +5,22 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260558">
-<link rel="stylesheet" href="../活動/活動頁.css?v=202612260558">
+<link rel="stylesheet" href="../共用.css?v=202612260712">
+<link rel="stylesheet" href="../活動/活動頁.css?v=202612260712">
+<style>
+/* 手機:獎勵一排四格 */
+@media (max-width:720px){.lb:not(.sh) .r:not(.ti) .objs.fam .obj{flex:0 0 calc((100% - 18px) / 4);width:calc((100% - 18px) / 4)}}
+.note+.zs,.note+.ls,.note+.lb{margin-top:var(--sp3)}
+/* 關卡:首領頭像、「第 N 關」和名字各一行 */
+.gk{--格寬:var(--格中)}
+.gk .obj>b{white-space:nowrap}
+@media (max-width:720px){.gk{gap:4px 6px}.gk .obj{flex:0 0 calc((100% - 18px) / 4);width:calc((100% - 18px) / 4);padding:4px 0}}
+/* 賽程:一個階段一行 */
+@media (max-width:720px){.sch li{grid-template-columns:minmax(0,1fr) auto;gap:8px;font-size:13px}.sch li i{white-space:nowrap}}
+</style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260558"></script>
-<script src="../活動/活動頁件.js?v=202612260558"></script>
+<script src="../共用.js?v=202612260712"></script>
+<script src="../活動/活動頁件.js?v=202612260712"></script>
 <script>const 區 = {
  "家族活動": [ "搶佔藥田", "夢域尋光", "家族爭霸賽", "家族邀請賽", "家族盛會", "家族砍價", "闔族共戰", "榮耀冠冕", "華章爭鳴" ],
  "家族系統": [ "家族任務", "家族捐獻", "家族修煉", "名士之爭", "家族商店", "家族戰利品" ]
@@ -28,8 +39,13 @@ const 區名 = z => {
 
 const 戰區組 = async (L, 畫) => 切組(await Promise.all((L || []).map((async o => [ 區名(o.戰區等級), await 畫(o) ]))));
 
+const 起迄 = (a, b) => {
+ const [d, t] = a.split(" "), [e, u] = b.split(" ");
+ return d === e ? `${d} ${t}～${u}` : `${a}～${b}`;
+};
+
 function 賽程頁(s) {
- return 標("賽程") + 字列(s.賽程.map((o => [ o.階段 === "積分賽" && s.名稱 === "家族爭霸賽" ? "積分賽（選拔賽）" : o.階段, o.開始 + " ～ " + o.結束 ])));
+ return 標("賽程") + 字列(s.賽程.map((o => [ o.階段 === "積分賽" && s.名稱 === "家族爭霸賽" ? "積分賽（選拔賽）" : o.階段, 起迄(o.開始, o.結束) ]))).replace('class="ls"', 'class="ls sch"');
 }
 
 const 金 = 量 => 價({
@@ -119,6 +135,18 @@ async function 夢域獎(d) {
  return await 名次區("個人名次獎勵", d.個人名次獎勵, d.個人名次獎勵發放) + await 名次區("家族名次獎勵", d.家族名次獎勵, d.家族名次獎勵發放) + 標("戰鬥傷害獎勵") + 切組(await Promise.all(zs.map((async z => [ "戰區 " + z + " 級", 切組(await Promise.all(d.傷害獎勵.filter((o => o.戰區等級 === z)).map((async o => [ "第 " + o.期數 + " 期", await 列板(o.檔, (x => N(x.傷害下限) + " 以上" + `<small>進度 +${x.進度}%</small>`), (x => x.獎勵)) ])))) ]))));
 }
 
+const 關卡排 = async (L, 這) => `<div class="objs fam gk">${(await Promise.all(L.map((async o => {
+ const [, 關, 人] = /^第0*(\d+)關_(.+)$/.exec(o.名);
+ const h = (await 引用塊({
+  "類": "家族",
+  "名": "名士之爭/" + o.名,
+  "顯類型": false,
+  "附註": o.附註 || null,
+  "改名": `第 ${關} 關 ${人}`
+ })).replace(`<b>第 ${關} 關 ${人}</b>`, `<b>第 ${關} 關<br>${人}</b>`);
+ return o.名 === 這 ? h.replace('class="obj', 'class="obj here') : h;
+})))).join("")}</div>`;
+
 async function 關卡頁(x) {
  const L = await Promise.all((x.子活動 || []).map((async s => [ s.名稱, await _讀(window.類基底.家族 ? window.類基底.家族 + "家族/名士之爭/" + encodeURIComponent(s.名稱) + "/資訊.json" : window.素材基底 + "家族/" + encodeURIComponent("名士之爭") + "/" + encodeURIComponent(s.名稱) + "/資訊.json") ])));
  return `<div class="lb">${(await Promise.all(L.filter((([, d]) => d)).map((async ([n, d]) => `<div class="r" style="align-items:start"><b>第 ${d.關 || parseInt(n.slice(1))} 關<small>${esc(n.split("_")[1] || "")}</small><small>推薦戰力 ${N(d.推薦戰力)}</small><small>${esc(d.解鎖條件 || "")}</small></b>${await 排((d.獎勵 || []).filter((o => o.類)))}</div>`)))).join("")}</div>`;
@@ -135,7 +163,9 @@ async function 加頁(x, 路徑, 基) {
  const 名 = 路徑[0], 頁 = 玩法頁[名 || "家族首頁"];
  if (頁) return 頁.分頁(x, 基);
  if (!名) return [];
- if (名 === "名士之爭") return 路徑.length > 1 ? [ [ "獎勵", await 關獎頁(x) ] ] : [ [ "關卡", await 關卡頁(x) ], [ "名次獎勵", (await Promise.all((x.名次獎勵 || []).map((async b => 標(b.名) + await 列板(b.列, (o => esc(o.名次)), (o => o.獎勵)))))).join("") ] ];
+ if (名 === "名士之爭") return 路徑.length > 1 ? [ [ "獎勵", await 關獎頁(x) ], [ "關卡", await 關卡排(((await _讀(window.素材基底 + "家族/" + encodeURIComponent("名士之爭") + "/資訊.json") || {}).子活動 || []).map((s => ({
+  "名": s.名稱
+ }))), 路徑[1]) ] ] : [ [ "關卡", await 關卡頁(x) ], [ "名次獎勵", (await Promise.all((x.名次獎勵 || []).map((async b => 標(b.名) + await 列板(b.列, (o => esc(o.名次)), (o => o.獎勵)))))).join("") ] ];
  if (名 === "家族商店") return [ [ "商品", 標("商品") + await 商品格(x.商品) ] ];
  if (名 === "家族戰利品") return [ [ "戰利品", 標("可申請戰利品") + '<p class="note">所列數值為申請所需的家族貢獻</p>' + await 商品格(x.商品) + 標("由族長分配") + await 商品格(x.分配品) ] ];
  const d = x.遊玩資料;
@@ -155,6 +185,12 @@ async function 資訊尾(x, 路徑) {
   "名": n,
   "顯類型": false
  }))))).join("")}</div>`)))).join("");
+ if (路徑[0] === "闔族共戰") return 標("相關玩法") + await 排([ {
+  "類": "家族",
+  "名": "名士之爭"
+ } ], null, {
+  "顯類型": false
+ });
  const d = x.遊玩資料;
  if (!d || !d.流程) return "";
  return 標("玩法說明") + `<ul class="bul">${[ ...d.流程, d.入場 ].filter(Boolean).map((t => `<li>${esc(t.replace(/([\u4e00-\u9fff]),(?=[\u4e00-\u9fff])/g, "$1，"))}</li>`)).join("")}</ul>`;
@@ -169,7 +205,7 @@ window.活動頁設定 = {
  "上層附註": "所屬玩法",
  "加分頁": 加頁,
  "資訊附加": 資訊尾,
- "有系列": 路徑 => 路徑[0] === "名士之爭" && 路徑.length > 1,
+ "有系列": () => false,
  "不列": [ "檔期", "規則鍵", "數值", "獎勵", "商品", "依據" ],
  "活動資源補": {
   "夢域尋光": [ {
