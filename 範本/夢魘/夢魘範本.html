@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260208">
+<link rel="stylesheet" href="../共用.css?v=202612260358">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260208"></script>
+<script src="../共用.js?v=202612260358"></script>
 <script>async function 魘碼卡(碼串, 附註) {
  const 碼 = String(碼串 || "").split(",").map((s => s.trim())).filter(Boolean);
  const 解 = await Promise.all(碼.map(解獎勵));
@@ -21,7 +21,7 @@
 
 async function 魘傳記板(x) {
  const a = x.故事 || [];
- if (!a.length) return x.不在夢魘錄裡 ? `<p class="note">${esc(x.不在夢魘錄裡)}</p>` : "";
+ if (!a.length) return "";
  const 塊 = await Promise.all(a.map((async c => {
   const 耗 = c.解鎖消耗碼 ? await 魘碼卡(c.解鎖消耗碼, "解鎖消耗") : "";
   const 獎 = c.解鎖獎勵碼 ? await 魘碼卡(c.解鎖獎勵碼, "解鎖獎勵") : "";
@@ -31,24 +31,36 @@ async function 魘傳記板(x) {
 }
 
 function 魘圖板(x) {
- const 夾 = window.素材基底 + "夢魘/" + encodeURIComponent(x._名) + "/";
- const 版 = [ [ "完整素體", "完整素體_縮圖.png", "完整去背全身" ], [ "立繪", "立繪.png", "224×532,圖鑑主圖(裁切版)" ], [ "大圖", "大圖.png", "380×320,配件最完整" ], [ "頭像", "頭像.png", "128×128" ], [ "技能條頭像", "技能條頭像.png", "452×160,戰鬥技能條用" ], [ "未解鎖剪影", "未解鎖剪影.png", "未解鎖時顯示的剪影" ] ];
- const 有 = x.各版本的圖 || {
+ const 夾 = window.素材基底 + "夢魘/" + encodeURIComponent(x._名) + "/", 有 = x.各版本的圖 || {
   "完整素體": x.完整素體
  };
- return `<div class="pics">${版.filter((v => 有[v[0]])).map((v => `<figure class="pic"><img src="${夾}${v[1]}" alt="${esc(v[0])}" loading="lazy" onerror="this.closest('figure').remove()"><figcaption><b>${esc(v[0])}</b><i>${esc(v[2])}</i></figcaption></figure>`)).join("")}</div>` + (x.動畫在網站上看不到 ? `<p class="note">${esc(x.動畫在網站上看不到)}</p>` : "");
+ const 張 = (名, 檔, 類) => 有[名] ? `<figure class="${類}"><img src="${夾}${encodeURIComponent(檔)}" alt="${名}" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>${名}</figcaption></figure>` : "";
+ const 小 = [ [ "立繪", "立繪.png" ], [ "未解鎖剪影", "未解鎖剪影.png" ], [ "大圖", "大圖.png" ], [ "頭像", "頭像.png" ], [ "技能條頭像", "技能條頭像.png" ] ].map((v => 張(v[0], v[1], "ym-s"))).join("");
+ return `<div class="ym">${張("完整素體", "完整素體_縮圖.png", "ym-b")}${小 ? `<div class="ym-l">${小}</div>` : ""}</div>`;
 }
 
 function 魘數值板(x) {
- const d = x.最低級數值;
- if (!d || !d.屬性) return "";
- return `<h3 class="grp">數值(Lv.${d.等級})</h3><table class="aff"><tbody>${d.屬性.filter((p => p.數值 !== "0")).map((p => `<tr><td>${esc(p.名稱)}</td><td>${esc(p.數值)}</td></tr>`)).join("")}</tbody></table>` + (x.數值說明 ? `<p class="note">${esc(x.數值說明)}</p>` : "");
+ const d = x.最低級數值, L = (d && d.屬性 || []).filter((p => p.數值 !== "0"));
+ return L.length ? `<h3 class="grp">${d.等級} 級數值</h3><table class="aff nar"><tbody>${L.map((p => `<tr><td>${esc(p.名稱)}</td><td>${esc(p.數值)}</td></tr>`)).join("")}</tbody></table>` : "";
 }
+
+const 魘別名 = x => [ ...new Set(Object.values(x.各系統怎麼叫它 || {}).flat()) ].filter((n => n !== x.名稱)).join("、");
 
 開範本({
  "類別": "夢魘",
  "抬頭樣式": "全身",
+ "清單轉換": 清單 => 列表清單("夢魘", 清單).filter((o => !/^未命名/.test(o.名))),
  "副標不帶品質": true,
  "副標": x => [ x.稱號, x.特性 ? "特性 " + x.特性 : null ],
- "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "稱號", x => x.稱號 ], [ "特性", x => x.特性 ], [ "各系統怎麼叫它", x => x.各系統怎麼叫它 ? Object.entries(x.各系統怎麼叫它).map((([k, v]) => k + ":" + [ ...new Set(v) ].join("、"))).join(" · ") : null ] ], x) + (x.不在夢魘錄裡 ? `<p class="note">${esc(x.不在夢魘錄裡)}</p>` : "") + 魘數值板(x) ], [ "傳記", async () => await 魘傳記板(x) || '<p class="note">沒有傳記</p>' ], [ "圖", () => 魘圖板(x) ], [ "全部", () => 索引排("夢魘", 清單, x._名, "全部", 200) ], [ "其他", rows([ [ "圖片編號", x => x.圖片編號 ] ], x) ] ]
-});</script></body></html>
+ "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "稱號", x => x.稱號 ], [ "特性", x => x.特性 ], [ "其他名稱", 魘別名 ], [ "夢魘錄", x => x.不在夢魘錄裡 ? "未收錄" : null ] ].filter((([, f]) => has(f(x)))), x) + 魘數值板(x) ], ...(x.故事 || []).length ? [ [ "傳記", () => 魘傳記板(x) ] ] : [], [ "圖", () => 魘圖板(x) ], [ "全部", () => 索引排("夢魘", 清單, x._名, "全部", 200) ], [ "其他", rows([ [ "圖片編號", x => x.圖片編號 ] ], x) ] ]
+});</script>
+<style>
+.ym-b,.ym-s{margin:0;text-align:center}
+.ym-b img{display:block;width:min(420px,100%);height:auto;margin:0 auto}
+.ym figcaption{margin-top:var(--sp2);font-size:13px;line-height:1.4;color:var(--fg2)}
+.ym-l{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:var(--sp4) var(--sp5);margin-top:var(--sp5);padding-top:var(--sp4);border-top:1px solid var(--line2)}
+.ym-s img{display:block;margin:0 auto;max-width:100%;max-height:190px;width:auto;height:auto}
+.ym-s img[alt="頭像"]{max-height:112px}
+.ym-s img[alt="技能條頭像"]{max-height:88px}
+@media(max-width:600px){.ym-b img{width:min(300px,100%)}.ym-l{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp4) var(--sp3)}.ym-s img{max-height:150px}}
+</style></body></html>

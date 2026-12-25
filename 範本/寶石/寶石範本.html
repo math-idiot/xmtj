@@ -5,9 +5,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260208">
+<link rel="stylesheet" href="../共用.css?v=202612260358">
+<style>
+/* 基本資料:電腦版分兩欄,手機接成一欄(玩家檢視 2026-12-26) */
+.dbl>.rows{min-width:0}
+@media (min-width:900px){.dbl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;align-items:start}}
+@media (max-width:899px){.dbl>.rows+.rows>.row:first-child{padding-top:8px}
+.dbl>.rows:not(:last-child)>.row:last-child{padding-bottom:8px;border-bottom:1px solid var(--line2)}}
+</style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260208"></script>
+<script src="../共用.js?v=202612260358"></script>
 <script>const 屬 = o => (/^\d+級(.+?)寶石$/.exec(o && (o.名稱 || o.名) || "") || [])[1] || null;
 
 async function 家族(x, 清單) {
@@ -51,7 +58,7 @@ async function 合成排(x, 清單) {
    } : {};
   },
   "量格式": n => n >= 1e4 ? (n / 1e4).toFixed(2).replace(/\.?0+$/, "") + "萬" : String(n),
-  "註": `${一顆要幾顆} 顆同級同屬換一顆高一級的,所以升 n 級是 ${一顆要幾顆}ⁿ−1 顆 —— 跟遊戲一樣不把手上那顆算進去。`
+  "註": `每 ${一顆要幾顆} 顆同級同屬性寶石合成 1 顆高一級寶石，消耗數量不含本身。`
  });
 }
 
@@ -76,5 +83,5 @@ async function 合成來源(x, 清單) {
 開範本({
  "類別": "寶石",
  "副標": x => [ x.等級 != null ? x.等級 + " 級" : null, 屬(x) ],
- "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "等級", x => x.等級 ], [ "屬性", x => 屬(x) ], [ "效果", x => x.說明 ], [ "加成", x => (x.屬性加成 || []).map((a => a.屬性 + " +" + a.值 + a.單位)).join("、") ], [ "等級上限", x => x.等級上限 ], [ "使用上限", x => x.使用上限 ] ], x) + await 名字排([ (x.價格 || {}).購買 ].filter(Boolean), "購買價格") + await 家族(x, 清單) ], [ "合成", await 合成排(x, 清單) || '<p class="note">不可合成</p>' ], [ "用途", () => 鑲嵌板() ], [ "獲取", async () => await 獲取頁(x) || "" + (await 合成來源(x, 清單) || "") || '<p class="note">尚未建檔</p>' ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "對應圖像編號", x => x.對應圖像編號 ], [ "背包分頁", x => (x.類型 || {}).背包分頁 ] ], x) ] ]
+ "分頁": async (x, 清單) => [ [ "資訊", `<div class="dbl">${rows([ [ "品質", x => x.品質 ], [ "等級", x => x.等級 ], [ "屬性", x => 屬(x) ] ], x)}${rows([ [ "加成", x => (x.屬性加成 || []).map((a => a.屬性 + " +" + a.值 + a.單位)).join("、") ], [ "等級上限", x => x.等級上限 ], [ "使用上限", x => x.使用上限 ] ], x)}</div>` + await 名字排([ (x.價格 || {}).購買 ].filter(Boolean), "購買價格") + await 家族(x, 清單) ], [ "合成", await 合成排(x, 清單) || '<p class="note">不可合成</p>' ], [ "用途", () => 鑲嵌板() ], [ "獲取", async () => await 獲取頁(x) || "" + (await 合成來源(x, 清單) || "") || '<p class="note">尚未建檔</p>' ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "對應圖像編號", x => x.對應圖像編號 ], [ "背包分頁", x => (x.類型 || {}).背包分頁 ] ], x) ] ]
 });</script></body></html>

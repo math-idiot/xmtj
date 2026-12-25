@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260208">
+<link rel="stylesheet" href="../共用.css?v=202612260358">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260208"></script>
+<script src="../共用.js?v=202612260358"></script>
 <script>const 章標 = x => (x.章 === 0 ? "序章" : `第 ${x.章} 章`) + (x.章名 ? ` ${x.章名}` : "");
 
 const 主基 = () => window.素材基底 + "主線/";
@@ -43,12 +43,13 @@ async function 前後(x) {
 }
 
 async function 獎勵板(x) {
- const 卡 = await Promise.all((x.獎勵 || []).filter((r => r.類)).map((r => 引用塊({
+ const 沒圖 = r => r.類 === "資源" && r.名 === "技能屬性", 無 = (x.獎勵 || []).filter(沒圖);
+ const 卡 = await Promise.all((x.獎勵 || []).filter((r => r.類 && !沒圖(r))).map((r => 引用塊({
   "類": r.類,
   "名": r.名,
   "量": r.量
  }))));
- return 卡.length ? `<div class="objs fam">${卡.join("")}</div>` : "";
+ return (卡.length ? `<div class="objs fam">${卡.join("")}</div>` : "") + (無.length ? rows(無.map((r => [ r.名, () => String(r.量) ])), x) : "");
 }
 
 let _檔案 = null;
@@ -84,7 +85,7 @@ async function 檔案板(d, x) {
    return `<details class="st-ch"${開過(e.章) ? " open" : ""} ontoggle="記開(${e.章},this.open)"><summary><img src="${主圖("_章/" + e.章 + ".webp")}" alt=""><span class="no">${e.章 || "序"}</span><b>${esc(e.章名 || "")}</b></summary>${節列(L)}</details>`;
   })).join("")}</div>`;
  },
- "抬頭HTML": async x => `<span class="rfi bare" ><img src="${主圖("_章/" + x.章 + ".webp")}" alt="" style="object-fit:cover;object-position:88% 50%"></span>`,
+ "抬頭HTML": async x => `<img class="st-top" src="${主圖("_章/" + x.章 + ".webp")}" alt="">`,
  "分頁": async x => {
   const 獎 = await 獎勵板(x), 病 = (await 檔案()).filter((d => d.章 === x.章));
   return [ [ "劇情", async () => (x.簡介 ? `<p class="desc">${rich(x.簡介)}</p>` : "") + `${劇本(x.逐字稿)}` + await 前後(x) ], ...獎 ? [ [ "獎勵", 獎 ] ] : [], ...病.length ? [ [ "心醫檔案", async () => (await Promise.all(病.map((d => 檔案板(d, x))))).join("") ] ] : [], ...(x.登場夥伴 || []).length ? [ [ "登場夥伴", async () => 引用排(x.登場夥伴.map((n => ({
@@ -94,6 +95,11 @@ async function 檔案板(d, x) {
  }
 });</script>
 <style>
+/* 抬頭放完整橫幅(590×223),跟列表一樣 */
+.top{grid-template-columns:minmax(0,420px) minmax(0,1fr)}
+.art{aspect-ratio:auto;max-width:none;padding:var(--sp2)}
+.st-top{display:block;width:100%;height:auto}
+@media(max-width:720px){.top{grid-template-columns:1fr}.topa{grid-row:auto}}
 .st-ch{border-bottom:1px solid var(--line)}
 .st-ch>summary{display:grid;grid-template-columns:minmax(0,400px) 56px minmax(0,1fr);align-items:center;gap:16px;min-height:168px;cursor:pointer;list-style:none}
 .st-ch>summary::-webkit-details-marker{display:none}

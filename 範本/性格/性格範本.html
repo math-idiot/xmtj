@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260208">
+<link rel="stylesheet" href="../共用.css?v=202612260358">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260208"></script>
+<script src="../共用.js?v=202612260358"></script>
 <script>const 素路 = p => 基底() + String(p).split("/").map(encodeURIComponent).join("/");
 
 const 頂點 = [ "謹慎", "膽識", "正直", "灑脫", "智謀", "仁善" ];
@@ -37,6 +37,8 @@ const 圖格 = e => `<img src="${e.圖 ? 素路(e.圖) : ""}" alt="" loading="la
 
 const 事件列 = L => `<ol class="ev">${L.map((e => `<li><a href="${跨頁(e.類, e.名)}">${圖格(e)}<span class="nm">${esc(e.名稱)}</span></a><ul>${e.選項.map((o => `<li><span>${選字(o.文)}</span><span class="ad">${加字(o)}</span></li>`)).join("")}</ul></li>`)).join("")}</ol>`;
 
+const 稱號幅 = o => `<a class="bn" href="${跨頁(o.類, o.名)}"><img src="${素路("飾框/" + o.名 + "/圖.png")}" alt=""><b>${esc(o.名稱)}</b></a>`;
+
 const 成就卡 = c => 引用塊({
  "類": "成就",
  "名": c.名,
@@ -49,11 +51,11 @@ const 成就卡 = c => 引用塊({
  "副標不帶品質": true,
  "抬頭HTML": async x => `<img class="ttl" src="${素路(x.圖)}" alt="${esc(x.稱號.split("/").pop())}">`,
  "列表HTML": async 清單 => `<div class="six">${六角()}<ol class="pl">${清單.map((o => `<li><a href="${跨頁("性格", o.名)}"><b>${esc(o.名稱)}</b><span class="ms">${o.里程碑.map((m => `<span><i>${m.值}</i>${esc(m.名稱)}</span>`)).join("")}</span><img src="${素路("飾框/" + o.稱號 + "/圖.png")}" alt="${esc(o.稱號.split("/").pop())}"></a></li>`)).join("")}</ol></div>`,
- "分頁": async x => [ [ "里程碑", `<ol class="mile">${(await Promise.all(x.里程碑.map((async m => `<li><span class="v">${m.值}</span><div class="objs fam">${await 成就卡(m.成就)}${await 引用塊({
+ "分頁": async x => [ [ "里程碑", `<ol class="mile">${(await Promise.all(x.里程碑.map((async m => `<li><span class="v">${m.值}</span><div class="objs fam">${await 成就卡(m.成就)}${m.獎勵.類 === "飾框" ? 稱號幅(m.獎勵) : await 引用塊({
   "類": m.獎勵.類,
   "名": m.獎勵.名,
   "量": m.獎勵.量 || null
- })}</div></li>`)))).join("")}</ol>` + (await Promise.all((x.另有 || []).map((async o => `<h3 class="grp">${esc(o.條件)}</h3><div class="objs fam">${await 成就卡(o.成就)}</div>`)))).join("") + (x.門檻.length ? `<h3 class="grp">達到才能選的選項</h3><ol class="ev">${x.門檻.map((e => `<li><a href="${跨頁(e.類, e.名)}">${圖格(e)}<span class="nm">${esc(e.名稱)}</span></a><ul><li><span>${選字(e.選)}</span><span class="ad"><b>${esc(x.名稱)} ${e.值}</b></span></li></ul></li>`)).join("")}</ol>` : "") ], [ "怎麼加", async () => x.來源.map(((s, i) => `<details class="mp"${i ? "" : " open"}><summary><b>${esc(s.段)}</b>${s.限時 ? "<em>限時地圖</em>" : ""}</summary>${事件列(s.列)}</details>`)).join("") ] ]
+ })}</div></li>`)))).join("")}</ol>` + (await Promise.all((x.另有 || []).map((async o => `<h3 class="grp">${esc(o.條件)}</h3><div class="objs fam">${await 成就卡(o.成就)}</div>`)))).join("") + (x.門檻.length ? `<h3 class="grp">達到才能選的選項</h3><ol class="ev">${x.門檻.map((e => `<li><a href="${跨頁(e.類, e.名)}">${圖格(e)}<span class="nm">${esc(e.名稱)}</span></a><ul><li><span>${選字(e.選)}</span><span class="ad"><b>${esc(x.名稱)} ${e.值}</b></span></li></ul></li>`)).join("")}</ol>` : "") ], [ "提升方式", async () => x.來源.map(((s, i) => `<details class="mp"${i ? "" : " open"}><summary><b>${esc(s.段)}</b>${s.限時 ? "<em>限時地圖</em>" : ""}</summary>${事件列(s.列)}</details>`)).join("") ] ]
 });</script>
 <style>
 .ttl{width:100%;max-width:240px;height:auto;display:block}
@@ -82,6 +84,12 @@ const 成就卡 = c => 引用塊({
 .ev a:hover .nm{color:var(--q)}
 .ev ul li{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:var(--sp3);align-items:baseline;padding:3px 0;font-size:14px;line-height:1.6;color:var(--fg2)}
 .ev ul i{font-style:normal;color:var(--q);margin:0 6px}
+.ad{text-align:right}
+.mile .objs.fam{align-items:center}
+.bn{display:block;padding:var(--sp2);border-radius:var(--r1);text-align:center}
+.bn:hover{background:var(--raise)}
+.bn img{display:block;width:200px;max-width:100%;height:auto}
+.bn b{display:block;font:400 13px/1.4 var(--sans);color:var(--fg2)}
 .ad b{font-weight:500;color:var(--fg);font-variant-numeric:tabular-nums}
 .ad small{margin-left:8px;font-size:12px;color:var(--fg3)}
 .mp{border-bottom:1px solid var(--line)}
@@ -97,8 +105,11 @@ const 成就卡 = c => 引用塊({
   .pl img{width:128px}
   .ms i{width:32px}
   .panel{padding:var(--sp3)}
-  .art{padding:var(--sp3) var(--sp4)}
+  .top{grid-template-columns:168px minmax(0,1fr)}
+  .art{padding:var(--sp1) var(--sp2)}
   .mile li{grid-template-columns:44px minmax(0,1fr)}
+  .mile .objs.fam{flex-wrap:nowrap;gap:var(--sp2)}
+  .bn{padding:var(--sp1);min-width:0}
   .ev>li{grid-template-columns:1fr;gap:var(--sp1);padding:var(--sp3) 0}
   .ev img{width:63px;height:36px}
   .ev ul li{grid-template-columns:minmax(0,1fr) auto}

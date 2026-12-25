@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260208">
+<link rel="stylesheet" href="../共用.css?v=202612260358">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260208"></script>
+<script src="../共用.js?v=202612260358"></script>
 <script>const 成基 = () => 基底() + "成就/";
 
 const 鏈 = c => typeof c === "string" ? esc(c) : `<a class="lk" href="${c.列表 ? `../${encodeURIComponent(c.列表)}/${_靜態() ? "清單.html" : encodeURIComponent(c.列表 + "範本.html")}` : 跨頁(c.類, c.名) + (c.頁 ? (_靜態() ? "#頁=" : "?頁=") + encodeURIComponent(c.頁) : "")}">${esc(c.文)}</a>`;
@@ -34,7 +34,7 @@ async function 成就列(組) {
  return (await Promise.all(段.map((async s => `<ol class="ac${s.階 ? " st" : ""}">${(await Promise.all(s.列.map(一列))).join("")}</ol>`)))).join("");
 }
 
-const 點級 = async L => `<ol class="tier">${(await Promise.all(L.map((async t => `<li>${點(t.累計)}${await 獎(t.獎勵)}</li>`)))).join("")}</ol>`;
+const 點級 = async (L, 滿) => `<ol class="tier">${(await Promise.all(L.map((async t => `<li>${點(t.累計)}${await 獎(t.獎勵)}${t.累計 > 滿 ? "<em>目前尚無法達成</em>" : ""}</li>`)))).join("")}</ol>`;
 
 function 捲到(次) {
  let h = location.hash;
@@ -61,12 +61,12 @@ function 捲到(次) {
  "抬頭HTML": async x => `<img class="bdg" src="${成基()}${encodeURIComponent(x._名)}/${encodeURIComponent("圖.png")}" alt="">`,
  "列表HTML": async 清單 => {
   const 級 = await _讀(成基() + "_成就點獎勵.json") || [];
-  return (await Promise.all(級.map((async g => `<section class="cat"><h2>${esc(g.分頁)}</h2>\n      <ol class="sub">${清單.filter((o => o.分頁 === g.分頁)).map((o => `<li><a href="${跨頁("成就", o.名)}"><b>${esc(o.小類)}</b><span>${esc((o.例 || []).join("、"))}</span>${點(o.點)}</a></li>`)).join("")}</ol>\n      <details><summary>成就點獎勵</summary>${await 點級(g.級)}</details></section>`)))).join("");
+  return (await Promise.all(級.map((async g => `<section class="cat"><h2>${esc(g.分頁)}</h2>\n      <ol class="sub">${清單.filter((o => o.分頁 === g.分頁)).map((o => `<li><a href="${跨頁("成就", o.名)}"><b>${esc(o.小類)}</b><span>${esc((o.例 || []).join("、"))}</span>${點(o.點)}</a></li>`)).join("")}</ol>\n      <details><summary>成就點獎勵</summary>${await 點級(g.級, g.點)}</details></section>`)))).join("");
  },
  "分頁": async x => [ [ "成就", async () => {
   捲到(0);
   return 成就列(x.組);
- } ], [ "成就點獎勵", async () => `<p class="desc">「${esc(x.大類)}」的成就點累計到以下數字可以領。目前這一類全部達成是 ${x.大類點} 點。</p>` + await 點級(x.成就點獎勵) ] ]
+ } ], [ "成就點獎勵", async () => `<p class="desc">「${esc(x.分頁)}」的成就點累計到以下數字可以領。目前這一類全部達成是 ${x.大類點} 點。</p>` + await 點級(x.成就點獎勵, x.大類點) ] ]
 });</script>
 <style>
 .lk{color:inherit;text-decoration:underline;text-decoration-color:var(--q);text-underline-offset:3px}
@@ -75,7 +75,7 @@ function 捲到(次) {
 .art{padding:var(--sp4)}
 .ac,.sub,.tier{list-style:none;margin:0;padding:0}
 .ac+.ac{margin-top:var(--sp4);padding-top:var(--sp4);border-top:1px solid var(--line)}
-.ac li{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 64px 200px;gap:var(--sp4);align-items:center;padding:var(--sp3) var(--sp2);border-radius:var(--r1)}
+.ac li{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 180px 64px;gap:var(--sp4);align-items:center;padding:var(--sp3) var(--sp2);border-radius:var(--r1)}
 .ac li.hit{background:var(--raise)}
 /* 階段組:左邊一條線把同一串接起來 */
 .ac.st li{padding-left:32px}
@@ -97,7 +97,9 @@ function 捲到(次) {
 .rw>span{font-size:13px;line-height:1.45;color:var(--fg2);min-width:0}
 .rw b{display:block;font:500 14px/1.4 var(--sans);color:var(--fg);font-variant-numeric:tabular-nums}
 .tier li{display:flex;align-items:center;gap:var(--sp4);padding:var(--sp2)}
-.tier .pt{width:88px}
+.tier .pt{width:88px;flex:none}
+.tier em{margin-left:auto;font:400 13px/1.4 var(--sans);color:var(--fg3)}
+.ac .pt{order:2;justify-self:end}
 .desc+.tier{margin-top:var(--sp3)}
 .cat{margin-bottom:var(--sp5)}
 .cat h2{margin:0;padding-bottom:var(--sp2);font:500 22px/1.4 var(--serif);border-bottom:1px solid var(--line)}
@@ -114,7 +116,6 @@ function 捲到(次) {
   .ac.st li{padding-left:24px}
   .ac.st li::before{left:0}.ac.st li::after{left:4px}
   .ac .tx{grid-column:1/-1}
-  .ac .pt{order:2;justify-self:end}
   .rw .rfi{--c:36px}
   .sub a{grid-template-columns:44px minmax(0,1fr) auto;gap:var(--sp3)}
 }

@@ -5,13 +5,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260208">
+<link rel="stylesheet" href="../共用.css?v=202612260358">
 <style>
 .xy .rfi{--比:1 !important;background-size:contain;background-position:center;background-repeat:no-repeat}
 .cho{margin:0;font-size:14px;line-height:1.8;color:var(--fg);max-width:62ch;overflow-wrap:anywhere}
+/* 基本資料:電腦版分兩欄,手機接成一欄(玩家檢視 2026-12-26) */
+.dbl>.rows{min-width:0}
+@media (min-width:900px){.dbl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;align-items:start}}
+@media (max-width:899px){.dbl>.rows+.rows>.row:first-child{padding-top:8px}
+.dbl>.rows:not(:last-child)>.row:last-child{padding-bottom:8px;border-bottom:1px solid var(--line2)}}
+.cho.wide{max-width:none}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260208"></script>
+<script src="../共用.js?v=202612260358"></script>
 <script>function 時長(秒) {
  const d = Math.floor(秒 / 86400), h = Math.floor(秒 % 86400 / 3600), m = Math.floor(秒 % 3600 / 60), s = 秒 % 60;
  return [ d && d + " 天", h && h + " 小時", m && m + " 分", !d && !h && s ? s + " 秒" : "" ].filter(Boolean).join(" ") || "0 秒";
@@ -65,7 +71,7 @@ async function 等級頁(x) {
   "材料": 料.filter(Boolean),
   "算": (a, b) => {
    const 需 = {};
-   for (const o of L) if (o.級 > a && o.級 <= b) {
+   for (const o of L) if (o.級 >= a && o.級 < b) {
     const c = 拆(o.消耗);
     if (c) 需[c[0]] = (需[c[0]] || 0) + c[1];
     需.日晷 = (需.日晷 || 0) + (+o.研習秒數 || 0);
@@ -74,13 +80,13 @@ async function 等級頁(x) {
   },
   "附文": (a, b) => {
    let 秒 = 0;
-   for (const o of L) if (o.級 > a && o.級 <= b) 秒 += +o.研習秒數 || 0;
-   return 秒 ? "研習時間 " + 時長(秒) + "(不用日晷就是等這麼久)" : "";
+   for (const o of L) if (o.級 >= a && o.級 < b) 秒 += +o.研習秒數 || 0;
+   return 秒 ? [ [ "研習時間", 時長(秒) ] ] : "";
   },
   "量格式": n => n >= 1e4 ? (n / 1e4).toFixed(2).replace(/\.?0+$/, "") + "萬" : String(n)
  });
  const 效 = L.filter((o => o.效果));
- return 梯 + (效.length ? `<h3 class="grp">哪幾級解鎖效果</h3><ul class="bul">${效.map((o => `<li><b>${o.級} 級</b> ${rich(o.效果)}</li>`)).join("")}</ul>` : "");
+ return 梯 + (效.length ? `<h3 class="grp">等級效果</h3><ul class="bul">${效.map((o => `<li><b>${o.級} 級</b> ${rich(o.效果)}</li>`)).join("")}</ul>` : "");
 }
 
 function 欄位字(x) {
@@ -111,7 +117,7 @@ async function 來源頁(x) {
   return await 心醫((固 ? x.可選等級[0] : Math.max(x.心醫等級 || 1, x.可選等級[0])) + (固 ? " 級三選一" : " 級起三選一")) + (x.選擇介紹 ? `<h3 class="grp">選擇介紹</h3><p class="cho">${rich(x.選擇介紹)}</p>` : "") + (固 ? await 引用排(x.同組.map((名 => ({
    "類": "能力",
    "名": 名
-  }))), "同組可選") : `<h3 class="grp">可選等級</h3><p class="cho">${x.可選等級.join("、")} 級</p>`);
+  }))), "同組可選") : `<h3 class="grp">可選等級</h3><p class="cho wide">${x.可選等級.join("、")} 級</p>`);
  }
  if (x.領悟) {
   const 鍵 = await _讀(基底() + "歷練/_事件鍵.json");
@@ -128,6 +134,10 @@ async function 來源頁(x) {
 
 開範本({
  "類別": "能力",
+ "列表HTML": async L => {
+  const 種 = [ "戰鬥技能", "歷練技能", "特殊技能", "家園技能" ];
+  return (await Promise.all(種.map((async k => `<h2 class="grp">${k}</h2>` + await 快列("能力", L.filter((o => o.分類 === k))))))).join("");
+ },
  "副標": x => [ x.分類, x.心醫階級, x.完美等級 != null ? "完美 " + x.完美等級 + " 級" : null ],
- "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "分類", x => x.分類 ], ...x.裝配欄位 ? [ [ "裝配欄位", 欄位字 ] ] : [], [ "心醫階級", x => x.心醫階級 ], [ "解鎖等級", x => x.心醫等級 != null ? x.心醫等級 + " 級" : null ], [ "等級數", x => x.等級數 ], [ "完美等級", x => x.完美等級 ] ], x) ], [ "獲取", async () => await 來源頁(x) || '<p class="note">尚未建檔</p>' ], [ "等級", async () => await 等級頁(x) ], [ "同階級", await 索引排("能力", 清單.filter((o => o.技能階段 != null && o.技能階段 === x.技能階段)).sort(((a, b) => (a.心醫等級 || 0) - (b.心醫等級 || 0))), x._名, x.心醫階級 || "同階級", 120) || '<p class="note">沒有</p>' ], [ "其他", rows([ [ "編號", x => x.編號 ?? x.id ] ], x) ] ]
+ "分頁": async (x, 清單) => [ [ "資訊", `<div class="dbl">${rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "分類", x => x.分類 ], ...x.裝配欄位 ? [ [ "裝配欄位", 欄位字 ] ] : [] ], x)}${rows([ [ "心醫階級", x => x.心醫階級 ], [ "解鎖等級", x => x.心醫等級 != null ? x.心醫等級 + " 級" : null ], [ "等級數", x => x.等級數 ], [ "完美等級", x => x.完美等級 ] ], x)}</div>` ], [ "獲取", async () => await 來源頁(x) || '<p class="note">尚未建檔</p>' ], [ "等級", async () => await 等級頁(x) ], [ "同階級", await 索引排("能力", 清單.filter((o => o.技能階段 != null && o.技能階段 === x.技能階段)).sort(((a, b) => (a.心醫等級 || 0) - (b.心醫等級 || 0))), x._名, x.心醫階級 || "同階級", 120) || '<p class="note">沒有</p>' ], [ "其他", rows([ [ "編號", x => x.編號 ?? x.id ] ], x) ] ]
 });</script></body></html>

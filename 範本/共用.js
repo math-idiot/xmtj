@@ -178,6 +178,7 @@ function rows(defs, x) {
   } catch (e) {
    v = null;
   }
+  if (k === "說明" && x && x._類 && x._頭說 && v === x.說明) return "";
   if (!has(v)) return kv(k, `<span class="dim">${NIL}</span>`);
   if (v && typeof v === "object" && typeof v.html === "string") return kv(k, v.html);
   if (typeof v === "object" && !Array.isArray(v)) v = Object.entries(v).map((([a, b]) => a + ":" + b)).join("、"); else if (Array.isArray(v)) v = v.map((o => typeof o === "object" ? JSON.stringify(o) : o)).join("、");
@@ -233,13 +234,22 @@ function 切(i, 聚焦) {
  }));
  if (聚焦) {
   const t = document.querySelectorAll(".tab")[i];
-  if (t) t.focus();
+  if (t) t.focus({
+   preventScroll: true
+  });
  }
+ 頁籤捲到();
+}
+
+function 頁籤捲到() {
+ const t = document.querySelector(".tab[aria-selected=true]"), w = t && t.closest(".tabs");
+ if (w && w.scrollWidth > w.clientWidth) w.scrollLeft = t.offsetLeft - w.offsetLeft - (w.clientWidth - t.offsetWidth) / 2;
 }
 
 function 列表清單(類, 清單) {
  let a = (清單 || []).filter((o => o && o.名 && !String(o.名).includes("/傳記/")));
  if (類 === "畫冊收集") a = a.filter((o => !String(o.名).includes("/") && ![ "介面美術", "待歸檔", "資源" ].includes(String(o.名))));
+ if (類 === "玩法") a = a.filter((o => !String(o.名).includes("/")));
  if (類 === "歷練") a = a.filter((o => !String(o.名).includes("/")));
  if (類 === "時裝") {
   const m = new Map;
@@ -258,7 +268,9 @@ function 列表清單(類, 清單) {
 
 function 麵包(類, 中段) {
  const 段 = (中段 || []).map((([n, h], i, a) => `<i>/</i>${h && i < a.length - 1 ? `<a href="${h}">${esc(n)}</a>` : esc(n)}`)).join("");
- return `<span class="crumb"><a href="../首頁.html">巡夢圖鑑</a><i>/</i>` + `<a href="${_靜態() ? "清單.html" : encodeURIComponent(類) + "範本.html"}">${esc(類)}</a>` + 段 + `</span>`;
+ const 協 = _協值[類] || {}, 上 = 協.上層;
+ const 上連 = !上 ? "" : `<a href="${(上.名 ? 跨頁(上.類, 上.名) : `../${encodeURIComponent(上.類)}/${encodeURIComponent(_靜態() ? "清單.html" : 上.類 + "範本.html")}`) + (上.頁 ? (_靜態() ? "#頁=" : "?頁=") + encodeURIComponent(上.頁) : "")}">${esc(上.類)}</a><i>/</i>`;
+ return `<span class="crumb"><a href="../首頁.html">巡夢圖鑑</a><i>/</i>` + 上連 + `<a href="${_靜態() ? "清單.html" : encodeURIComponent(類) + "範本.html"}">${esc(協.稱 || 類)}</a>` + 段 + `</span>`;
 }
 
 const 切色鈕 = '<button type="button" class="btn th" id="th" aria-label="切換深淺色" title="切換深淺色"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>';
@@ -640,9 +652,11 @@ async function 關聯板(類, 名, 向) {
   for (const k of keys) {
    const rs = g.get(k);
    const 卡 = [];
+   let 有附 = false;
    for (const r of rs) {
-    const 附 = [ r.標, r.量 && r.量[0] != null && !r.來源?.頁 ? r.量[0] === r.量[1] ? r.量[0] === 1 ? null : String(r.量[0]) : r.量[0] + "～" + r.量[1] : null, r.機率 ? "機率 " + Math.round(r.機率 * 1e3) / 10 + "%" : null, null, r.摺 ? r.摺 + " 項" : null, r.例 && r.例.length ? r.例.slice(0, 3).join("、") : null, _期字(r.檔期) ].filter(Boolean).join(" · ");
+    const 附 = [ r.標 === "達成" ? null : r.標, r.量 && r.量[0] != null && !r.來源?.頁 ? r.量[0] === r.量[1] ? r.量[0] === 1 ? null : String(r.量[0]) : r.量[0] + "～" + r.量[1] : null, r.機率 ? "機率 " + Math.round(r.機率 * 1e3) / 10 + "%" : null, null, r.摺 ? r.摺 + " 項" : null, r.例 && r.例.length ? r.例.slice(0, 3).join("、") : null, _期字(r.檔期) ].filter(Boolean).join(" · ");
     if (!r.來源) continue;
+    if (附) 有附 = true;
     const ref = {
      "類": r.來源.類,
      "名": r.來源.名,
@@ -652,7 +666,7 @@ async function 關聯板(類, 名, 向) {
     if (r.來源.頁) ref.頁 = r.來源.頁;
     卡.push(await 引用塊(ref));
    }
-   if (卡.length) h += `<h3 class="grp">${esc(k.replace(/^其他:/, ""))}</h3><div class="objs fam">${卡.join("")}</div>`;
+   if (卡.length) h += `<h3 class="grp">${esc(k.replace(/^其他:/, ""))}</h3><div class="objs ${有附 || 卡.some((c => c.includes("obj miss"))) ? "srcl" : "fam"}">${卡.join("")}</div>`;
   }
   return h;
  };
@@ -900,13 +914,16 @@ function _協議全() {
  return _協全P;
 }
 
+const _協值 = {};
+
 async function 載協議(類) {
  if (_協議快取.has(類)) return _協議快取.get(類);
  const p = (async () => {
-  if (預載 && 預載.協議 && 預載.協議[類]) return 預載.協議[類];
+  if (預載 && 預載.協議 && 預載.協議[類]) return _協值[類] = 預載.協議[類];
   const 全 = await _協議全();
   const 協 = 全 && 全[類] ? 全[類] : await _讀(window.協議基底 + encodeURIComponent(類) + "/" + encodeURIComponent(類) + "協議.json");
   if (錄 && 協) 錄.協議[類] = 協;
+  if (協) _協值[類] = 協;
   return 協;
  })();
  _協議快取.set(類, p);
@@ -1317,12 +1334,12 @@ async function 心醫表() {
 async function 心醫上限板(欄) {
  const r = await 心醫表();
  if (!r || !r.變化點) return "";
- return `<h3 class="grp">心醫等級上限</h3>` + `<table class="aff"><thead><tr><th>心醫等級</th><th>最高可升到</th></tr></thead><tbody>${r.變化點.map((o => `<tr><td>${o.心醫等級起} 級起 · ${esc(o.階級)}</td><td>${o[欄]} 級</td></tr>`)).join("")}</tbody></table>`;
+ return `<details class="fold"><summary>各心醫等級的上限</summary>` + `<table class="aff nar"><thead><tr><th>心醫等級</th><th>最高可升到</th></tr></thead><tbody>${r.變化點.map((o => `<tr><td>${o.心醫等級起} 級起 · ${esc(o.階級)}</td><td>${o[欄]} 級</td></tr>`)).join("")}</tbody></table></details>`;
 }
 
 function 心醫門檻板(列, 動) {
  if (!列 || !列.length) return "";
- return `<h3 class="grp">心醫等級門檻</h3>` + `<table class="aff"><thead><tr><th>${esc(動)}到</th><th>需要心醫等級</th></tr></thead><tbody>${列.map((o => `<tr><td>${esc(o.到)}</td><td>${o.需} 級</td></tr>`)).join("")}</tbody></table>`;
+ return `<h3 class="grp">心醫等級門檻</h3>` + `<table class="aff nar"><thead><tr><th>${esc(動)}到</th><th>需要心醫等級</th></tr></thead><tbody>${列.map((o => `<tr><td>${esc(o.到)}</td><td>${o.需} 級</td></tr>`)).join("")}</tbody></table>`;
 }
 
 async function 階梯板(opt) {
@@ -1349,7 +1366,7 @@ async function 階梯板(opt) {
   "顯名": true
  })))));
  const 盒 = (端, v) => `<div class="lvside">\n      <span class="lvt">${端 === "a" ? "從" : "練到"}</span>\n      <span class="lvbox">\n        <button class="lvstep" data-梯="${esc(o.鍵)}" data-端="${端}" data-走="-1" aria-label="減一">−</button>\n        <input type="number" data-梯="${esc(o.鍵)}" data-端="${端}" value="${v}"\n               min="${o.下限}" max="${o.上限}" aria-label="${端 === "a" ? "起始" : "目標"}">\n        <i>${esc(o.單位)}</i>\n        <button class="lvstep" data-梯="${esc(o.鍵)}" data-端="${端}" data-走="1" aria-label="加一">＋</button>\n      </span>\n      ${o.標 ? `<span class="lvt" data-梯標="${esc(o.鍵)}" data-端="${端}"></span>` : ""}\n      <span class="lvends">\n        <button class="lvend" data-梯="${esc(o.鍵)}" data-端="${端}" data-到="min">最小</button>\n        <button class="lvend" data-梯="${esc(o.鍵)}" data-端="${端}" data-到="max">最大</button>\n      </span>\n    </div>`;
- return `<div class="lvpair" data-梯組="${esc(o.鍵)}">\n      ${盒("a", o.起始)}\n      <div class="lvmid"><span class="lvt">${esc(o.料標 || "要花")}</span>\n        <div class="objs fam" data-梯料="${esc(o.鍵)}">${格.join("")}</div></div>\n      ${盒("b", o.目標)}\n    </div>${o.註 ? `<p class="note">${esc(o.註)}</p>` : ""}`;
+ return `<div class="lvpair" data-梯組="${esc(o.鍵)}">\n      ${盒("a", o.起始)}\n      <div class="lvmid"><span class="lvt">${esc(o.料標 || "消耗")}</span>\n        <div class="objs fam" data-梯料="${esc(o.鍵)}">${格.join("")}</div></div>\n      ${盒("b", o.目標)}\n    </div>${o.註 ? `<p class="note">${esc(o.註)}</p>` : ""}`;
 }
 
 function 等級圖(數) {
@@ -1397,7 +1414,19 @@ async function _拉桿(o) {
  }))))) : [];
  const R = (端, v) => `<input type="range" data-梯="${esc(o.鍵)}" data-端="${端}"\n      min="${o.下限}" max="${o.上限}" value="${v}" step="1"\n      aria-label="${端 === "a" ? "起始" : "目標"}">`;
  const 端鈕 = (端, 到, v) => `<button class="rg-end" data-梯="${esc(o.鍵)}" data-端="${端}"\n      data-到="${到}">${到 === "min" ? "最小" : "最大"} ${esc(o.格式 ? o.格式(v) : v)}</button>`;
- return `<div class="rgbox" data-梯組="${esc(o.鍵)}">\n      <div class="rgtop">\n        <span class="rgicon" data-梯圖="${esc(o.鍵)}"></span>\n        <span class="rgnum">\n          <span data-梯數="${esc(o.鍵)}" data-端="a"></span>\n          <span class="dash">–</span>\n          <span data-梯數="${esc(o.鍵)}" data-端="b"></span>\n        </span>\n      </div>\n      <div class="rgrow">\n        ${端鈕("a", "min", o.下限)}\n        <div class="rg${o.軌點 && o.軌點.length ? " hasdots" : ""}">\n          <div class="rg-track"></div><div class="rg-fill" data-梯填="${esc(o.鍵)}"></div>\n          ${R("a", o.起始)}${R("b", o.目標)}\n          ${o.軌點 && o.軌點.length ? `<div class="rgdots">${o.軌點.map((d => `<span class="rgdot" data-階="${d.階}" style="left:${((d.階 - .5 - o.下限) / Math.max(1, o.上限 - o.下限) * 100).toFixed(3)}%">${d.html}</span>`)).join("")}</div>` : ""}\n        </div>\n        ${端鈕("b", "max", o.上限)}\n      </div>\n      ${o.材料.length ? `<span class="lvt">${esc(o.料標 || "要花")}</span>\n      <div class="objs fam" data-梯料="${esc(o.鍵)}">${格.join("")}</div>` : ""}\n      ${o.獲得 ? `<span class="lvt">${esc(o.獲得.標 || "獲得")}</span>\n      <div class="objs fam" data-梯得="${esc(o.鍵)}">${得格.join("")}</div>` : ""}\n      ${o.附文 ? `<p class="rgsub" data-梯文="${esc(o.鍵)}"></p>` : ""}\n    </div>${o.註 ? `<p class="note">${esc(o.註)}</p>` : ""}`;
+ return `<div class="rgbox" data-梯組="${esc(o.鍵)}">\n      <div class="rgtop">\n        <span class="rgicon" data-梯圖="${esc(o.鍵)}"></span>\n        <span class="rgnum">\n          <span data-梯數="${esc(o.鍵)}" data-端="a"></span>\n          <span class="dash">–</span>\n          <span data-梯數="${esc(o.鍵)}" data-端="b"></span>\n        </span>\n      </div>\n      <div class="rgrow">\n        ${端鈕("a", "min", o.下限)}\n        <div class="rg${o.軌點 && o.軌點.length ? " hasdots" : ""}">\n          <div class="rg-track"></div><div class="rg-fill" data-梯填="${esc(o.鍵)}"></div>\n          ${R("a", o.起始)}${R("b", o.目標)}\n          ${o.軌點 && o.軌點.length ? `<div class="rgdots">${o.軌點.map((d => `<span class="rgdot" data-階="${d.階}" style="left:${((d.階 - .5 - o.下限) / Math.max(1, o.上限 - o.下限) * 100).toFixed(3)}%">${d.html}</span>`)).join("")}</div>` : ""}\n        </div>\n        ${端鈕("b", "max", o.上限)}\n      </div>\n      ${o.材料.length ? `<span class="lvt">${esc(o.料標 || "消耗")}</span>\n      <div class="objs fam" data-梯料="${esc(o.鍵)}">${格.join("")}</div>` : ""}\n      ${o.獲得 ? `<span class="lvt">${esc(o.獲得.標 || "獲得")}</span>\n      <div class="objs fam" data-梯得="${esc(o.鍵)}">${得格.join("")}</div>` : ""}\n      ${o.附文 ? `<div class="rgsub" data-梯文="${esc(o.鍵)}"></div>` : ""}\n    </div>${o.註 ? `<p class="note">${esc(o.註)}</p>` : ""}`;
+}
+
+function 屬性格(字) {
+ const 列 = String(字 || "").split("、").map((s => /^(.+?)\s*([+\-][\d.,]+[%萬億]?)$/.exec(s.trim())));
+ if (!列.length || 列.some((m => !m))) return esc(字 || "");
+ return `<span class="ats">${列.map((m => `<span><i>${esc(m[1])}</i><b>${esc(m[2])}</b></span>`)).join("")}</span>`;
+}
+
+function 說明塊(v) {
+ if (!v) return "";
+ if (!Array.isArray(v)) return `<p>${esc(v)}</p>`;
+ return v.filter(Boolean).map((o => typeof o === "string" ? `<p>${esc(o)}</p>` : Array.isArray(o) ? o[1] == null || o[1] === "" ? "" : `<div class="kv"><i>${esc(o[0])}</i><b>${esc(String(o[1]))}</b></div>` : o.屬性 ? `<div class="kg">${o.標 ? `<h4>${esc(o.標)}</h4>` : ""}${屬性格(o.屬性)}</div>` : "")).join("");
 }
 
 function _階梯算(鍵) {
@@ -1427,7 +1456,7 @@ function _階梯算(鍵) {
  }
  if (o.附文) {
   const t = 組.querySelector("[data-梯文]");
-  if (t) t.textContent = o.附文(a, b) || "";
+  if (t) t.innerHTML = 說明塊(o.附文(a, b));
  }
  組.querySelectorAll(".rgdot[data-階]").forEach((d => {
   const k = +d.dataset.階, 在 = k > a && k <= b;
@@ -1447,6 +1476,8 @@ function _階梯算(鍵) {
    if (q) q.textContent = n ? 字 : "";
    格.style.display = n ? "" : "none";
   }));
+  const 標 = 料.previousElementSibling;
+  if (標 && 標.classList.contains("lvt")) 標.style.display = [ ...料.children ].some((格 => 格.style.display !== "none")) ? "" : "none";
  };
  const 找 = sel => 組.parentNode.querySelector(sel) || 組.querySelector(sel);
  更新列(找(`[data-梯料="${CSS.escape(鍵)}"]`), o.材料, o.算(a, b) || {});
@@ -1520,7 +1551,30 @@ const _錯字 = {
  "后來": "後來",
  "向上遊！": "向上游！",
  "抬手製止": "抬手制止",
- "道。，": "道，"
+ "道。，": "道，",
+ "云雀": "雲雀",
+ "夸人": "誇人",
+ "人群后": "人群後",
+ "力遊！": "力游！",
+ "嚮慕凌川": "向慕凌川",
+ "几乎": "幾乎",
+ "封王后即": "封王後即",
+ "練武后": "練武後",
+ "于丹陛": "於丹陛",
+ "海里": "海裡",
+ "話本里": "話本裡",
+ "畫本里": "畫本裡",
+ "地道里，": "地道裡，",
+ "工錢里": "工錢裡",
+ "風波里": "風波裡",
+ "世道里": "世道裡",
+ "尾巴里": "尾巴裡",
+ "神殿里": "神殿裡",
+ "知道里頭": "知道裡頭",
+ "開支里": "開支裡",
+ "公帳里": "公帳裡",
+ "宮道里": "宮道裡",
+ "私庫里": "私庫裡"
 };
 
 const _錯字式 = new RegExp(Object.keys(_錯字).join("|") + "|(?<!。)。。(?!。)", "g");
@@ -1635,6 +1689,20 @@ async function 全站搜尋(k, 本類, 本清單) {
  return r;
 }
 
+function _篩鈕(清單) {
+ const q = [ ...new Set(稀排(清單 || []).map((o => o.品質 || o.稀有度)).filter(Boolean)) ];
+ return (清單 || []).length > 24 && q.length > 1 ? `<div class="qf">${[ "全部", ...q ].map(((v, i) => `<button type="button" data-qf="${i ? esc(v) : ""}" aria-pressed="${!i}">${esc(v)}</button>`)).join("")}</div>` : "";
+}
+
+document.addEventListener("click", (e => {
+ const b = e.target.closest && e.target.closest("[data-qf]");
+ if (!b) return;
+ b.parentNode.querySelectorAll("[data-qf]").forEach((k => k.setAttribute("aria-pressed", k === b)));
+ document.querySelectorAll(".objs.set > .obj[data-q]").forEach((o => {
+  o.style.display = !b.dataset.qf || o.dataset.q === b.dataset.qf ? "" : "none";
+ }));
+}));
+
 async function 開範本(設定) {
  const 類 = 設定.類別;
  const 本頁 = n => String(n).startsWith("@") ? (_靜態() ? encodeURIComponent(類) + "範本.html" : "") + "#/" + encodeURIComponent(類) + "/" + String(n).split("/").map(encodeURIComponent).join("/") : _靜態() ? 靜態路(類, n) : "#/" + encodeURIComponent(類) + "/" + encodeURIComponent(n);
@@ -1655,6 +1723,7 @@ async function 開範本(設定) {
    類資料(類, 名, 檔);
   }
   const 清單 = 設定.清單轉換 ? await 設定.清單轉換(await 類索引(類)) : 列表清單(類, await 類索引(類));
+  await 載協議(類);
   const app = document.getElementById("app");
   if (!清單.length) {
    app.innerHTML = `<div class="bad">讀不到 <code>素材/${esc(類)}/_索引.json</code>。<br><br>\n        這張範本<b>不帶任何資料</b>,全部執行時讀素材,所以要用本機伺服器看\n        (<code>http://192.168.1.123:8787/…</code>);直接點開檔案瀏覽器不准讀 json。</div>`;
@@ -1666,7 +1735,7 @@ async function 開範本(設定) {
     "印子項": !!設定.印子項
    };
    const grid = 設定.列表HTML ? await 設定.列表HTML(清單) : await 快列(類, 清單);
-   app.innerHTML = `\n        <div class="bar">${麵包(類)}${await 挑(清單)}${切色鈕}</div>\n        <h1 class="title" style="margin:0 0 var(--sp3)">${esc(類)}</h1>\n        <p class="note" style="margin:0 0 var(--sp4)">共 ${清單.length} 筆 · 點一個看詳情</p>\n        ${grid || '<p class="note">這一類還沒有可列的內容</p>'}`;
+   app.innerHTML = `\n        <div class="bar">${麵包(類)}${await 挑(清單)}${切色鈕}</div>\n        <h1 class="title" style="margin:0 0 var(--sp3)">${esc((_協值[類] || {}).稱 || 類)}</h1>\n        <p class="note" style="margin:0 0 var(--sp4)">共 ${清單.length} 筆 · 點一個看詳情</p>\n        ${設定.列表HTML ? "" : _篩鈕(清單)}\n        ${grid || '<p class="note">這一類還沒有可列的內容</p>'}`;
    document.title = 類 + " · 巡夢圖鑑";
    _錄完();
    return;
@@ -1715,7 +1784,8 @@ async function 開範本(設定) {
   x._類 = 類;
   if (x.品質 == null && x.類型 && x.類型.品質 != null) x.品質 = x.類型.品質;
   if (x.品質 == null && 這.品質 != null) x.品質 = 這.品質;
-  const 頁 = await 設定.分頁(x, 清單);
+  x._頭說 = true;
+  const 頁 = (await 設定.分頁(x, 清單)).filter((t => typeof t[1] === "function" || !/^\s*(<(p|div) class="(empty|note|nil)">\s*(沒有[^<]{0,12})?<\/\2>\s*)?$/.test(t[1] || "")));
   const _抬 = 設定.抬頭樣式 ? {
    "樣式": 設定.抬頭樣式,
    "框": false
@@ -1743,12 +1813,13 @@ async function 開範本(設定) {
   const _屑 = _屑段.map(((seg, i) => {
    const 前 = _屑段.slice(0, i + 1).join("/");
    const 可 = i < _屑段.length - 1 && _有條.has(前);
-   const 字 = i === _屑段.length - 1 && /^\d+_|%s/.test(seg) && x && x.名稱 ? x.名稱 : seg.replace(/\u200b/g, "").replace(/_變異$/, "(變異)");
+   const 字 = i === _屑段.length - 1 && /^\d+_|_\d+$|%s/.test(seg) && x && x.名稱 ? x.名稱 : seg.replace(/\u200b/g, "").replace(/_變異$/, "(變異)");
    return [ 字, 可 ? _靜態() ? 靜態路(類, 前) : "#/" + encodeURIComponent(類) + "/" + encodeURIComponent(前) : null ];
   }));
-  app.innerHTML = `\n    <div class="bar">${麵包(類, _屑)}\n      ${await 挑(清單)}${切色鈕}</div>\n    <div class="top">\n      <div><div class="art">${卡}</div></div>\n      <div><h1 class="title">${esc(x.名稱 || 這.名稱 || 這.名)}</h1>\n        <p class="kind">${esc([ 設定.副標不帶品質 ? null : 設定.品質為稀有 ? 稀有字(x.品質) : x.品質, ...副 ].filter(Boolean).join(" · "))}</p>\n        <p class="desc">${rich(x.說明 || "")}</p></div></div>\n    <div class="tabwrap"><div class="tabs" role="tablist">${頁.map(((t, i) => `<button class="tab" role="tab" aria-selected="${i === 選中頁籤}" data-tab="${i}">${esc(t[0])}</button>`)).join("")}</div></div>\n    ${頁.map(((t, i) => `<div class="panel" data-pi="${i}"${i === 選中頁籤 ? "" : " hidden"}>${typeof t[1] === "function" ? '<p class="note">載入中…</p>' : t[1]}</div>`)).join("")}`;
+  app.innerHTML = `\n    <div class="bar">${麵包(類, _屑)}\n      ${await 挑(清單)}${切色鈕}</div>\n    <div class="top${設定.抬頭樣式 ? " big" : ""}">\n      <div class="topa"><div class="art">${卡}</div></div>\n      <div class="topt"><h1 class="title">${esc(x.名稱 || 這.名稱 || 這.名)}</h1>\n        <p class="kind">${esc([ 設定.副標不帶品質 ? null : 設定.品質為稀有 ? 稀有字(x.品質) : x.品質, ...副 ].filter(Boolean).join(" · "))}</p>\n        <p class="desc">${rich(x.說明 || "")}</p></div></div>\n    <div class="tabwrap"><div class="tabs" role="tablist">${頁.map(((t, i) => `<button class="tab" role="tab" aria-selected="${i === 選中頁籤}" data-tab="${i}">${esc(t[0])}</button>`)).join("")}</div></div>\n    ${頁.map(((t, i) => `<div class="panel" data-pi="${i}"${i === 選中頁籤 ? "" : " hidden"}>${typeof t[1] === "function" ? '<p class="note">載入中…</p>' : t[1]}</div>`)).join("")}`;
   window._延頁 = 頁.map((t => typeof t[1] === "function" ? t[1] : null));
   填頁(選中頁籤);
+  頁籤捲到();
   _階梯全算();
   _錄完();
  }
@@ -1856,13 +1927,14 @@ async function 快列(類, 清單) {
  const 候選 = 類 === "時裝" ? [ "預覽圖_方.png", "展示圖_縮圖.png", "預覽圖.png" ] : 類 === "畫冊收集" ? [ "標題_縮圖.png", "標題.png" ] : 類 === "夢魘" ? [ "完整素體_縮圖.png", "立繪.png" ] : [ "圖.png", "立繪.png", "縮圖.png", "立繪_縮圖.png" ];
  const cj = esc(JSON.stringify(候選));
  const base = window.素材基底 + encodeURIComponent(類) + "/";
- const 本頁 = n => String(n).startsWith("@") ? (_靜態() ? encodeURIComponent(類) + "範本.html" : "") + "#/" + encodeURIComponent(類) + "/" + String(n).split("/").map(encodeURIComponent).join("/") : _靜態() ? 靜態路(類, n) : "#/" + encodeURIComponent(類) + "/" + encodeURIComponent(n);
+ const 別類 = decodeURIComponent(location.pathname).split("/").slice(-2)[0] !== 類;
+ const 本頁 = n => 別類 ? 跨頁(類, n) : String(n).startsWith("@") ? (_靜態() ? encodeURIComponent(類) + "範本.html" : "") + "#/" + encodeURIComponent(類) + "/" + String(n).split("/").map(encodeURIComponent).join("/") : _靜態() ? 靜態路(類, n) : "#/" + encodeURIComponent(類) + "/" + encodeURIComponent(n);
  const _種序 = [ "稱號", "頭像", "頭像框", "聊天氣泡", "宮牌", "天幕" ];
  const _種 = o => {
   const k = o.種類 || String(o.名).split("/")[0], i = _種序.indexOf(k);
   return i < 0 ? 99 : i;
  };
- const 序 = 類 === "飾框" ? 稀排(清單 || []).map(((o, i) => [ o, i ])).sort(((a, b) => _種(a[0]) - _種(b[0]) || a[1] - b[1])).map((p => p[0])) : 稀排(清單 || []);
+ const 序 = 類 === "權位" ? [ ...清單 || [] ].sort(((a, b) => (+a.編號 || 0) - (+b.編號 || 0))) : 類 === "飾框" ? 稀排(清單 || []).map(((o, i) => [ o, i ])).sort(((a, b) => _種(a[0]) - _種(b[0]) || a[1] - b[1])).map((p => p[0])) : 稀排(清單 || []);
  return `<div class="objs set">` + 序.map((o => {
   const 路 = String(o.名).split("/").map(encodeURIComponent).join("/");
   const 夾 = base + 路 + "/";
@@ -1870,7 +1942,7 @@ async function 快列(類, 清單) {
   const 框 = 等 != null ? _框路(等, 規) : null;
   const 首 = o.圖 ? base + String(o.圖).split("/").map(encodeURIComponent).join("/") : 夾 + 候選[0];
   const 無圖 = 類 === "歷練" && !o.圖;
-  return `<a class="obj" href="${本頁(o.名)}" title="${esc(o.名稱 || o.名)}">` + `<span class="rfi${框 ? "" : " bare"}"${框 ? ` style="background-image:url('${框}')"` : ""}>` + (無圖 ? `<span class="ab">${esc(String(o.名稱 || o.名).slice(0, 2))}</span>` : `<img src="${首}" alt="" loading="lazy"${罩 ? ` style="${罩}"` : ""} data-b="${夾}" data-c="${o.圖 ? "[]" : cj}" data-i="0" onerror="快圖退(this)">`) + `</span>` + `<b>${esc(o.名稱 || o.名)}</b></a>`;
+  return `<a class="obj" data-q="${esc(o.品質 || o.稀有度 || "")}" href="${本頁(o.名)}" title="${esc(o.名稱 || o.名)}">` + `<span class="rfi${框 ? "" : " bare"}"${框 ? ` style="background-image:url('${框}')"` : ""}>` + (無圖 ? `<span class="ab">${esc(String(o.名稱 || o.名).slice(0, 2))}</span>` : `<img src="${首}" alt="" loading="lazy"${罩 ? ` style="${罩}"` : ""} data-b="${夾}" data-c="${o.圖 ? "[]" : cj}" data-i="0" onerror="快圖退(this)">`) + `</span>` + `<b>${esc(o.名稱 || o.名)}</b></a>`;
  })).join("") + `</div>`;
 }
 

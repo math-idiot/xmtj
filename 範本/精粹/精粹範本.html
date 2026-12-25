@@ -5,13 +5,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260208">
+<link rel="stylesheet" href="../共用.css?v=202612260358">
 <style>
 /* 詞條名、數值分布的左欄比預設長 */
 .row dt{word-break:keep-all}
+/* 隨機詞條:電腦版分兩欄 */
+@media (min-width:760px){.wd>.rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px}
+.wd>.rows>.row:nth-child(2){padding-top:0}}
+.panel .aff.pr{width:100%;min-width:0;max-width:420px}
+.aff.pr th:last-child,.aff.pr td:last-child{text-align:right;color:var(--fg)}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260208"></script>
+<script src="../共用.js?v=202612260358"></script>
 <script>const 類型 = x => String(x.名稱 || "").split("·")[1] || null;
 
 const 組前綴 = x => String(x.編號 || "").slice(0, 3);
@@ -59,7 +64,7 @@ async function 屬性板(x) {
  const T = await _讀(基底() + encodeURIComponent("精粹") + "/_詞條.json"), 我 = T && ((T.部位 || {})[類型(x)] || {})[x.品質];
  if (!我) return '<p class="note">尚未建檔</p>';
  const 布 = T.數值分布, 低 = 布[0].從 / 100, 修 = v => +v.toFixed(2);
- return `<h3 class="grp">主屬性</h3>` + rows([ [ 我.主屬性.名稱, () => "+" + 我.主屬性.數值 ] ], x) + `<h3 class="grp">隨機詞條</h3><p class="note">下面的屬性和戰鬥效果，隨機獲得其中一條</p>` + `<div class="wd">` + rows(T.屬性詞條[x.品質].map((o => [ o.名稱, () => 修(o.最高 * 低) + "%～" + o.最高 + "%" ])), x) + `</div>` + `<h3 class="grp">戰鬥效果</h3>` + rows(我.戰鬥效果.map((o => [ o.名稱, () => o.效果 ])), x) + `<h3 class="grp">屬性數值落在哪</h3>` + rows(布.map((o => [ `最高值的 ${o.從}%～${o.到}%`, () => "機率 " + o.機率 + "%" ])), x);
+ return `<h3 class="grp">主屬性</h3>` + rows([ [ 我.主屬性.名稱, () => "+" + 我.主屬性.數值 ] ], x) + `<h3 class="grp">隨機詞條</h3><p class="note">下面的屬性和戰鬥效果，隨機獲得其中一條</p>` + `<div class="wd">` + rows(T.屬性詞條[x.品質].map((o => [ o.名稱, () => 修(o.最高 * 低) + "%～" + o.最高 + "%" ])), x) + `</div>` + `<h3 class="grp">戰鬥效果</h3>` + rows(我.戰鬥效果.map((o => [ o.名稱, () => o.效果 ])), x) + `<h3 class="grp">數值區間機率</h3><table class="aff pr"><thead><tr><th>數值區間</th><th>機率</th></tr></thead><tbody>${布.map((o => `<tr><td>最高值的 ${o.從}%～${o.到}%</td><td>${o.機率}%</td></tr>`)).join("")}</tbody></table>`;
 }
 
 開範本({

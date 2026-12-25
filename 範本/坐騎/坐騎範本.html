@@ -5,9 +5,29 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260208">
+<link rel="stylesheet" href="../共用.css?v=202612260358">
+<style>
+/* 技能表:兩個數字欄固定寬、同頁每張表一樣,其餘給效果(玩家檢視 2026-12-26) */
+.panel .aff.skt{width:100%;max-width:none;table-layout:fixed}
+.aff.skt th,.aff.skt td{padding-right:12px}
+.aff.skt th:nth-child(1){width:62px}
+.aff.skt th:nth-child(2){width:74px}
+.aff.skt th:nth-child(3){width:auto}
+.aff.skt td:nth-child(3){text-align:left;overflow-wrap:anywhere}
+/* 各階加成:屬性名只在表頭一次,底下純數字。手機五個屬性也排得下(表頭折兩行) */
+.panel .aff.stg{width:100%;max-width:760px;table-layout:fixed}
+.aff.stg th,.aff.stg td{width:auto;padding:8px 0 8px 6px;text-align:right;white-space:nowrap;vertical-align:bottom;font-variant-numeric:tabular-nums}
+.aff.stg td{color:var(--fg)}
+.aff.stg th:first-child,.aff.stg td:first-child{width:34px;padding-left:0;text-align:left;color:var(--fg2)}
+.aff.stg th{white-space:normal;line-height:1.35}
+.aff.stg th span{display:inline-block;white-space:nowrap}
+.aff.stg td.no{color:var(--fg3)}
+/* 長屬性名(團隊效果閃避、無視戰鬥抗性)不折行,放不下就少排一組 */
+.ats{grid-template-columns:repeat(auto-fill,minmax(min(100%,172px),1fr))}
+.ats i{white-space:nowrap}
+</style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260208"></script>
+<script src="../共用.js?v=202612260358"></script>
 <script>let _升;
 
 async function 升級表() {
@@ -42,15 +62,15 @@ async function 升級板(x) {
  const r = await 升級表();
  if (!r) return '<p class="note">讀不到升級表</p>';
  const 平 = _攤(r), 上 = 平.length, 每階 = r.階[0].級.length;
- const 名單 = [ ...new Set(平.flatMap((n => Object.keys(n.材料)))) ];
+ const 名單 = [ ...new Set(平.slice(0, -1).flatMap((n => Object.keys(n.材料)))) ];
  const 階級 = v => v <= 0 ? "1 階 0 級" : `${Math.ceil(v / 每階)} 階 ${(v - 1) % 每階 + 1} 級`;
  const 梯 = await 階梯板({
   "樣式": "拉桿",
   "鍵": "坐騎升級",
-  "下限": 0,
+  "下限": 1,
   "上限": 上,
   "單位": "",
-  "起始": 0,
+  "起始": 1,
   "目標": 上,
   "格式": 階級,
   "格式H": v => {
@@ -65,19 +85,31 @@ async function 升級板(x) {
   }))),
   "算": (a, b) => {
    const 需 = {};
-   for (let i = a; i < b; i++) for (const k in 平[i].材料) 需[k] = (需[k] || 0) + 平[i].材料[k];
+   for (let i = a - 1; i < b - 1; i++) for (const k in 平[i].材料) 需[k] = (需[k] || 0) + 平[i].材料[k];
    return 需;
   },
   "量格式": n => n >= 1e4 ? (n / 1e4).toFixed(2).replace(/\.?0+$/, "") + "萬" : String(n),
   "附文": (a, b) => {
    const t = 平[Math.max(0, b - 1)];
-   return b > 0 ? `技能 Lv.${t.技能等級} · ${t.累計屬性}` : "";
+   return b > 0 ? [ [ "技能等級", t.技能等級 ], {
+    "標": "累計屬性",
+    "屬性": t.累計屬性
+   } ] : "";
   }
  });
  const 階 = r.階.filter((a => a.階段加成));
- const 表 = 階.length ? `<h3 class="grp">各階解鎖(階段加成)</h3><table class="aff"><thead><tr><th>階</th><th>加成</th></tr></thead><tbody>${階.map((a => `<tr><td>${a.階}</td><td>${esc(a.階段加成)}</td></tr>`)).join("")}</tbody></table>` : "";
+ const 拆 = 字 => new Map(String(字).split("、").map((s => /^(.+?)\s*\+(.+)$/.exec(s.trim()))).filter(Boolean).map((m => [ m[1], m[2] ])));
+ const 列 = 階.map((a => [ a.階, 拆(a.階段加成) ]));
+ const 欄 = [ ...new Set(列.flatMap((([, m]) => [ ...m.keys() ]))) ];
+ const 折 = n => {
+  const k = n.length > 6 ? 4 : 2;
+  return `<span>${esc(n.slice(0, k))}</span><span>${esc(n.slice(k))}</span>`;
+ };
+ const 表 = 階.length ? `<h3 class="grp">各階累計加成</h3><table class="aff stg"><thead><tr><th>階</th>${欄.map((n => `<th>${折(n)}</th>`)).join("")}</tr></thead><tbody>${列.map((([n, m]) => `<tr><td>${n}</td>${欄.map((k => m.has(k) ? `<td>${esc(m.get(k))}</td>` : '<td class="no">—</td>')).join("")}</tr>`)).join("")}</tbody></table>` : "";
  return 梯 + 表 + 心醫門檻板(r.心醫門檻 || [], "突破");
 }
+
+const 去標 = s => String(s || "").replace(/#([^#|]*)\|\d+#/g, "$1");
 
 async function 技能板(x) {
  const a0 = x.技能 || [];
@@ -87,9 +119,7 @@ async function 技能板(x) {
  const 併 = new Map;
  for (const sk of a0) {
   const k = sk.名稱 + "|" + JSON.stringify((sk.階梯 || []).map((n => [ n.級, n.節點效果 ])));
-  if (併.has(k)) 併.get(k).份++; else 併.set(k, Object.assign({
-   "份": 1
-  }, sk));
+  if (!併.has(k)) 併.set(k, sk);
  }
  const a = [ ...併.values() ];
  const 圖名 = (i, n) => n > 1 ? [ "主", "被", "被1", "被2" ][i] || "技" + (i + 1) : "被";
@@ -102,8 +132,8 @@ async function 技能板(x) {
    im.src = u;
   }));
   const 梯 = sk.階梯 || [];
-  return `<h3 class="grp skrow">${有 ? `<img class="skico" src="${u}" alt="">` : ""}<span>${esc(sk.名稱)}${sk.份 > 1 ? ` ×${sk.份}` : ""}</span></h3>` + (sk.定位 ? `<p class="note">${esc(sk.定位)}${sk.份 > 1 ? ` · 同時有 ${sk.份} 個,升階時一起升` : ""}</p>` : "") + (梯.length ? `<table class="aff"><thead><tr><th>階</th><th>技能等級</th><th>效果</th></tr></thead><tbody>${梯.map((n => `<tr><td>${階映[n.級] != null ? 階映[n.級] : ""}</td><td>${n.級}</td><td>${rich(n.節點效果 || "")}</td></tr>`)).join("")}</tbody></table>` : `<p class="desc">${rich(sk.說明 || "")}</p>`);
- })))).join("");
+  return `<h3 class="grp skrow">${有 ? `<img class="skico" src="${u}" alt="">` : ""}<span>${esc(sk.名稱)}</span></h3>` + (sk.定位 ? `<p class="note">${esc(sk.定位)}</p>` : "") + (梯.length ? `<table class="aff skt"><thead><tr><th>階</th><th>技能等級</th><th>效果</th></tr></thead><tbody>${梯.map((n => `<tr><td>${階映[n.級] != null ? 階映[n.級] : ""}</td><td>${n.級}</td><td>${rich(去標(n.說明 || n.節點效果))}</td></tr>`)).join("")}</tbody></table>` : `<p class="desc">${rich(去標(sk.說明))}</p>`);
+ })))).join("") + (x.坐騎技能 || []).map((s => `<h3 class="grp">${esc(s.名稱)}</h3><p class="desc">${esc(s.說明)}</p>`)).join("");
 }
 
 開範本({

@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260208">
+<link rel="stylesheet" href="../共用.css?v=202612260358">
 <style>
 /* 歷練各級機率:收合,點開才列 */
 .lvp{margin:12px 0 0;max-width:420px}
@@ -14,9 +14,17 @@
 .rq{font-size:12px;color:var(--fg2);margin-bottom:2px}
 .row.sal dd{align-items:center}
 .sup.gemr{margin-bottom:20px}
+/* 基本資料:電腦版分兩欄,手機接成一欄(玩家檢視 2026-12-26) */
+.dbl>.rows{min-width:0}
+@media (min-width:900px){.dbl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;align-items:start}}
+@media (max-width:899px){.dbl>.rows+.rows>.row:first-child{padding-top:8px}
+.dbl>.rows:not(:last-child)>.row:last-child{padding-bottom:8px;border-bottom:1px solid var(--line2)}}
+/* 寶石:手機每種屬性一排,左右滑(9 級全攤開要滑非常久) */
+@media (max-width:900px){.objs.set.lv9{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;gap:4px;padding-bottom:4px}
+.objs.set.lv9>.obj{flex:0 0 88px;width:88px}}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260208"></script>
+<script src="../共用.js?v=202612260358"></script>
 <script>const 類別 = "裝備";
 
 const 基 = () => window.素材基底 + 類別 + "/";
@@ -306,7 +314,7 @@ async function 分頁(x, 清單) {
    return 需;
   },
   "量格式": 錢,
-  "註": "紫以下是同名同星合成(自己 + 2 個),橙以上每一星直接吃綺光花。這裡跟遊戲一樣不把自己算進去。"
+  "註": "紫色以下以同名同星裝備合成，橙色以上每星消耗綺光花。消耗數量不含本身。"
  }) : "";
  const 進階板 = 進階梯 || 空(x.星 >= 上限 && 階序.indexOf(x.品質) === 階序.length - 1 ? "不可進階" : "尚未建檔");
  const 符 = (共 && 共.共鳴 || []).filter((r => r.需求品質 === x.品質));
@@ -314,7 +322,7 @@ async function 分頁(x, 清單) {
  const 屬字 = a => (a || []).map((p => p.屬性 ? `${p.屬性}+${p.值}` : p.原碼)).join("、");
  const 共鳴板 = 符.length || 套.length ? (符.length ? `<h3 class="grp">裝備共鳴</h3><div class="rows">${符.map((r => `<div class="row"><dt>共鳴 ${r.級} 級</dt><dd><div class="rq">全身 ${r.需求件數} 件${esc(r.需求品質)} ${r.需求星級} 星以上</div>${esc(屬字(r.屬性))}</dd></div>`)).join("")}</div><p class="note">各級加成會累加，品質更高的裝備也算數。</p>` : "") + (套.length ? `<h3 class="grp">套裝加成</h3><div class="rows">${套.map((r => `<div class="row"><dt>${r.件數} 件</dt><dd>${esc(屬字(r.屬性))}</dd></div>`)).join("")}</div><p class="note">1、3、5 件的加成會累加，每一檔只取已達成的最高品質。</p>` : "") : 空("不可共鳴");
  const 其補 = (x.補充 || []).filter((b => b.項目 !== "鑲嵌"));
- return [ [ "資訊", rows([ [ "部位", x => x.部位 ], [ "品質", x => x.品質 ], [ "星級", x => x.星 + " / " + x.星級上限 + " 星" ], [ "寶石孔", x => x.寶石孔 ], [ "可裝備等級", x => x.可裝備等級 ], [ "基礎屬性", x => x.基礎屬性 ], [ "滿強化", x => x["滿強化(300級)"] ], [ "特殊屬性", x => x.特殊屬性 ] ], x) + 三行 ], [ "獲取方式", await 獲取排(x, 全, 位) || 空("尚未建檔") ], [ "等級", 等級板加上限 ], [ "進階", 進階板 ], [ "銘刻", () => 銘刻板(x, 位) ], [ "寶石", () => 寶石板(x) ], [ "共鳴", 共鳴板 ], [ "分解", x.分解返還 ? await 材料排(x.分解返還, "分解退回") + 空("強化花掉的銀兩也會全額退回。") : 空("不可分解") ], [ "其他", rows([ [ "父", x => String(x.父 || "").replace(/\u200b/g, "") ], [ "強化成長", x => x.強化成長 ], [ "所屬組合", x => (x.所屬組合 || []).join("、") ] ], x) + (其補.length ? '<h3 class="grp">補充</h3>' + 補充列(其補) : "") ] ];
+ return [ [ "資訊", `<div class="dbl">${rows([ [ "部位", x => x.部位 ], [ "品質", x => x.品質 ], [ "星級", x => x.星 + " / " + x.星級上限 + " 星" ], [ "寶石孔", x => x.寶石孔 ] ], x)}${rows([ [ "可裝備等級", x => x.可裝備等級 ], [ "基礎屬性", x => x.基礎屬性 ], [ "滿強化", x => x["滿強化(300級)"] ], ...x.特殊屬性 ? [ [ "特殊屬性", x => x.特殊屬性 ] ] : [] ], x)}</div>` + 三行 ], [ "獲取方式", await 獲取排(x, 全, 位) || 空("尚未建檔") ], [ "等級", 等級板加上限 ], [ "進階", 進階板 ], [ "銘刻", () => 銘刻板(x, 位) ], [ "寶石", () => 寶石板(x) ], [ "共鳴", 共鳴板 ], [ "分解", x.分解返還 ? await 材料排(x.分解返還, "分解退回") + 空("強化花掉的銀兩也會全額退回。") : 空("不可分解") ], [ "其他", rows([ [ "父", x => String(x.父 || "").replace(/\u200b/g, "") ], [ "強化成長", x => x.強化成長 ], [ "所屬組合", x => (x.所屬組合 || []).join("、") ] ], x) + (其補.length ? '<h3 class="grp">補充</h3>' + 補充列(其補) : "") ] ];
 }
 
 開範本({
