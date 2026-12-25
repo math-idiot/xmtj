@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>儲值 · 巡夢圖鑑</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../共用.css?v=202612260558">
+<link rel="stylesheet" href="../活動/活動頁.css?v=202612260558">
+</head><body><div class="page" id="app"></div>
+<script src="../共用.js?v=202612260558"></script>
+<script src="../活動/活動頁件.js?v=202612260558"></script>
+<script>const 區 = {
+ "儲值": [ "靈玉儲值", "心願禮遇", "首儲", "月卡", "終身卡" ],
+ "基金": [ "權位基金", "等級基金", "夢境派遣基金", "鎮魘塔基金", "行動力基金" ],
+ "累計儲值": [ "多日累儲", "積天累儲" ],
+ "禮包": [ "每日特惠", "自選直購", "限定直購", "浮浮禮包", "限時禮包", "養成助力" ],
+ "限時活動": [ "無盡禮包", "紙鳶寄情", "靈貓銜玉", "零元購" ]
+};
+
+const 頭 = o => esc(o.頭) + (o.小 || []).map((t => `<small>${esc(t)}</small>`)).join("");
+
+const 組標 = t => `<p class="note" style="margin:0 0 4px">${esc(t)}</p>`;
+
+const 雙板 = async (L, 名) => `<div class="lb">${(await Promise.all(L.map((async o => `<div class="r" style="align-items:start"><b>${頭(o)}</b><div>${(o.基礎.length ? 組標(名[0]) + await 排(o.基礎) : "") + (o.超值.length ? 組標(名[1]) + await 排(o.超值) : "")}</div></div>`)))).join("")}</div>`;
+
+const 表格 = t => `<table class="aff"><thead><tr>${t.欄.map((c => `<th>${esc(c)}</th>`)).join("")}</tr></thead><tbody>${t.列.map((r => `<tr>${r.map((c => `<td>${esc(c)}</td>`)).join("")}</tr>`)).join("")}</tbody></table>`;
+
+async function 畫塊(L) {
+ let h = "";
+ for (const b of L) {
+  if (b.標) h += 標(b.標); else if (b.字) h += 字列(b.字); else if (b.物) h += await 排(b.物); else if (b.板) h += await 列板(b.板, 頭, (o => o.物)); else if (b.雙) h += await 雙板(b.雙, b.名 || [ "基礎福利", "超值福利" ]); else if (b.表) h += 表格(b.表); else if (b.項) h += `<ul class="bul">${b.項.map((t => `<li>${esc(t)}</li>`)).join("")}</ul>`; else if (b.切) h += 切組(await Promise.all(b.切.map((async c => [ c.名, await 畫塊(c.塊) ]))));
+ }
+ return h;
+}
+
+async function 加頁(x, 路徑, 基) {
+ if (!路徑.length || x.子活動) return [];
+ const d = await _讀(基 + "/內容.json");
+ return d ? Promise.all(d.分頁.map((async p => [ p.名, await 畫塊(p.塊) ]))) : [];
+}
+
+window.活動頁設定 = {
+ "根類": "儲值",
+ "目錄": Object.values(區).flat(),
+ "預設": "",
+ "類型預設": 深 => 深 > 1 ? "養成助力" : "儲值",
+ "上層附註": "所屬商品",
+ "加分頁": 加頁,
+ "有系列": 路徑 => 路徑[0] === "養成助力",
+ "有機制": () => false,
+ "不列": [ "規則鍵", "數值", "獎勵", "商品" ]
+};</script>
+<script src="../活動/活動頁.js?v=202612260558"></script>
+</body></html>

@@ -35,12 +35,27 @@ const 種類 = o => o && o.類 === "飾框" && String(o.名).includes("/") ? Str
 
 const 列板 = async (L, 頭, 取) => {
  const 物們 = L.map((o => 取(o) || [])), 短 = 物們.every((a => a.length <= 3)) && 物們.reduce(((n, a) => n + a.length), 0) <= 物們.length * 2.2 && (物們.length > 3 || 物們.every((a => a.length <= 2)));
- return `<div class="lb${短 ? " sh" : ""}">${(await Promise.all(L.map((async (o, i) => `<div class="r"><b>${頭(o)}</b>${短 ? `<div class="prs">${(await Promise.all(物們[i].map(小卡))).join("")}</div>` : `<div class="objs fam">${(await Promise.all(物們[i].map((q => 物(q, 種類(q), {
+ return `<div class="lb${短 ? " sh" : ""}"${短 ? 名寬(L.map((o => 頭(o)))) : ""}>${(await Promise.all(L.map((async (o, i) => `<div class="r"><b>${頭(o)}</b>${短 ? `<div class="prs">${(await Promise.all(物們[i].map(小卡))).join("")}</div>` : `<div class="objs fam">${(await Promise.all(物們[i].map((q => 物(q, 種類(q), {
   "顯類型": false
  }))))).join("")}</div>`}</div>`)))).join("")}</div>`;
 };
 
-const 字列 = L => `<ul class="ls">${L.map((([a, b, c]) => `<li><span>${esc(a)}</span><i>${esc(b == null ? "" : b)}</i>${c ? `<em>${esc(c)}</em>` : ""}</li>`)).join("")}</ul>`;
+const 名寬 = L => {
+ const 長 = t => {
+  let n = 0;
+  for (const c of String(t == null ? "" : t).replace(/<small>.*$/, "").replace(/<[^>]*>/g, "").replace(/\u0001[^\u0002]*\u0002/g, "小卡小卡小卡")) n += c.charCodeAt(0) > 255 ? 1 : .6;
+  return n;
+ };
+ return ` style="--欄名:${[ 5, 8, 11, 16 ].find((n => n >= Math.max(0, ...L.map(長)) + .3)) || 16}em"`;
+};
+
+const 連玩法 = t => {
+ const 表 = typeof _歸屬 !== "undefined" && _歸屬 && _歸屬.名 || {}, k = Object.keys(表);
+ if (!k.length) return t;
+ return String(t).replace(new RegExp(`\\u0001[^\\u0002]*\\u0002|<[^>]*>|${k.sort(((a, b) => b.length - a.length)).join("|")}`, "g"), (m => 表[m] ? `<a class="tl" href="${跨頁(...表[m])}">${m}</a>` : m));
+};
+
+const 字列 = L => `<ul class="ls"${名寬(L.map((r => r[0])))}>${L.map((([a, b, c]) => `<li><span>${連玩法(esc(a))}</span><i>${esc(b == null ? "" : b)}</i>${c ? `<em>${esc(c)}</em>` : ""}</li>`)).join("")}</ul>`;
 
 const 價 = o => !o ? "" : o.類 ? `${o.類}|${o.名}|${N(o.量)}` : o.名 + " " + N(o.量);
 

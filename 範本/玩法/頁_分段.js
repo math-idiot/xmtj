@@ -1,0 +1,39 @@
+(() => {
+ let 夾 = "", 規 = null;
+ const 圖卡 = o => {
+  const 框 = o.星 ? _框路(o.星, 規) : null;
+  return `<span class="obj" title="${esc(o.介紹 || o.名)}"><span class="rfi${框 ? "" : " bare"}"${框 ? ` style="background-image:url('${框}')"` : ""}><img src="${夾}/${o.圖.split("/").map(encodeURIComponent).join("/")}" alt="" loading="lazy"></span><b>${esc(o.名)}</b>${o.附 ? `<i>${esc(o.附)}</i>` : ""}</span>`;
+ };
+ const 格 = v => v && v.類 ? typeof v.量 === "number" ? 價(v) : `${v.類}|${v.名}|${v.量 || ""}` : esc(v == null ? "" : v);
+ const 塊們 = async L => (await Promise.all(L.map(畫))).join("");
+ async function 畫(s) {
+  if (s.標) return 標(s.標);
+  if (s.註) return `<p class="note">${esc(s.註)}</p>`;
+  if (s.點) return `<ul class="bul">${s.點.map((t => `<li>${esc(t)}</li>`)).join("")}</ul>`;
+  if (s.字) return 字列(s.字.map((r => r.map(格))));
+  if (s.獎) return 排(s.獎);
+  if (s.板) return `<div class="lb">${(await Promise.all(s.板.map((async o => `<div class="r"><b>${o.頭.類 ? `<div class="objs fam">${await 物(o.頭)}</div>` : esc(o.頭)}${(o.小 || []).map((t => `<small>${格(t)}</small>`)).join("")}</b><div>${o.獎 && o.獎.length ? await 排(o.獎) : ""}${o.文 ? `<p class="note">${esc(o.文)}</p>` : ""}</div></div>`)))).join("")}</div>`;
+  if (s.商) return 商品格(s.商);
+  if (s.件) return `<div class="sale">${(await Promise.all(s.件.map((async o => `<div class="it"><div class="objs fam">${o.圖卡 ? 圖卡(o.圖卡) : await 物(o.物)}</div><dl>${o.列.map((([k, v]) => `<div><dt>${esc(k)}</dt><dd>${格(v)}</dd></div>`)).join("")}</dl></div>`)))).join("")}</div>`;
+  if (s.切) return 切組(await Promise.all(s.切.map((async ([t, L]) => [ t, await 塊們(L) ]))));
+  if (s.錄) return `<div class="tj">${s.錄.map((o => {
+   const 框 = o.星 ? _框路(o.星, 規) : null;
+   return `<div class="t1"><span class="rfi${框 ? "" : " bare"}"${框 ? ` style="background-image:url('${框}')"` : ""}><img src="${夾}/${o.圖.split("/").map(encodeURIComponent).join("/")}" alt="${esc(o.名)}" loading="lazy"></span><div><b>${esc(o.名)}</b>${(o.小 || []).map((t => `<small>${esc(t)}</small>`)).join("")}<p>${esc(o.文)}</p></div></div>`;
+  })).join("")}</div>`;
+  if (s.圖) return `<div class="objs fam">${s.圖.map(圖卡).join("")}</div>`;
+  if (s.表) return `<table class="aff"><thead><tr>${s.表.頭.map((t => `<th>${esc(t)}</th>`)).join("")}</tr></thead><tbody>${s.表.列.map((r => `<tr>${r.map((t => `<td${(t && t.類 ? 1 : String(t).length <= 9) ? ' style="white-space:nowrap"' : ""}>${格(t)}</td>`)).join("")}</tr>`)).join("")}</tbody></table>`;
+  if (s.信) return `<div class="lb">${(await Promise.all(s.信.map((async o => `<div class="r"><b>${esc(o.頭)}</b><div>${o.圖 ? `<img src="${夾}/${o.圖.split("/").map(encodeURIComponent).join("/")}" alt="${esc(o.頭)}" loading="lazy" style="display:block;width:100%;max-width:420px;height:auto;border-radius:8px">` : ""}${o.文.map((t => `<p class="note">${esc(t)}</p>`)).join("")}${o.獎 ? await 排(o.獎) : ""}</div></div>`)))).join("")}</div>`;
+  return "";
+ }
+ window.分段畫 = async (基, 取) => {
+  const d = await _讀(基 + "/頁面.json");
+  if (!d) return 取 === "資訊" ? "" : [];
+  for (const [n, p] of Object.entries(d.自資源 || {})) 自資源[n] = {
+   "所屬玩法": p
+  };
+  夾 = 基;
+  規 = await 載格規();
+  if (取 === "資訊") return 塊們(d.資訊 || []);
+  return Promise.all((d.分頁 || []).map((async p => [ p.名, await 塊們(p.段) ])));
+ };
+})();

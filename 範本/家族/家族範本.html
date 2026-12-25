@@ -5,17 +5,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260358">
-<link rel="stylesheet" href="../活動/活動頁.css?v=202612260358">
+<link rel="stylesheet" href="../共用.css?v=202612260558">
+<link rel="stylesheet" href="../活動/活動頁.css?v=202612260558">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260358"></script>
-<script src="../活動/活動頁件.js?v=202612260358"></script>
+<script src="../共用.js?v=202612260558"></script>
+<script src="../活動/活動頁件.js?v=202612260558"></script>
 <script>const 區 = {
- "家族活動": [ "搶佔藥田", "夢域尋光", "家族爭霸賽", "家族邀請賽", "家族盛會", "家族砍價", "闔族共戰" ],
+ "家族活動": [ "搶佔藥田", "夢域尋光", "家族爭霸賽", "家族邀請賽", "家族盛會", "家族砍價", "闔族共戰", "榮耀冠冕", "華章爭鳴" ],
  "家族系統": [ "家族任務", "家族捐獻", "家族修煉", "名士之爭", "家族商店", "家族戰利品" ]
 };
 
-const 自頁 = [ "家族首頁", "家族任務", "家族捐獻", "家族修煉", "家族砍價", "闔族共戰" ];
+const 自頁 = [ "家族首頁", "家族任務", "家族捐獻", "家族修煉", "家族砍價", "闔族共戰", "榮耀冠冕", "華章爭鳴" ];
 
 自資源.夢露 = 自資源.夢域徽章 = {
  "所屬家族": "夢域尋光"
@@ -150,8 +150,8 @@ async function 加頁(x, 路徑, 基) {
 }
 
 async function 資訊尾(x, 路徑) {
- if (!路徑.length) return (await Promise.all(Object.entries(區).map((async ([t, L]) => 標(t) + `<div class="objs fam">${(await Promise.all(L.map((n => 引用塊({
-  "類": "家族",
+ if (!路徑.length) return (await Promise.all(Object.entries(區).map((async ([t, L]) => 標(t) + `<div class="objs fam">${(await Promise.all([ ...L.map((n => [ "家族", n ])), ...t === "家族活動" ? [ [ "玩法", "浮浮試煉" ] ] : [] ].map((([c, n]) => 引用塊({
+  "類": c,
   "名": n,
   "顯類型": false
  }))))).join("")}</div>`)))).join("");

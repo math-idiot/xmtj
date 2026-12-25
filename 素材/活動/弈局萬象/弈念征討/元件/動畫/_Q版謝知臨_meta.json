@@ -1,0 +1,1 @@
+{"id":"10087","size":"1307x1820","anims":["attack","happy","idle","sit","walk"],"rendered":{"attack":{"frames":13,"dur":0.6666666865348816,"dt_ms":51},"happy":{"frames":27,"dur":1.3333333730697632,"dt_ms":49},"idle":{"frames":40,"dur":2,"dt_ms":50},"sit":{"frames":40,"dur":2,"dt_ms":50},"walk":{"frames":40,"dur":2,"dt_ms":50}},"不符":[],"相異首幀數":5}

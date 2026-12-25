@@ -5,14 +5,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260358">
-<link rel="stylesheet" href="../活動/活動頁.css?v=202612260358">
+<link rel="stylesheet" href="../共用.css?v=202612260558">
+<link rel="stylesheet" href="../活動/活動頁.css?v=202612260558">
 <style>
 .day{margin:0 0 var(--sp4)}
 .day h4{margin:0 0 var(--sp1);font:500 15px/1.6 var(--sans);color:var(--fg)}
 .day h4 span{margin-left:8px;font-weight:400;font-size:13px;color:var(--fg2)}
 .day .t{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--sp3);padding:7px 0;border-bottom:1px solid var(--line2);font-size:14px;line-height:1.6}
-.day .t i{font-style:normal;color:var(--fg2);text-align:right;font-variant-numeric:tabular-nums}
+.day .t i{font-style:normal;color:var(--fg2);font-variant-numeric:tabular-nums}
 .day .t em{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--fg3)}
 .day .alt{margin-top:var(--sp2);padding-left:var(--sp3);border-left:2px solid var(--line)}
 /* 時裝卡池種類頁:一盒一列(橫幅左、套裝右) */
@@ -26,8 +26,8 @@
 @media (max-width:720px){.gb{grid-template-columns:minmax(0,1fr);gap:var(--sp2)}}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260358"></script>
-<script src="../活動/活動頁件.js?v=202612260358"></script>
+<script src="../共用.js?v=202612260558"></script>
+<script src="../活動/活動頁件.js?v=202612260558"></script>
 <script>let _本玩法 = "", _資源名 = {};
 
 async function 解碼(c) {
@@ -306,7 +306,7 @@ async function 禮盒頁(o) {
   "物": await 解碼(碼(e.碼)),
   "價": await 解碼(e.價),
   "限購": e.限 > 0 ? e.限 : "不限次數"
- }))))) + ((o.助力 || []).length ? 標("抽卡助力") + `<div class="lb">${(await Promise.all(o.助力.map((async t => `<div class="r"><b>${esc(t.名)}</b><div class="objs fam">${await 碼卡(t.碼)}</div></div>`)))).join("")}</div>` : "") ]);
+ }))))) + ((o.助力 || []).length ? 標("禮包") + `<div class="lb">${(await Promise.all(o.助力.map((async t => `<div class="r"><b>${esc(t.名)}</b><div class="objs fam">${await 碼卡(t.碼)}</div></div>`)))).join("")}</div>` : "") ]);
  return 頁;
 }
 
@@ -388,10 +388,6 @@ window.活動頁設定 = {
 <script>(async () => {
  const j = await _讀(window.素材基底 + "玩法/_索引.json");
  window.活動頁設定.目錄 = (j && j.清單 || []).map((o => o.名)).filter((n => !n.includes("/")));
- {
-  const 常 = new Set((j && j.清單 || []).filter((o => [ "玩法", "常駐玩法" ].includes(o.類型))).map((o => o.名))), L = window.活動頁設定.目錄;
-  window.活動頁設定.清單分區 = [ [ "常駐玩法", L.filter((n => 常.has(n))) ], [ "營運活動", L.filter((n => !常.has(n))) ] ].filter((o => o[1].length));
- }
  {
   let h = location.hash;
   try {

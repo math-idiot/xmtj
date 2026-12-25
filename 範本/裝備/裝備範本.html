@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260358">
+<link rel="stylesheet" href="../共用.css?v=202612260558">
 <style>
 /* 歷練各級機率:收合,點開才列 */
 .lvp{margin:12px 0 0;max-width:420px}
@@ -21,10 +21,10 @@
 .dbl>.rows:not(:last-child)>.row:last-child{padding-bottom:8px;border-bottom:1px solid var(--line2)}}
 /* 寶石:手機每種屬性一排,左右滑(9 級全攤開要滑非常久) */
 @media (max-width:900px){.objs.set.lv9{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;gap:4px;padding-bottom:4px}
-.objs.set.lv9>.obj{flex:0 0 88px;width:88px}}
+.objs.set.lv9>.obj{flex:0 0 var(--格寬);width:var(--格寬)}}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260358"></script>
+<script src="../共用.js?v=202612260558"></script>
 <script>const 類別 = "裝備";
 
 const 基 = () => window.素材基底 + 類別 + "/";
