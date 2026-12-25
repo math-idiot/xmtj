@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612241253">
+<link rel="stylesheet" href="../共用.css?v=202612250354">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612241253"></script>
+<script src="../共用.js?v=202612250354"></script>
 <script>const 歷基 = () => window.素材基底 + "歷練/";
 
 const 圖路 = p => p ? 歷基() + String(p).split("/").map(encodeURIComponent).join("/") : null;
@@ -155,16 +155,7 @@ async function 選項樹(x) {
  return `<div class="ft-box"><div class="ft-wrap"><ul class="ft"><li><div class="ft-n root"><b>${esc(x.名稱 || "")}</b></div><ul>${枝}</ul></li></ul></div>` + `<p class="note ft-tip">點節點看劇情與完整獎勵</p><div class="ft-det" hidden></div></div>`;
 }
 
-function 劇情板(a) {
- if (!a || !a.length) return "";
- return `<div class="script">${a.map((l => {
-  if (l.場景) return `<p class="scene">${esc(l.場景)}</p>`;
-  if (l.旁白 != null) return `<p class="nar">${rich(l.旁白)}</p>`;
-  if (l.選項) return `<div class="choices">${l.選項.map((s => `<span>${esc(s)}</span>`)).join("")}</div>`;
-  if (l.角色) return `<p class="line${l.角色 === "我" ? " me" : ""}"><b>${esc(l.角色)}</b>${rich(l.文 || "")}</p>`;
-  return `<p class="nar">${rich(l.文 || "")}</p>`;
- })).join("")}</div>`;
-}
+const 劇情板 = a => a && a.length ? 劇本(a) : "";
 
 async function 事件頁(x) {
  const 清單 = await 類索引("歷練");
@@ -286,7 +277,7 @@ async function 效果總頁(x) {
  "副標": x => x.種類 === "效果" ? [ x.類型, x.生效 ] : String(x._名).includes("/") ? [ x.類型, [ x.地圖, ...x.區域 || [] ].filter(Boolean).join("・") || null ] : [ x.類型, x.所屬活動 ? "屬 " + x.所屬活動 : null ],
  "抬頭HTML": async x => {
   const 是事件 = String(x._名).includes("/");
-  if (x.圖 && x.圖類 === "標題字圖") return `<span class="rfi bare" style="--比:0.29;background:#2b241e;border-radius:var(--r1)"><img src="${圖路(x.圖)}" alt=""></span>`;
+  if (x.圖 && x.圖類 === "標題字圖") return x.地圖 ? `<span class="rfi bare" style="--比:0.67;border-radius:var(--r1);overflow:hidden;background:#2b241e url('${圖路(x.地圖 + "/底圖.webp")}') center/cover"><span style="position:absolute;inset:0;background:rgba(20,16,12,.55)"></span><img src="${圖路(x.圖)}" alt="" style="inset:auto;position:relative;width:88%;height:auto"></span>` : `<span class="rfi bare" style="--比:0.29;background:#2b241e;border-radius:var(--r1)"><img src="${圖路(x.圖)}" alt=""></span>`;
   if (x.圖) return `<span class="rfi bare" style="--比:${是事件 && /_場景圖\//.test(x.圖) ? .67 : 1}"><img src="${圖路(x.圖)}" alt=""></span>`;
   if (x.圖引用) return await 引用塊(Object.assign({}, x.圖引用, {
    "框": false

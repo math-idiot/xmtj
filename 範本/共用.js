@@ -9,6 +9,41 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, (c => ({
 
 const rich = s => esc(s).replace(/&lt;color=#[0-9a-fA-F]{3,8}&gt;([\s\S]*?)&lt;\/color&gt;/g, '<span class="hl">$1</span>');
 
+function 劇本(L, 圖路, _色) {
+ const 色 = _色 || new Map;
+ let 前 = null;
+ const 色號 = n => {
+  if (n === "我") return "me";
+  if (!色.has(n)) 色.set(n, 色.size % 7);
+  return 色.get(n);
+ };
+ const 行 = t => rich(t || "").replace(/\n/g, "<br>");
+ const h = (L || []).map((l => {
+  if (l.圖) {
+   前 = null;
+   return 圖路 ? `<p class="dl-cg"><img loading="lazy" src="${圖路(l.圖)}" alt="" onerror="this.parentNode.remove()"></p>` : "";
+  }
+  if (l.場景) {
+   前 = null;
+   return `<p class="dl-sc">${esc(l.場景)}</p>`;
+  }
+  if (l.選項) {
+   前 = null;
+   return `<div class="dl-op">${l.選項.map((o => typeof o === "string" ? {
+    "文": o
+   } : o)).map((o => (o.接 || []).length ? `<details><summary>${esc(o.文)}</summary>${劇本(o.接, 圖路, 色)}</details>` : `<span>${esc(o.文)}</span>`)).join("")}</div>`;
+  }
+  if (!l.角色) {
+   前 = null;
+   return `<p class="dl-na">${行(l.旁白 != null ? l.旁白 : l.文)}</p>`;
+  }
+  const 鍵 = l.角色 + (l.誰 || ""), 同 = 前 === 鍵;
+  前 = 鍵;
+  return `<p class="dl-ln c${色號(鍵)}${同 ? " same" : ""}"><b>${同 ? "" : esc(l.角色)}</b><span>${行(l.文)}</span></p>`;
+ })).join("");
+ return `<div class="dl">${h}</div>`;
+}
+
 const has = v => !(v === null || v === undefined || v === "" || Array.isArray(v) && !v.length || typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length);
 
 const NIL = "—";
@@ -1486,7 +1521,7 @@ async function 開範本(設定) {
     "清單名": 清單.map((o => o.名)).filter((n => !String(n).startsWith("@"))),
     "印子項": !!設定.印子項
    };
-   const grid = await 快列(類, 清單);
+   const grid = 設定.列表HTML ? await 設定.列表HTML(清單) : await 快列(類, 清單);
    app.innerHTML = `\n        <div class="bar">${麵包(類)}${await 挑(清單)}<button class="btn" id="th">深淺色</button></div>\n        <h1 class="title" style="margin:0 0 var(--sp3)">${esc(類)}</h1>\n        <p class="note" style="margin:0 0 var(--sp4)">共 ${清單.length} 筆 · 點一個看詳情</p>\n        ${grid || '<p class="note">這一類還沒有可列的內容</p>'}`;
    document.title = 類 + " · 巡夢圖鑑";
    _錄完();
