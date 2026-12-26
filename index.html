@@ -1,4 +1,72 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
-<meta http-equiv="refresh" content="0; url=範本/首頁.html">
-<title>巡夢圖鑑</title></head>
-<body><p>前往 <a href="範本/首頁.html">巡夢圖鑑</a>…</p></body></html>
+<!doctype html>
+<html lang="zh-Hant"><head><base href="範本/"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>巡夢圖鑑</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="共用.css?v=202612261853">
+<style>
+.hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:12px}
+.hub a{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);text-decoration:none}
+.hub a:hover{border-color:var(--q)}
+.hub img,.hub .no{flex:none;width:48px;height:48px;border-radius:10px;object-fit:contain}
+.hub .no{display:grid;place-items:center;background:var(--raise);font:500 20px/1 var(--serif);color:var(--fg2)}
+.hub a>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hub b{font:500 16px/1.4 var(--sans);color:var(--fg)}
+.hub i{font:400 12px/1.4 var(--sans);font-style:normal;color:var(--fg3)}
+.hg{margin:var(--sp5) 0 var(--sp3);font:500 18px/1.4 var(--serif);color:var(--fg)}
+@media (max-width:600px){.bar .crumb{flex:1 1 auto!important}}
+.jump.hs{display:block;position:relative;max-width:640px;margin:0}
+.jump.hs input{width:100%;height:48px;padding:0 18px;font-size:16px;border-radius:14px;box-sizing:border-box}
+.jump.hs ul{top:54px;left:0;right:0;width:auto}
+@media (max-width:480px){.hub{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hub a{padding:8px 10px;gap:10px}.hub img,.hub .no{width:42px;height:42px}}
+</style>
+</head><body><div class="page" id="app"></div>
+<script>window.素材基底 = "../素材/";</script>
+<script src="共用.js?v=202612261853"></script>
+<script>(async () => {
+ const 預 = await fetch(帶版(基底() + "_首頁清單.json")).then((r => r.ok ? r.json() : null)).catch((() => null));
+ if (預 && Array.isArray(預.清單) && 預.清單.length) {
+  const 圖址 = p => 基底() + String(p).split("/").map(encodeURIComponent).join("/");
+  const 卡 = o => `<a href="${o.連}">${o.圖 ? `<img src="${圖址(o.圖)}" alt=""${o.滿 ? ` style="object-fit:cover;object-position:${o.滿}"` : ""}>` : `<span class="no">${esc(o.類.slice(0, 1))}</span>`}<span><b>${esc(o.類)}</b>${o.數 > 1 ? `<i>${o.數} 筆</i>` : ""}</span></a>`;
+  const 主 = 預.清單.filter((o => !o.上層)), 組 = [ ...new Set(主.map((o => o.組 || "其他"))) ];
+  const 格 = 卡;
+  document.getElementById("app").innerHTML = `\n    <div class="bar"><span class="crumb">巡夢圖鑑</span><span class="sp"></span>${切色鈕}</div>\n    <h1 class="title" style="margin:0 0 var(--sp4)">巡夢圖鑑</h1>\n    <div class="jump hs"><input id="kw" type="search" placeholder="搜尋夥伴、道具、歷練事件…" autocomplete="off" aria-label="搜尋全站"><div id="hit"></div></div>\n    ${組.map((g => `<h2 class="hg">${esc(g)}</h2><div class="hub">${主.filter((o => (o.組 || "其他") === g)).map(格).join("")}</div>`)).join("")}\n    <p class="note" style="margin-top:var(--sp5)">資料僅供參考,如有錯誤請私訊 69 - 白蓮花<br>本站使用匿名統計(看了哪些頁、搜尋了什麼),不收個人資料</p>`;
+  let 次 = 0;
+  const 搜 = async t => {
+   const n = ++次, k = t.value.trim(), hit = k ? await 全站搜尋(k, null, null) : [];
+   if (n !== 次) return;
+   document.getElementById("hit").innerHTML = !k ? "" : `<ul>${hit.map((o => `<li><a href="${跨頁(o.類, o.名).replace(/^\.\.\//, "") + (o.頁 ? "#頁=" + encodeURIComponent(o.頁) : "")}">${esc(o.名稱)}</a><small>${esc(o.類)}${o.補 ? " · " + esc(o.補) : ""}</small></li>`)).join("") || "<li><a>沒有符合的</a></li>"}${hit.共 > hit.length ? `<li><small>還有 ${hit.共 - hit.length} 筆,多打幾個字會更準</small></li>` : ""}</ul>`;
+  };
+  document.addEventListener("input", (e => {
+   if (e.target.id === "kw" && !e.isComposing) 搜(e.target);
+  }));
+  document.addEventListener("compositionend", (e => {
+   if (e.target.id === "kw") 搜(e.target);
+  }));
+  return;
+ }
+ const top = await fetch(基底() + "_索引.json").then((r => r.ok ? r.json() : null)).catch((() => null));
+ const 不上 = new Set((await fetch(基底() + "系統/_站台.json").then((r => r.ok ? r.json() : null)).catch((() => null)) || {}).不上 || []);
+ const 類表 = ((top || {}).清單 || []).map((c => c.名 || c.類)).filter((c => c && !不上.has(c)));
+ const 卡表 = (await Promise.all(類表.map((async 類 => {
+  const u = encodeURIComponent(類) + "/" + encodeURIComponent(類) + "範本.html";
+  const [r, idx] = await Promise.all([ fetch(u, {
+   method: "HEAD"
+  }).catch((() => null)), fetch(基底() + encodeURIComponent(類) + "/_索引.json").then((r => r.ok ? r.json() : null)).catch((() => null)) ]);
+  if (!(r && r.ok)) return null;
+  const 數 = idx ? 列表清單(類, idx.清單 || []).length : 0;
+  return 數 > 0 ? {
+   "類": 類,
+   "連": u,
+   "數": 數
+  } : null;
+ })))).filter(Boolean);
+ const 卡 = o => `<a href="${o.連}"><b>${esc(o.類)}</b><i>${o.數} 筆</i></a>`;
+ document.getElementById("app").innerHTML = `\n    <div class="bar"><span class="crumb">巡夢圖鑑</span><span class="sp"></span>\n      <button type="button" class="btn th" id="th" aria-label="切換深淺色" title="切換深淺色"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button></div>\n    <h1 class="title" style="margin:0 0 var(--sp2)">巡夢圖鑑</h1>\n    <p class="note" style="margin:0 0 2px">${卡表.length} 個分類 · 點一類看全部</p>\n    <p class="note" style="margin:0 0 var(--sp4);color:var(--fg3)">資料僅供參考,如有錯誤請私訊 69 - 白蓮花<br>本站使用匿名統計(看了哪些頁、搜尋了什麼),不收個人資料</p>\n    <div class="hub">${卡表.map(卡).join("")}</div>`;
+})();
+
+document.addEventListener("click", (e => {
+ if (e.target.id === "th") 切色();
+}));</script></body></html>

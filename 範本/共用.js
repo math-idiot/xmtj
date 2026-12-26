@@ -300,13 +300,13 @@ function 麵包(類, 中段) {
   for (;i > 0 && !上; i--) 上 = _歸屬.上[類 + "/" + 名們.slice(0, i).join("/")];
   if (上) {
    const [上類, ...上名] = 上;
-   return `<span class="crumb"><a href="../首頁.html">巡夢圖鑑</a><i>/</i><a href="../${encodeURIComponent(上類)}/${encodeURIComponent(_靜態() ? "清單.html" : 上類 + "範本.html")}">${esc((_協值[上類] || {}).稱 || 上類)}</a>` + 上名.map((n => `<i>/</i><a href="${跨頁(上類, n)}">${esc(n)}</a>`)).join("") + 中段.slice(i).map((([n, h], k, a) => `<i>/</i>${h && k < a.length - 1 ? `<a href="${h}">${esc(n)}</a>` : esc(n)}`)).join("") + `</span>`;
+   return `<span class="crumb"><a href="../../">巡夢圖鑑</a><i>/</i><a href="../${encodeURIComponent(上類)}/${encodeURIComponent(_靜態() ? "清單.html" : 上類 + "範本.html")}">${esc((_協值[上類] || {}).稱 || 上類)}</a>` + 上名.map((n => `<i>/</i><a href="${跨頁(上類, n)}">${esc(n)}</a>`)).join("") + 中段.slice(i).map((([n, h], k, a) => `<i>/</i>${h && k < a.length - 1 ? `<a href="${h}">${esc(n)}</a>` : esc(n)}`)).join("") + `</span>`;
   }
  }
  const 段 = (中段 || []).map((([n, h], i, a) => `<i>/</i>${h && i < a.length - 1 ? `<a href="${h}">${esc(n)}</a>` : esc(n)}`)).join("");
  const 協 = _協值[類] || {}, 上 = 協.上層;
  const 上連 = !上 ? "" : `<a href="${(上.名 ? 跨頁(上.類, 上.名) : `../${encodeURIComponent(上.類)}/${encodeURIComponent(_靜態() ? "清單.html" : 上.類 + "範本.html")}`) + (上.頁 ? (_靜態() ? "#頁=" : "?頁=") + encodeURIComponent(上.頁) : "")}">${esc(上.類)}</a><i>/</i>`;
- return `<span class="crumb"><a href="../首頁.html">巡夢圖鑑</a><i>/</i>` + 上連 + `<a href="${_靜態() ? "清單.html" : encodeURIComponent(類) + "範本.html"}">${esc(協.稱 || 類)}</a>` + 段 + `</span>`;
+ return `<span class="crumb"><a href="../../">巡夢圖鑑</a><i>/</i>` + 上連 + `<a href="${_靜態() ? "清單.html" : encodeURIComponent(類) + "範本.html"}">${esc(協.稱 || 類)}</a>` + 段 + `</span>`;
 }
 
 const 切色鈕 = '<button type="button" class="btn th" id="th" aria-label="切換深淺色" title="切換深淺色"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>';
