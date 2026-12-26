@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260819">
+<link rel="stylesheet" href="../共用.css?v=202612260843">
 <style>
 /* 情報點:一個區域一行,名字在左、數量在右 */
 .ulk>span{display:flex;justify-content:space-between;max-width:260px;padding:2px 0}
@@ -13,7 +13,7 @@
 .ulk i{font-style:normal;color:var(--fg2)}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260819"></script>
+<script src="../共用.js?v=202612260843"></script>
 <script>async function 貼紙包清單() {
  const L = await 類索引("畫冊收集");
  return (L || []).filter((o => String(o.名).startsWith("資源/"))).map((o => {
