@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260558">
+<link rel="stylesheet" href="../共用.css?v=202612260819">
 <style>
 /* 逐星屬性:名稱只在表頭一次,底下純數字 */
 .panel .aff.stg{width:100%;min-width:0;max-width:620px;table-layout:fixed}
@@ -13,9 +13,11 @@
 .aff.stg th{white-space:normal;word-break:keep-all;vertical-align:bottom}
 .aff.stg td{color:var(--fg);white-space:nowrap}
 .aff.stg th:first-child,.aff.stg td:first-child{width:44px;padding-left:0;text-align:left;color:var(--fg2)}
+/* 拉桿下面的門檻表、小標、說明跟拉桿同寬置中(玩家檢視 2026-12-26) */
+.panel:has(>.rgbox)>:is(.aff,.grp,.note,.rows,details){width:100%;max-width:620px;margin-left:auto;margin-right:auto}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260558"></script>
+<script src="../共用.js?v=202612260819"></script>
 <script>const 拆量 = t => {
  const m = /^(.+?)[×x]\s*([\d,]+)$/.exec(String(t || "").trim());
  return m ? [ m[1].trim(), +m[2].replace(/,/g, "") ] : null;
@@ -31,7 +33,7 @@ async function 珍升表() {
 async function 升級板(x) {
  const r = await 珍升表();
  const t = r && x.等級範本 && r.範本[String(x.等級範本)];
- if (!t) return '<p class="note">這件沒有升級資料</p>';
+ if (!t) return '<p class="note">沒有升級資料</p>';
  const 級 = t.級, 上 = 級.length;
  const 名單 = [ ...new Set(級.flatMap((l => Object.keys(l.材料)))) ];
  const 料 = 名單.map((n => {
@@ -70,7 +72,10 @@ async function 升級板(x) {
 }
 
 function 逐星表(列) {
- const 拆 = 列.map((([n, 字]) => [ n, String(字 || "").split("、").filter(Boolean).map((s => /^(.+?)\s*\+(.+)$/.exec(s.trim()))) ]));
+ const 拆 = 列.map((([n, 字]) => {
+  const a = String(字 || "").split("、").filter(Boolean).map((s => /^(.+?)\s*\+(.+)$/.exec(s.trim()))), 平 = new Set(a.filter((m => m && !/%$/.test(m[2]))).map((m => m[1])));
+  return [ n, a.map((m => m && /%$/.test(m[2]) && 平.has(m[1]) ? [ m[0], m[1] + "%", m[2] ] : m)) ];
+ }));
  const 欄 = [ ...new Set(拆.flatMap((([, a]) => a.filter(Boolean).map((m => m[1]))))) ];
  if (!欄.length || 欄.length > 5 || 拆.some((([, a]) => a.some((m => !m))))) return `<table class="aff"><thead><tr><th>星</th><th>屬性</th></tr></thead><tbody>${列.map((([n, 字]) => `<tr><td>${esc(String(n))}</td><td>${屬性格(字)}</td></tr>`)).join("")}</tbody></table>`;
  return `<table class="aff stg"><thead><tr><th>星</th>${欄.map((k => `<th>${esc(k.slice(0, 2))}<wbr>${esc(k.slice(2))}</th>`)).join("")}</tr></thead><tbody>${拆.map((([n, a]) => {
@@ -130,11 +135,25 @@ async function 羈絆板(組) {
  })))) + `<table class="aff"><thead><tr><th>條件</th><th>加成</th></tr></thead><tbody>${g.等級.map((l => `<tr><td>${esc(l.條件)}</td><td>${屬性格(l.屬性)}</td></tr>`)).join("")}</tbody></table>` + `<h3 class="grp">每達成一段可領取</h3>` + await 名字排([ g.等級[0].獎勵 ], null))))).join("") + '<p class="note">以組內等級最低的一件為準,加成為該段的總值。</p>';
 }
 
+async function 說明夥伴(x) {
+ let 字 = String(x.說明 || "");
+ const 中 = [];
+ const 名 = (await 類索引("夥伴")).filter((o => o.編號 != null && o.名.length > 1)).map((o => o.名)).sort(((a, b) => b.length - a.length));
+ for (const n of 名) if (字.includes(n)) {
+  中.push(n);
+  字 = 字.split(n).join(" ");
+ }
+ return 引用排(中.map((n => ({
+  "類": "夥伴",
+  "名": n
+ }))), "相關夥伴");
+}
+
 開範本({
  "類別": "珍藏",
  "副標": x => [],
  "分頁": async (x, 清單) => {
   const 羈 = await 羈絆組(x);
-  return [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ] ], x) + (x.合成需要 ? await 名字排([ x.合成需要 ], "合成需要") : "") + (x.碎片 ? await 名字排([ x.碎片 ], "重複時轉換") : "") + await 索引排("珍藏", 清單.filter((o => o.品質 === x.品質 && o.名 !== x._名)), x._名, "同品質") ], [ "升級", () => 升級板(x) ], [ "升星", () => 升星板(x) ], ...羈.length ? [ [ "羈絆", () => 羈絆板(羈) ] ] : [], [ "傳記", async () => await 傳記板(x) || '<p class="note">沒有傳記</p>' ], [ "獲取", async () => await 獲取頁(x) || '<p class="note">尚未建檔</p>' ], [ "其他", rows([ [ "編號", x => x.id ?? x.編號 ] ], x) ] ];
+  return [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ] ], x) + (x.合成需要 ? await 名字排([ x.合成需要 ], "合成需要") : "") + (x.碎片 ? await 名字排([ x.碎片 ], "重複時轉換") : "") + await 說明夥伴(x) + await 索引排("珍藏", 清單.filter((o => o.品質 === x.品質 && o.名 !== x._名)), x._名, "同品質") ], [ "升級", () => 升級板(x) ], [ "升星", () => 升星板(x) ], ...羈.length ? [ [ "羈絆", () => 羈絆板(羈) ] ] : [], ...(x.傳記 || []).length ? [ [ "傳記", () => 傳記板(x) ] ] : [], [ "獲取", async () => await 獲取頁(x) || '<p class="note">尚未建檔</p>' ], [ "其他", rows([ [ "編號", x => x.id ?? x.編號 ] ], x) ] ];
  }
 });</script></body></html>

@@ -5,14 +5,28 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260558">
-<link rel="stylesheet" href="../活動/活動頁.css?v=202612260558">
+<link rel="stylesheet" href="../共用.css?v=202612260819">
+<link rel="stylesheet" href="../活動/活動頁.css?v=202612260819">
 <style>
+/* 一列兩組(購買獲得/達成贈送、基礎/超值):左右並排,放不下才換行 */
+.two{display:flex;flex-wrap:wrap;gap:var(--sp2) var(--sp4)}
+.two>div{min-width:0}
+.two .note{margin:0 0 4px}
+.lb .r>b small.ln{display:block;margin-left:0}
+/* 限定/消耗/必得/保底:電腦並排成一列,手機兩兩並排 */
+.tops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp4) var(--sp3);margin:0 0 var(--sp4)}
+.tops>section{min-width:0}
+.tops>.full{grid-column:1/-1}
+.tops .grp{margin:0 0 var(--sp2);padding:0;border:0}
+.tops .ls{columns:auto;margin:0}
+@media (min-width:900px){.tops{display:flex;flex-wrap:wrap;gap:var(--sp4) 48px}.tops>.full{flex:0 1 auto}.tops .ls{min-width:260px}}
+/* 機率跟名稱同級 */
+.rate .obj>i{font:500 var(--表字)/1.4 var(--sans);color:var(--fg);font-variant-numeric:tabular-nums}
 .ent{width:44px;height:44px;object-fit:contain;vertical-align:middle;margin-right:var(--sp2)}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260558"></script>
-<script src="../活動/活動頁件.js?v=202612260558"></script>
+<script src="../共用.js?v=202612260819"></script>
+<script src="../活動/活動頁件.js?v=202612260819"></script>
 <script>const 率字 = n => (Number.isInteger(n) ? n : +n.toFixed(2)) + "%";
 
 const 卡 = (o, 附) => o.皮膚 ? 引用塊({
@@ -23,7 +37,7 @@ const 卡 = (o, 附) => o.皮膚 ? 引用塊({
  "頁": "皮膚"
 }) : 物(o, 附);
 
-const 卡排 = async (L, 附) => `<div class="objs fam">${(await Promise.all((L || []).map((o => 卡(o, 附))))).join("")}</div>`;
+const 卡排 = async (L, 附, 樣 = "") => `<div class="objs fam${樣}">${(await Promise.all((L || []).map((o => 卡(o, 附))))).join("")}</div>`;
 
 const 卡列 = async (L, 頭, 取) => `<div class="lb">${(await Promise.all(L.map((async o => `<div class="r"><b>${esc(頭(o))}</b>${await 取(o)}</div>`)))).join("")}</div>`;
 
@@ -36,37 +50,60 @@ const 錢價 = v => {
  }) : v;
 };
 
+const 排機率 = L => {
+ const 低 = {};
+ for (const o of L) 低[o.名] = Math.min(低[o.名] ?? 999, o.機率 ?? 999);
+ return [ ...L ].sort(((a, b) => 低[a.名] - 低[b.名] || (a.名 === b.名 ? 0 : a.名 < b.名 ? -1 : 1) || (a.機率 ?? 999) - (b.機率 ?? 999)));
+};
+
+const 段 = (名, h, 樣 = "") => `<section class="${樣}">${標(名)}${h}</section>`;
+
 const 表格 = (頭, 列) => `<table class="aff"><thead><tr>${頭.map((t => `<th>${esc(t)}</th>`)).join("")}</tr></thead><tbody>${列.map((r => `<tr>${r.map((c => `<td>${c}</td>`)).join("")}</tr>`)).join("")}</tbody></table>`;
 
 async function 招募頁(z) {
- let h = 標(z.主打標) + await 卡排(z.主打) + 標("消耗") + await 卡排([ z.消耗 ], "每次招募");
- if (z.必得) h += 標("每次招募必得") + await 卡排(z.必得);
- if (z.保底) h += 標("保底") + 字列(z.保底);
+ let h = 段(z.主打標, await 卡排(z.主打, null, " rate"), z.主打.length > 1 || z.必得 ? "full" : "") + 段("消耗", await 卡排([ z.消耗 ], "每次招募"));
+ if (z.必得) h += 段("每次招募必得", await 卡排(z.必得));
+ if (z.保底) h += 段("保底", 字列(z.保底), "full");
+ h = `<div class="tops">${h}</div>`;
  if (z.階段機率) h += 標("限定夥伴機率") + 字列(z.階段機率.map((o => [ o.起 ? `連續 ${o.起}～${o.迄} 次未獲得` : `連續 ${o.迄} 次以內未獲得`, 率字(o.機率) ])));
  for (const g of z.內容 || []) h += `<h3 class="grp">${esc(g.品質)} <small>${率字(g.機率)}</small></h3>` + await 卡排(g.列);
  if (z.碎片機率) h += 標("藏品碎片") + 字列(z.碎片機率.map((o => [ o.品質 + " 藏品碎片", 率字(o.碎片) ])));
- if (z.獎勵) h += 標(z.碎片機率 ? "曜晶" : "招募獎勵") + await 卡排(z.獎勵);
+ if (z.獎勵) h += 標(z.碎片機率 ? "曜晶" : "招募獎勵") + await 卡排(排機率(z.獎勵), null, " rate");
  if (z.重複轉換) h += 標("重複獲得時轉換為") + await 卡排(z.重複轉換);
  if (z.推薦珍寶) h += 標("推薦珍寶") + await 卡排(z.推薦珍寶);
- if (z.主打標.startsWith("限定") && !z.獎勵) h += '<p class="note">本期沒有機率與兌換資料</p>';
  return h;
 }
 
 async function 禮包頁(z) {
  let h = "";
- for (const g of z.禮包 || []) h += 標(g.標) + (await Promise.all(g.列.map((async o => `<div class="pt"><h4>${esc(o.名稱)}</h4>` + 字列([ [ "價格", 錢價(o.價格) ], [ "限購", o.限購 ], ...o.購買條件 ? [ [ "購買條件", o.購買條件 ] ] : [] ]) + await 卡排(o.內容) + ((o.條件獎勵 || []).length ? '<p class="note">達成購買條件可另外領取</p>' + await 卡排(o.條件獎勵) : "") + "</div>")))).join("");
+ for (const g of z.禮包 || []) h += 標(g.標) + `<div class="lb">${(await Promise.all(g.列.map((async o => {
+  const 贈 = (o.條件獎勵 || []).length;
+  return `<div class="r"><b>${esc(o.名稱)}<small>${esc(錢價(o.價格))}</small><small>${esc(String(o.限購).replace(/^(\D+?) (\d)/, "$1限購 $2"))}</small>${o.購買條件 ? `<small class="ln">達成條件：${esc(o.購買條件)}</small>` : ""}</b>` + (贈 ? `<div class="two"><div><p class="note">購買獲得</p>${await 卡排(o.內容)}</div><div><p class="note">達成贈送</p>${await 卡排(o.條件獎勵)}</div></div>` : await 卡排(o.內容)) + "</div>";
+ })))).join("")}</div>`;
  const w = z.週卡;
  if (w) h += 標(w.名稱) + 字列([ [ "檔期", w.檔期 ], [ w.禮包, 錢價(w.價格) ] ]) + '<p class="note">購買後立刻領取</p>' + await 卡排(w.內容) + 標("完成目標累計可獲得") + await 卡列(w.目標, (o => o.條件), (async o => `<div class="objs fam">${(await Promise.all([ ...o.獎勵.map((p => 卡(p))), ...o.購買後.map((p => 卡(p, "購買後"))) ])).join("")}</div>`));
  return h;
 }
 
+const 達成列 = async L => L.some((o => o.獎勵.length > 3)) ? 卡列(L, (o => "招募 " + o.次數 + " 次"), (o => 卡排(o.獎勵))) : `<div class="lb sh"${名寬(L.map((o => "招募 " + o.次數 + " 次")))}>${(await Promise.all(L.map((async o => `<div class="r"><b>${esc("招募 " + o.次數 + " 次")}</b><div class="prs">${(await Promise.all(o.獎勵.map((async p => p.皮膚 ? `<span class="pr">${await 卡(p)}<small>皮膚</small></span>` : 小卡(p))))).join("")}</div></div>`)))).join("")}</div>`;
+
+const 期限購 = L => L.map((o => /^\d+$/.test(o.限購) ? Object.assign({}, o, {
+ "限購": `每期 ${o.限購} 次`
+}) : o));
+
 async function 招募分頁(x) {
  const z = x.招募, 頁 = [ [ "招募", await 招募頁(z) ] ];
- if (z.達成) 頁.push([ "達成獎勵", 標("達成獎勵") + await 卡列(z.達成, (o => "招募 " + o.次數 + " 次"), (o => 卡排(o.獎勵))) ]);
- if (z.兌換) 頁.push([ "兌換商城", 標("兌換商城") + await 商品格(z.兌換) ]);
+ if (z.達成) 頁.push([ "達成獎勵", 標("達成獎勵") + await 達成列(z.達成) ]);
+ if (z.兌換) 頁.push([ "兌換商城", 標("兌換商城") + await 商品格(期限購(z.兌換)) ]);
  if (z.禮包 || z.週卡) 頁.push([ "禮包", await 禮包頁(z) ]);
  return 頁;
 }
+
+const 分區名 = {
+ "冠世風華": "冠世風華（UR 限定夥伴與寵物）",
+ "限定夥伴招募": "限定夥伴招募（SSR）",
+ "限定寵物招募": "限定寵物招募（SSR）"
+};
 
 const 入口圖 = n => window.素材基底 + "招募/入口/" + encodeURIComponent(n) + ".png";
 
@@ -79,7 +116,8 @@ window.活動頁設定 = {
  "有機制": () => false,
  "有系列": () => false,
  "加分頁": 招募分頁,
- "資訊附加": x => x.入口 ? 標("遊戲入口") + `<p class="note"><img class="ent" src="${入口圖(x.入口)}" alt="">${esc(x.入口)}</p>` : "",
+ "檔期": x => x.檔期 || (x.登場 ? x.登場 + " 更新後登場" : null),
+ "資訊附加": x => x.入口 ? 標("遊戲入口") + `<div class="objs fam"><span class="obj"><span class="rfi bare raw"><img src="${入口圖(x.入口)}" alt=""></span><b>${esc(x.入口)}</b></span></div>` : "",
  "不列": [ "規則鍵", "數值", "獎勵", "商品", "活動資源" ]
 };
 
@@ -89,7 +127,7 @@ window.活動頁設定 = {
  window.活動頁設定.名稱表 = Object.fromEntries(L.map((o => [ o.名, o.名稱 ])));
  window.活動頁設定.清單分區 = [ ...new Set(L.map((o => o.入口 || o.類型))) ].map((t => {
   const g = L.filter((o => (o.入口 || o.類型) === t));
-  return [ t, g.map((o => o.名)), g[0].入口 ? 入口圖(t) : null ];
+  return [ 分區名[t] || t, g.map((o => o.名)), g[0].入口 ? 入口圖(t) : null ];
  }));
  const s = document.createElement("script");
  s.src = "../活動/活動頁.js" + (window._頁版 || "");
