@@ -126,8 +126,8 @@ select{width:100%;height:44px;padding:0 12px;border-radius:10px;border:1px solid
       <div class="foot"><button class="btn" id="playBtn"></button><button class="txt" id="restart">換一張截圖</button></div>
     </div></div></section>
 </div>
-<script src="levels.js?v=202612261827"></script>
-<script src="engine.js?v=202612261827"></script>
+<script src="levels.js?v=202612261853"></script>
+<script src="engine.js?v=202612261853"></script>
 <script>"use strict";
 
 const $ = id => document.getElementById(id);
@@ -404,7 +404,16 @@ async function 解() {
  moves = fast || solve(perm.slice(), cols, rows);
  if (!moves) return "算不出步驟，請重新對準，或換一張更清楚的截圖。";
  const chk = perm.slice();
- for (const m of moves) applyGrab(chk, cols, rows, m.from, m.to);
+ let 補 = 0, k = 0;
+ while (k < moves.length && applyGrab(chk, cols, rows, moves[k].from, moves[k].to)) k++;
+ moves.length = k;
+ if (!isSolved(chk)) {
+  const more = solve(chk.slice(), cols, rows);
+  if (!more) return "算不出步驟，請重新對準，或換一張更清楚的截圖。";
+  補 = more.length;
+  moves = moves.concat(more);
+  for (const m of more) applyGrab(chk, cols, rows, m.from, m.to);
+ }
  window.__xd = {
   levelId: lv.id,
   cols: cols,
@@ -413,7 +422,8 @@ async function 解() {
   moves: moves.length,
   fast: !!fast,
   bw: solveFast.lastBW,
-  solved: isSolved(chk)
+  solved: isSolved(chk),
+  "補": 補
  };
  curLevel = lv;
  msg("");
