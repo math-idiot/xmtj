@@ -247,6 +247,76 @@ const solveA = function() {
   wkey[N] = -1;
   const comp = new Int16Array(N), csize = new Int16Array(N), cseed = new Int16Array(N), stack = new Int16Array(N), cE = new Int16Array(N), cS = new Int16Array(N);
   let ncomp = 0, exU = 0, exMaxNH = 0;
+  const kc = new Int16Array(1100), KG = new Int32Array(N + 2);
+  let kcOn = false, wKn = 0, tKc = 0, fKc = 0;
+  function kcD(a, b, m) {
+   let c = kc[a], d = KG[c - m] - KG[c];
+   if (wKn) d -= wKn * m * (kc[a - 32] + kc[a + 32] + kc[a - 1] + kc[a + 1]);
+   kc[a] = c - m;
+   c = kc[b];
+   d += KG[c + m] - KG[c];
+   if (wKn) d += wKn * m * (kc[b - 32] + kc[b + 32] + kc[b - 1] + kc[b + 1]);
+   kc[b] = c + m;
+   return d;
+  }
+  const regOff = new Int32Array(N), KR = new Int32Array(N + 2);
+  let kr = new Int16Array(0), krOn = false, krSz = 0, krOf = -1;
+  function krSet(a, pw, sz, of) {
+   krOn = !!a;
+   if (!krOn) return;
+   for (let c = 0; c <= N + 1; c++) KR[c] = Math.round(a * Math.pow(c, pw || 2));
+   if (sz === krSz && of === krOf) return;
+   krSz = sz;
+   krOf = of;
+   const nc = Math.ceil((cols + of) / sz), nr = Math.ceil((rows + of) / sz);
+   for (let i = 0; i < N; i++) regOff[i] = 1100 * (((col[i] + of) / sz | 0) + nc * ((row[i] + of) / sz | 0));
+   if (kr.length !== 1100 * nc * nr) kr = new Int16Array(1100 * nc * nr);
+  }
+  function krD(a, p, b, q) {
+   const i = a + regOff[p], j = b + regOff[q];
+   let c = kr[i], d = KR[c - 1] - KR[c];
+   kr[i] = c - 1;
+   c = kr[j];
+   d += KR[c + 1] - KR[c];
+   kr[j] = c + 1;
+   return d;
+  }
+  function krU(a, p, b, q) {
+   kr[a + regOff[p]]++;
+   kr[b + regOff[q]]--;
+  }
+  function kcFull() {
+   if (krOn) {
+    kr.fill(0);
+    let d = 0;
+    for (let i = 0; i < N; i++) {
+     const j = wkey[i] + regOff[i], c = kr[j];
+     d += KR[c + 1] - KR[c];
+     kr[j] = c + 1;
+    }
+    tKc = d;
+    if (!kcOn) return;
+    d = tKc;
+    kc.fill(0);
+    for (let i = 0; i < N; i++) {
+     const b = wkey[i], c = kc[b];
+     d += KG[c + 1] - KG[c];
+     if (wKn) d += wKn * (kc[b - 32] + kc[b + 32] + kc[b - 1] + kc[b + 1]);
+     kc[b] = c + 1;
+    }
+    tKc = d;
+    return;
+   }
+   kc.fill(0);
+   let d = 0;
+   for (let i = 0; i < N; i++) {
+    const b = wkey[i], c = kc[b];
+    d += KG[c + 1] - KG[c];
+    if (wKn) d += wKn * (kc[b - 32] + kc[b + 32] + kc[b - 1] + kc[b + 1]);
+    kc[b] = c + 1;
+   }
+   tKc = d;
+  }
   let tHm = 0, tMan = 0, tEnh = 0, tSnh = 0, tEh = 0, tSh = 0, tH1 = 0, tH2 = 0;
   function load(src, off) {
    for (let i = 0; i < N; i++) {
@@ -448,6 +518,41 @@ const solveA = function() {
     }
     return t;
    }
+   if (kcOn) {
+    let d = kcD(k, nk, t);
+    for (let i = 0; i < nd; i++) {
+     const dv = disp[i];
+     d += kcD(DK[tcell[i] * N + dv], DK[vac[i] * N + dv], 1);
+    }
+    for (let i = 0; i < nd; i++) {
+     const dv = disp[i];
+     kc[DK[tcell[i] * N + dv]]++;
+     kc[DK[vac[i] * N + dv]]--;
+    }
+    kc[k] += t;
+    kc[nk] -= t;
+    fKc = d;
+   } else fKc = 0;
+   if (krOn) {
+    let d = 0;
+    for (let j = 0; j < t; j++) {
+     const gi = grp[j];
+     d += krD(k, gi, nk, gi + shift);
+    }
+    for (let i = 0; i < nd; i++) {
+     const dv = disp[i], a = tcell[i], b = vac[i];
+     d += krD(DK[a * N + dv], a, DK[b * N + dv], b);
+    }
+    for (let j = 0; j < t; j++) {
+     const gi = grp[j];
+     krU(k, gi, nk, gi + shift);
+    }
+    for (let i = 0; i < nd; i++) {
+     const dv = disp[i], a = tcell[i], b = vac[i];
+     krU(DK[a * N + dv], a, DK[b * N + dv], b);
+    }
+    fKc += d;
+   }
    let nL = 0;
    for (let i = 0; i < nd; i++) {
     const c = tcell[i];
@@ -606,6 +711,18 @@ const solveA = function() {
    fH2 = Z2[zp + a] ^ Z2[zq + b] ^ Z2[zp + b] ^ Z2[zq + a];
    const x = ka2 === K0 ? 0 : bigA, y = kb2 === K0 ? 0 : bigB;
    fBig = x > y ? x : y;
+   if (kcOn) {
+    fKc = kcD(ka, ka2, 1) + kcD(kb, kb2, 1);
+    kc[ka]++;
+    kc[ka2]--;
+    kc[kb]++;
+    kc[kb2]--;
+   } else fKc = 0;
+   if (krOn) {
+    fKc += krD(ka, p, ka2, q) + krD(kb, q, kb2, p);
+    krU(ka, p, ka2, q);
+    krU(kb, q, kb2, p);
+   }
    return true;
   }
   const dm = new Int32Array(N * N);
@@ -829,6 +946,12 @@ const solveA = function() {
     }
    }
    const bHm = fHm, bMan = fMan, bEnh = fEnh, bSnh = fSnh, bEh = fEh, bSh = fSh, bH1 = fH1, bH2 = fH2;
+   let bKc = 0;
+   if (kcOn) bKc = kcD(k0, nk, k);
+   if (krOn) for (let j = 0; j < k; j++) {
+    const c = ccell[c0 + j];
+    bKc += krD(k0, c, nk, c + sh);
+   }
    const s3 = ++stamp, es = ++estamp;
    for (let i = 0; i < nd; i++) eFlag[eList[i]] = es;
    for (let i = 0; i < nv; i++) {
@@ -878,12 +1001,46 @@ const solveA = function() {
     fH2 = bH2;
     feat(nd, s3, 1);
     fBig = big;
+    fKc = bKc;
+    if (kcOn) {
+     let dd = 0;
+     for (let i = 0; i < nd; i++) {
+      const e = eOrd[i], dv = dOf[e];
+      dd += kcD(DK[(e + sh) * N + dv], DK[vOrd[i] * N + dv], 1);
+     }
+     for (let i = 0; i < nd; i++) {
+      const e = eOrd[i], dv = dOf[e];
+      kc[DK[(e + sh) * N + dv]]++;
+      kc[DK[vOrd[i] * N + dv]]--;
+     }
+     fKc += dd;
+    }
+    if (krOn) {
+     let dd = 0;
+     for (let i = 0; i < nd; i++) {
+      const e = eOrd[i], dv = dOf[e], a = e + sh, b = vOrd[i];
+      dd += krD(DK[a * N + dv], a, DK[b * N + dv], b);
+     }
+     for (let i = 0; i < nd; i++) {
+      const e = eOrd[i], dv = dOf[e], a = e + sh, b = vOrd[i];
+      krU(DK[a * N + dv], a, DK[b * N + dv], b);
+     }
+     fKc += dd;
+    }
     const g = ccell[c0 + gi];
     nVar++;
     if (emit(g, g + sh)) {
      done = true;
      break;
     }
+   }
+   if (kcOn) {
+    kc[k0] += k;
+    kc[nk] -= k;
+   }
+   if (krOn) for (let j = 0; j < k; j++) {
+    const c = ccell[c0 + j];
+    krU(k0, c, nk, c + sh);
    }
    for (let i = 0; i < nd; i++) {
     const e = eList[i], c = e + sh, d = dOf[e];
@@ -923,6 +1080,109 @@ const solveA = function() {
   let wU = 0, wEnh = 0, wEh = 0, wSnh = 0, wSh = 0, wMan = 0, wNH = 0, wHm = 0, noise = 0, rs = 1;
   let testEmit = null;
   const tmpS = new Int32Array(8192);
+  const candI = new Int16Array(96), candS = new Int32Array(96), kA = new Int16Array(96), kB = new Int16Array(96);
+  let indP = 0, indFree = 0, indMargin = 250;
+  function indPrune(q0, q1) {
+   const m = q1 - q0;
+   if (m < 2) return q1;
+   let smax = -2147483648;
+   for (let x = q0; x < q1; x++) if (qS[x] > smax) smax = qS[x];
+   const lo = smax - indMargin;
+   let nc = 0;
+   for (let x = q0; x < q1; x++) {
+    const sc = qS[x];
+    if (sc < lo) continue;
+    if (nc >= 96) break;
+    let j = nc++;
+    while (j > 0 && candS[j - 1] < sc) {
+     candS[j] = candS[j - 1];
+     candI[j] = candI[j - 1];
+     j--;
+    }
+    candS[j] = sc;
+    candI[j] = x;
+   }
+   let nk = 0;
+   for (let r = 0; r < nc; r++) {
+    const x = candI[r], p1 = qF[x], p2 = qT[x], c1 = col[p1], r1 = row[p1], c2 = col[p2], r2 = row[p2];
+    let keep = true;
+    if (r > indFree) for (let y = 0; y < nk; y++) {
+     const a1 = kA[y], a2 = kB[y];
+     let dc, dr;
+     dc = col[a1] - c1;
+     dr = row[a1] - r1;
+     if (dc >= -1 && dc <= 1 && dr >= -1 && dr <= 1) continue;
+     dc = col[a2] - c1;
+     dr = row[a2] - r1;
+     if (dc >= -1 && dc <= 1 && dr >= -1 && dr <= 1) continue;
+     dc = col[a1] - c2;
+     dr = row[a1] - r2;
+     if (dc >= -1 && dc <= 1 && dr >= -1 && dr <= 1) continue;
+     dc = col[a2] - c2;
+     dr = row[a2] - r2;
+     if (dc >= -1 && dc <= 1 && dr >= -1 && dr <= 1) continue;
+     keep = false;
+     break;
+    }
+    if (keep) {
+     kA[nk] = p1;
+     kB[nk++] = p2;
+    } else qS[x] = -2147483648;
+   }
+   let w2 = q0;
+   for (let x = q0; x < q1; x++) {
+    const sc = qS[x];
+    if (sc === -2147483648) continue;
+    if (sc < lo) {
+     const p1 = qF[x], p2 = qT[x], c1 = col[p1], r1 = row[p1], c2 = col[p2], r2 = row[p2];
+     let keep = true;
+     for (let y = 0; y < nk; y++) {
+      const a1 = kA[y], a2 = kB[y];
+      let dc, dr;
+      dc = col[a1] - c1;
+      dr = row[a1] - r1;
+      if (dc >= -1 && dc <= 1 && dr >= -1 && dr <= 1) continue;
+      dc = col[a2] - c1;
+      dr = row[a2] - r1;
+      if (dc >= -1 && dc <= 1 && dr >= -1 && dr <= 1) continue;
+      dc = col[a1] - c2;
+      dr = row[a1] - r2;
+      if (dc >= -1 && dc <= 1 && dr >= -1 && dr <= 1) continue;
+      dc = col[a2] - c2;
+      dr = row[a2] - r2;
+      if (dc >= -1 && dc <= 1 && dr >= -1 && dr <= 1) continue;
+      keep = false;
+      break;
+     }
+     if (!keep) continue;
+    }
+    if (w2 !== x) {
+     qF[w2] = qF[x];
+     qT[w2] = qT[x];
+     qS[w2] = sc;
+     qH1[w2] = qH1[x];
+     qH2[w2] = qH2[x];
+     qP[w2] = qP[x];
+    }
+    w2++;
+   }
+   return w2;
+  }
+  const g2F = new Int16Array(512), g2T = new Int16Array(512), g2D = new Int8Array(512), imark = new Int32Array(N);
+  let nG2 = 0, eBest = 0, istamp = 0;
+  function indep2() {
+   const s = ++istamp;
+   let c = 0;
+   for (let pass = 0; pass < 2; pass++) for (let i = 0; i < nG2; i++) {
+    if (pass === 0 ? g2D[i] > -3 : g2D[i] <= -3) continue;
+    const a = comp[g2F[i]], b = comp[g2T[i]];
+    if (imark[a] === s || imark[b] === s) continue;
+    imark[a] = s;
+    imark[b] = s;
+    c++;
+   }
+   return c;
+  }
   function emit(f, t) {
    if (testEmit) return testEmit(f, t);
    evals++;
@@ -936,9 +1196,18 @@ const solveA = function() {
    }
    const dU = -fHm - fEnh + fSnh;
    if (dU < 0) {
-    if (dU === -1) eD1++; else if (dU === -2) eD2++; else eD3++;
+    if (dU === -1) eD1++; else {
+     if (dU === -2) eD2++; else eD3++;
+     if (nG2 < 512) {
+      g2F[nG2] = f;
+      g2T[nG2] = t;
+      g2D[nG2++] = dU;
+     }
+    }
+    if (dU < eBest) eBest = dU;
    }
    let sc = eBase + wU * dU + wEnh * fEnh + wEh * fEh + wSnh * fSnh + wSh * fSh + wMan * fMan + wHm * fHm + wNH * (fBig > eMx ? fBig : eMx);
+   if (kcOn || krOn) sc += fKc;
    if (noise) {
     rs = rs + 1831565813 | 0;
     let x = Math.imul(rs ^ rs >>> 15, 1 | rs);
@@ -963,20 +1232,62 @@ const solveA = function() {
    allOrth = P.allOrth || 0;
    svMaxK = P.svMaxK || 999;
    svStep = P.svStep || 1;
-   const wD2 = P.wD2 || 0, wD3 = P.wD3 || 0, wD1 = P.wD1 || 0, D2cap = P.D2cap || 99, D3cap = P.D3cap || 99;
+   let wD2 = 0, wD3 = 0, wD1 = 0, D2cap = 99, D3cap = 99, wI2 = 0, I2cap = 99, wBd = 0, wNm = 0;
    bigShift = P.bigShift || 0;
    bigMin = P.bigMin || 12;
    const ext = !!P.ext;
-   wU = P.wU;
-   wEnh = P.wEnh;
-   wEh = P.wEh;
-   wSnh = P.wSnh;
-   wSh = P.wSh;
-   wMan = P.wMan;
-   wNH = P.wNH;
-   wHm = P.wHm || 0;
    noise = P.noise || 0;
    rs = (P.seed || 1) | 0;
+   indP = P.ind || 0;
+   indFree = P.indFree || 0;
+   indMargin = P.indMargin || 250;
+   const setW = Q => {
+    wU = Q.wU;
+    wEnh = Q.wEnh;
+    wEh = Q.wEh;
+    wSnh = Q.wSnh || 0;
+    wSh = Q.wSh || 0;
+    wMan = Q.wMan;
+    wNH = Q.wNH;
+    wHm = Q.wHm || 0;
+    wD2 = Q.wD2 || 0;
+    wD3 = Q.wD3 || 0;
+    wD1 = Q.wD1 || 0;
+    D2cap = Q.D2cap || 99;
+    D3cap = Q.D3cap || 99;
+    wI2 = Q.wI2 || 0;
+    I2cap = Q.I2cap || 99;
+    wBd = Q.wBd || 0;
+    wNm = Q.wNm || 0;
+    wKn = Q.wKn || 0;
+    {
+     const a = Q.wKc || 0, pw = Q.kcPow || 2;
+     for (let c = 0; c <= N + 1; c++) KG[c] = Math.round(a * Math.pow(c, pw));
+     kcOn = !!(a || wKn);
+     krSet(Q.wKr || 0, Q.krPow || 2, Q.krSize || 3, Q.krOff || 0);
+    }
+   };
+   const PH = P.ph || null;
+   let phCur = -2;
+   const phSel = u => {
+    if (!PH) {
+     if (phCur !== -1) {
+      phCur = -1;
+      setW(P);
+     }
+     return;
+    }
+    let k = -1;
+    for (let i = 0; i < PH.length; i++) if (u <= PH[i].u) k = i;
+    if (k === phCur) return;
+    phCur = k;
+    if (k < 0) setW(P); else {
+     const Q = Object.assign({}, P);
+     for (let i = 0; i <= k; i++) Object.assign(Q, PH[i].w);
+     setW(Q);
+    }
+   };
+   phSel(1e9);
    const seen = new Set;
    const topK = P.topK | 0;
    const dPar = [], dFrom = [], dTo = [];
@@ -993,13 +1304,16 @@ const solveA = function() {
     if (exU < nextMinU) nextMinU = exU;
     gen(ext);
     growQ(nq + (nS >> 1) + (nLg >> 1) + nGr + N);
-    eBase = wU * exU + wEnh * tEnh + wEh * tEh + wSnh * tSnh + wSh * tSh + wMan * tMan + wHm * tHm;
+    if (kcOn || krOn) kcFull();
+    eBase = wU * exU + wEnh * tEnh + wEh * tEh + wSnh * tSnh + wSh * tSh + wMan * tMan + wHm * tHm + (kcOn || krOn ? tKc : 0);
     eMx = exMaxNH;
     ePid = pid;
     eD1 = 0;
     eD2 = 0;
     eD3 = 0;
     eSolved = -1;
+    nG2 = 0;
+    eBest = 0;
     const q0 = nq;
     for (let m = 0; m < nS; m += 2) {
      const f = mvS[m], t = mvS[m + 1];
@@ -1008,6 +1322,7 @@ const solveA = function() {
      }
      if (emit(f, t)) return -1 - eSolved;
     }
+    if (indP) nq = indPrune(q0, nq);
     for (let m = 0; m < nLg; m += 2) {
      const f = mvL[m], t = mvL[m + 1];
      if (!doMove(f, t, false)) continue;
@@ -1044,9 +1359,16 @@ const solveA = function() {
      }
      nq = w2;
     }
-    if (wD2 || wD3 || wD1) {
+    if (wD2 || wD3 || wD1 || wI2 || wBd || wNm) {
      const d2 = eD2 > D2cap ? D2cap : eD2, d3 = eD3 > D3cap ? D3cap : eD3;
-     const bonus = wD2 * d2 + wD3 * d3 + wD1 * eD1;
+     let bonus = wD2 * d2 + wD3 * d3 + wD1 * eD1;
+     if (wI2) {
+      const k = indep2();
+      bonus += wI2 * (k > I2cap ? I2cap : k);
+     }
+     if (wBd) bonus -= wBd * eBest;
+     if (wNm) bonus += wNm * (nq - q0);
+     bonus |= 0;
      if (bonus) for (let x = q0; x < nq; x++) qS[x] += bonus;
     }
     return 0;
@@ -1100,8 +1422,10 @@ const solveA = function() {
     const np = nq;
     nq = 0;
     if (!np) return null;
+    if (P.hook) P.hook(depth, np, pF, pT, pS, pP, bSt, bN);
     minU = nextMinU;
     nextMinU = 1e9;
+    phSel(minU);
     const W = Wfn(depth, minU, np / bN, evals, bN) | 0;
     if (W <= 0) {
      if (stats) {
@@ -1260,8 +1584,17 @@ const solveA = function() {
     fEh: fEh,
     fSh: fSh,
     fH1: fH1,
-    fH2: fH2
-   })
+    fH2: fH2,
+    fKc: fKc
+   }),
+   kcFull: kcFull,
+   getKc: () => tKc,
+   setKc: (a, pw, kn) => {
+    wKn = kn || 0;
+    for (let c = 0; c <= N + 1; c++) KG[c] = Math.round(a * Math.pow(c, pw || 2));
+    kcOn = !!(a || wKn);
+   },
+   krSet: krSet
   };
  }
  function hlRefGroup(st, cols, rows, seed) {
@@ -1416,6 +1749,12 @@ const solveA = function() {
   allMin: 6
  };
  var HL_C = {
+  kc: 3,
+  kcMid: 1.5,
+  nhE: 20,
+  u1: .556,
+  u2: .432,
+  u3: .346,
   dl: .97,
   rho: .35,
   radd: .5,
@@ -1452,7 +1791,27 @@ const solveA = function() {
    if (mv && (!best || mv.length < best.length) && hlVerify(init, cols, rows, mv)) best = mv;
   };
   try {
-   const P0 = N <= 16 ? Object.assign({}, HL_P, HL_PS) : HL_P;
+   const P1 = N > 16 && HL_C.kc > 0 && !HL_P.ph && !HL_P.wKc ? Object.assign({}, HL_P, {
+    wKc: HL_C.kc,
+    wNH: HL_C.nhE,
+    ph: [ {
+     u: Math.round(N * HL_C.u1),
+     w: {
+      wKc: HL_C.kcMid
+     }
+    }, {
+     u: Math.round(N * HL_C.u2),
+     w: {
+      wNH: HL_P.wNH
+     }
+    }, {
+     u: Math.round(N * HL_C.u3),
+     w: {
+      wKc: 0
+     }
+    } ]
+   }) : HL_P;
+   const P0 = N <= 16 ? Object.assign({}, P1, HL_PS) : P1;
    if (N > 100) take(hlFallback(init, cols, rows));
    const hard = t0 + budgetMs * 1.05 + 20;
    const s0 = {};
