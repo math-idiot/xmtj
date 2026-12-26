@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="共用.css?v=202612261827">
+<link rel="stylesheet" href="共用.css?v=202612261838">
 <style>
 .hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:12px}
 .hub a{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);text-decoration:none}
@@ -24,7 +24,7 @@
 </style>
 </head><body><div class="page" id="app"></div>
 <script>window.素材基底 = "../素材/";</script>
-<script src="共用.js?v=202612261827"></script>
+<script src="共用.js?v=202612261838"></script>
 <script>(async () => {
  const 預 = await fetch(帶版(基底() + "_首頁清單.json")).then((r => r.ok ? r.json() : null)).catch((() => null));
  if (預 && Array.isArray(預.清單) && 預.清單.length) {
