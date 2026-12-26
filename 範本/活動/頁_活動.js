@@ -31,6 +31,19 @@ const 活動內容 = (() => {
     "限購": o.限購 || "不限"
    }))));
   },
+  "引": async (b, 基) => {
+   const 子 = 基 + "/" + b.夾, d = await 取(子);
+   return 頭(b) + (await Promise.all((d.分頁 || []).flatMap((t => t.組 || [])).map((g => 組畫(g, 子))))).join("");
+  },
+  "鑑": async (b, 基) => 頭(b) + `<div class="tj">${b.項.map((o => {
+   (o.材 || []).forEach(記);
+   return `<div class="t1"><span class="rfi bare"><img src="${基}/${o.圖}" alt="${esc(o.名)}" loading="lazy"></span><div><b>${esc(o.名)}</b><p>${esc(o.文)}</p>${o.材 ? `<div class="prs">${o.材.map(價).join("")}</div>` : ""}</div></div>`;
+  })).join("")}</div>`,
+  "像": (b, 基) => 頭(b) + `<div class="objs fam">${b.項.map((o => `<a class="obj" href="${跨頁(o.引.類, o.引.名)}"><span class="rfi bare"><img src="${基}/${o.圖}" alt="" loading="lazy"></span><b>${esc(o.名)}</b></a>`)).join("")}</div>`,
+  "板": async b => {
+   b.列.forEach((r => r.項.forEach(記)));
+   return 頭(b) + (b.註 ? `<p class="note">${esc(b.註)}</p>` : "") + await 列板(b.列, (r => esc(r.頭) + (r.小 || []).map((t => `<small>${esc(t)}</small>`)).join("")), (r => r.項));
+  },
   "傳": async (b, 基) => {
    const d = await _讀(基 + "/" + b.檔);
    return (b.題 ? 標(b.題) : "") + (await Promise.all(((d || {}).章 || []).map((async c => `<details class="hd"><summary><span class="hd-n">${esc(c.章)}</span><span class="hd-t">${esc(c.章名 || "")}</span></summary><div class="hd-body">${c.獎勵 ? await 卡(c.獎勵) : ""}${劇本(c.逐字稿)}</div></details>`)))).join("");
@@ -44,7 +57,7 @@ const 活動內容 = (() => {
  return {
   async "分頁"(x, 路, 基) {
    const d = await 取(基);
-   return Promise.all((d.分頁 || []).map((async p => [ p.名, 切組(await Promise.all(p.組.map((async g => [ g.名, await 組畫(g, 基) ])))) ])));
+   return Promise.all((d.分頁 || []).map((async p => [ p.名, p.排 ? (await 卡(p.排)).replace('class="objs fam"', 'class="objs fam 子活排"') : 切組(await Promise.all(p.組.map((async g => [ g.名, (p.名 === "兌換商店" && p.組.length === 1 && g.名 !== p.名 ? 標(g.名) : "") + await 組畫(g, 基) ])))) ])));
   },
   async "相關"(x, 路, 基) {
    const L = (await 取(基)).相關 || [];

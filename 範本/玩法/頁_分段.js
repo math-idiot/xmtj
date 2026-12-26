@@ -4,14 +4,17 @@
   const 框 = o.星 ? _框路(o.星, 規) : null;
   return `<span class="obj" title="${esc(o.介紹 || o.名)}"><span class="rfi${框 ? "" : " bare"}"${框 ? ` style="background-image:url('${框}')"` : ""}><img src="${夾}/${o.圖.split("/").map(encodeURIComponent).join("/")}" alt="" loading="lazy"></span><b>${esc(o.名)}</b>${o.附 ? `<i>${esc(o.附)}</i>` : ""}</span>`;
  };
- const 格 = v => v && v.類 ? typeof v.量 === "number" ? 價(v) : `${v.類}|${v.名}|${v.量 || ""}` : esc(v == null ? "" : v);
- const 塊們 = async L => (await Promise.all(L.map(畫))).join("");
+ const 格 = v => Array.isArray(v) ? v.map(格).join(v[0] && v[0].到頁 ? "、" : " → ") : v && v.到頁 ? `${v.到頁}|${v.到組}` : v && v.類 ? typeof v.量 === "number" ? 價(v) : `${v.類}|${v.名}|${v.量 || ""}` : esc(v == null ? "" : v);
+ const 跳 = h => h.replace(/\u0003([^|\u0004]+)\|([^\u0004]+)\u0004/g, ((_, 頁, 組) => `<a class="tl" href="#" data-到頁="${頁}" data-到組="${組}">${組}</a>`));
+ const 塊們 = async L => 跳((await Promise.all(L.map(畫))).join(""));
  async function 畫(s) {
   if (s.標) return 標(s.標);
   if (s.註) return `<p class="note">${esc(s.註)}</p>`;
   if (s.點) return `<ul class="bul">${s.點.map((t => `<li>${esc(t)}</li>`)).join("")}</ul>`;
   if (s.字) return 字列(s.字.map((r => r.map(格))));
   if (s.獎) return 排(s.獎);
+  if (s.介) return `<div class="lb">${(await Promise.all(s.介.map((async o => `<div class="r ti"><div class="objs fam">${await 物(o.物)}</div><p>${esc(o.文)}</p></div>`)))).join("")}</div>`;
+  if (s.板 && s.板.every((o => !o.頭.類 && !o.文 && (o.獎 || []).length))) return 列板(s.板, (o => esc(o.頭) + (o.小 || []).map((t => `<small>${格(t)}</small>`)).join("")), (o => o.獎));
   if (s.板) return `<div class="lb">${(await Promise.all(s.板.map((async o => `<div class="r"><b>${o.頭.類 ? `<div class="objs fam">${await 物(o.頭)}</div>` : esc(o.頭)}${(o.小 || []).map((t => `<small>${格(t)}</small>`)).join("")}</b><div>${o.獎 && o.獎.length ? await 排(o.獎) : ""}${o.文 ? `<p class="note">${esc(o.文)}</p>` : ""}</div></div>`)))).join("")}</div>`;
   if (s.商) return 商品格(s.商);
   if (s.件) return `<div class="sale">${(await Promise.all(s.件.map((async o => `<div class="it"><div class="objs fam">${o.圖卡 ? 圖卡(o.圖卡) : await 物(o.物)}</div><dl>${o.列.map((([k, v]) => `<div><dt>${esc(k)}</dt><dd>${格(v)}</dd></div>`)).join("")}</dl></div>`)))).join("")}</div>`;

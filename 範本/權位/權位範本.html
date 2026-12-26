@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260558">
+<link rel="stylesheet" href="../共用.css?v=202612260819">
 <style>
 .lx summary img{width:32px;height:32px;object-fit:contain;flex:none}
 .lx-n{flex:none;font:400 12px/1.4 var(--mono);color:var(--fg2)}
@@ -13,7 +13,7 @@
 .lx-p{margin:0 0 12px;font-size:14px;line-height:1.75;color:var(--fg2)}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260558"></script>
+<script src="../共用.js?v=202612260819"></script>
 <script>function 條件列(x) {
  const L = x.解鎖條件細項 || [];
  if (!L.length) return x.解鎖條件;
@@ -89,7 +89,7 @@ async function 歷練等級頁(x) {
    const t = String(s).replace(/<[^>]*>/g, "");
    return !(x.獎勵 || []).some((a => t.includes("獎勵" + a.名稱 + a.數量)));
   }));
-  return [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "解鎖條件", 條件列 ], [ "內務府庫", 存款列 ], [ "事件技能欄位", x => x.事件技能欄位 != null ? x.事件技能欄位 + " 格（裝配歷練技能用）" : null ], [ "登入廣播", x => x.登入廣播 ] ], x) + `<h3 class="grp">徽章</h3><div class="objs fam">${await 引用塊({
+  return [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "顯示字樣", x => x.名牌字 && x.名牌字 !== x.名稱 ? x.名牌字 + "（宮牌、聊天頻道）" : null ], [ "解鎖條件", 條件列 ], [ "內務府庫", 存款列 ], [ "事件技能欄位", x => x.事件技能欄位 != null ? x.事件技能欄位 + " 格（裝配歷練技能用）" : null ], [ "登入廣播", x => x.登入廣播 ] ], x) + `<h3 class="grp">徽章</h3><div class="objs fam">${await 引用塊({
    "類": "權位",
    "名": x._名,
    "樣式": "徽章",
@@ -105,6 +105,6 @@ async function 歷練等級頁(x) {
   }))), "獎勵") + await 引用排((x.開放地圖 || []).map((名 => ({
    "類": "歷練",
    "名": 名
-  }))), "開放歷練地圖") ], [ "歷練等級", () => 歷練等級頁(x) ], [ "全部階級", () => 索引排("權位", 階, x._名, "全部") ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "名牌圖號", x => x.名牌圖號 ], [ "徽章圖號", x => x.徽章圖號 ], [ "名牌品階", x => x.名牌品階 ] ], x) ] ];
+  }))), "開放歷練地圖") ], [ "歷練等級", () => 歷練等級頁(x) ], [ "全部", () => 索引排("權位", 階, x._名, "全部") ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "名牌圖號", x => x.名牌圖號 ], [ "徽章圖號", x => x.徽章圖號 ], [ "名牌品階", x => x.名牌品階 ] ], x) ] ];
  }
 });</script></body></html>

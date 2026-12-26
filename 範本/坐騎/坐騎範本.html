@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612260558">
+<link rel="stylesheet" href="../共用.css?v=202612260819">
 <style>
 /* 技能表:兩個數字欄固定寬、同頁每張表一樣,其餘給效果(玩家檢視 2026-12-26) */
 .panel .aff.skt{width:100%;max-width:none;table-layout:fixed}
@@ -14,6 +14,22 @@
 .aff.skt th:nth-child(2){width:74px}
 .aff.skt th:nth-child(3){width:auto}
 .aff.skt td:nth-child(3){text-align:left;overflow-wrap:anywhere}
+/* 手機:等級與階併成左邊一窄欄,寬度留給說明(玩家檢視 2026-12-26) */
+@media (max-width:720px){
+.panel .aff.skt,.aff.skt tbody{display:block}
+.aff.skt thead{display:none}
+.aff.skt tr{display:grid;grid-template-columns:4em minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:var(--sp3);padding:var(--列白) 0;border-bottom:1px solid var(--line2)}
+.aff.skt td{display:block;padding:0;border:0}
+.aff.skt td:nth-child(2){grid-area:1/1;font-weight:500;color:var(--fg)}
+.aff.skt td:nth-child(2)::before{content:"Lv."}
+.aff.skt td:nth-child(1){grid-area:2/1;font-size:12px;color:var(--fg2)}
+.aff.skt td:nth-child(1):not(:empty)::before{content:""}
+.aff.skt td:nth-child(1):not(:empty)::after{content:" 階"}
+.aff.skt td:nth-child(3){grid-area:1/2/span 2/auto}
+}
+.aff.skt em{font-style:normal;font-weight:500;color:var(--fg)}
+/* 拉桿下面的門檻表、小標、說明跟拉桿同寬置中(玩家檢視 2026-12-26) */
+.panel:has(>.rgbox)>:is(.aff,.grp,.note,.rows,details){width:100%;max-width:620px;margin-left:auto;margin-right:auto}
 /* 各階加成:屬性名只在表頭一次,底下純數字。手機五個屬性也排得下(表頭折兩行) */
 .panel .aff.stg{width:100%;max-width:760px;table-layout:fixed}
 .aff.stg th,.aff.stg td{width:auto;padding:8px 0 8px 6px;text-align:right;white-space:nowrap;vertical-align:bottom;font-variant-numeric:tabular-nums}
@@ -27,7 +43,7 @@
 .ats i{white-space:nowrap}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612260558"></script>
+<script src="../共用.js?v=202612260819"></script>
 <script>let _升;
 
 async function 升級表() {
@@ -111,6 +127,14 @@ async function 升級板(x) {
 
 const 去標 = s => String(s || "").replace(/#([^#|]*)\|\d+#/g, "$1");
 
+const _數 = /\d+(?:\.\d+)?%?/g;
+
+function 標變(字, 底) {
+ const h = rich(字), 原 = rich(底 || "").match(_數) || [];
+ let i = 0;
+ return 字 === 底 || (h.match(_數) || []).length !== 原.length ? h : h.replace(_數, (n => n === 原[i++] ? n : `<em>${n}</em>`));
+}
+
 async function 技能板(x) {
  const a0 = x.技能 || [];
  if (!a0.length) return "";
@@ -132,14 +156,32 @@ async function 技能板(x) {
    im.src = u;
   }));
   const 梯 = sk.階梯 || [];
-  return `<h3 class="grp skrow">${有 ? `<img class="skico" src="${u}" alt="">` : ""}<span>${esc(sk.名稱)}</span></h3>` + (sk.定位 ? `<p class="note">${esc(sk.定位)}</p>` : "") + (梯.length ? `<table class="aff skt"><thead><tr><th>階</th><th>技能等級</th><th>效果</th></tr></thead><tbody>${梯.map((n => `<tr><td>${階映[n.級] != null ? 階映[n.級] : ""}</td><td>${n.級}</td><td>${rich(去標(n.說明 || n.節點效果))}</td></tr>`)).join("")}</tbody></table>` : `<p class="desc">${rich(去標(sk.說明))}</p>`);
+  return `<h3 class="grp skrow">${有 ? `<img class="skico" src="${u}" alt="">` : ""}<span>${esc(sk.名稱)}</span></h3>` + (sk.定位 ? `<p class="note">${esc(sk.定位)}</p>` : "") + (梯.length ? `<table class="aff skt"><thead><tr><th>階</th><th>技能等級</th><th>效果</th></tr></thead><tbody>${梯.map((n => `<tr><td>${階映[n.級] != null ? 階映[n.級] : ""}</td><td>${n.級}</td><td>${標變(去標(n.說明 || n.節點效果), 去標(梯[0].說明 || 梯[0].節點效果))}</td></tr>`)).join("")}</tbody></table>` : `<p class="desc">${rich(去標(sk.說明))}</p>`);
  })))).join("") + (x.坐騎技能 || []).map((s => `<h3 class="grp">${esc(s.名稱)}</h3><p class="desc">${esc(s.說明)}</p>`)).join("");
 }
+
+async function 取得字(x) {
+ const d = await _讀(基底() + "_關聯/依目標/坐騎/" + encodeURIComponent(x._名) + ".json"), 給 = ((d || {}).給 || []).filter((r => r.來源));
+ const 首 = 給.find((r => r.方式 !== "遊戲標示")) || 給[0];
+ if (!x.取得方式 && !首) return 沒來源;
+ if (!首) return esc(x.取得方式);
+ const 到 = await 改連(首.來源) || 首.來源, 上 = await _上站類();
+ const 有 = 到.名 && (!上 || !上.size || 上.has(到.類)) && await 類資料(到.類, 到.名, (await 載協議(到.類) || {}).資料檔);
+ const 字 = esc(x.取得方式 || 到.名);
+ return 有 ? `<a class="lk" href="${跨頁(到.類, 到.名)}">${字}</a>` : 字;
+}
+
+const 沒來源 = "遊戲內未標示取得途徑";
 
 開範本({
  "類別": "坐騎",
  "品質為稀有": true,
  "抬頭樣式": "立繪",
  "副標": x => [ x.限定 ? "限定" : null ],
- "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "啟動屬性", x => x.啟動屬性 ], [ "取得方式", x => x.取得方式 ], [ "限定", x => x.限定 === true ? "是" : x.限定 === false ? "否" : null ] ], x) + await 索引排("坐騎", 清單.filter((o => o.品質 === x.品質 && o.名 !== x._名)), x._名, "同品質") ], [ "升級", () => 升級板(x) ], [ "技能", () => 技能板(x) ], [ "獲取", async () => await 獲取頁(x) || '<p class="note">尚未建檔</p>' ], [ "其他", rows([ [ "編號", x => x.id ?? x.編號 ], [ "動畫", x => (x.全部動作 || []).map((a => a.狀態)).join("、") || null ] ], x) ] ]
+ "分頁": async (x, 清單) => {
+  const 取 = await 取得字(x);
+  return [ [ "資訊", rows([ [ "品質", x => `${稀有字(x.品質)}(${x.品質})` ], [ "說明", x => x.說明 ], [ "啟動屬性", x => x.啟動屬性 ], [ "取得方式", () => ({
+   html: 取
+  }) ], [ "限定", x => x.限定 === true ? "是" : x.限定 === false ? "否" : null ] ], x) + await 索引排("坐騎", 清單.filter((o => o.品質 === x.品質 && o.名 !== x._名)), x._名, "同品質") ], [ "升級", () => 升級板(x) ], [ "技能", () => 技能板(x) ], [ "獲取", async () => await 獲取頁(x) || `<p class="desc">${沒來源}</p>` ], [ "其他", rows([ [ "編號", x => x.id ?? x.編號 ], [ "動畫", x => (x.全部動作 || []).map((a => a.狀態)).join("、") || null ] ], x) ] ];
+ }
 });</script></body></html>

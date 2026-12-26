@@ -72,7 +72,11 @@ a{color:inherit;text-decoration:none}
 
 
 
-.tabwrap{border-bottom:2px solid var(--line);margin:0 0 var(--sp4)}
+.tabwrap{border-bottom:2px solid var(--line);margin:0 0 var(--sp4);position:relative}
+
+.tabwrap::after{content:"›";position:absolute;right:0;top:0;bottom:0;width:44px;display:none;align-items:center;justify-content:flex-end;
+  font:500 20px/1 var(--sans);color:var(--fg2);pointer-events:none;background:linear-gradient(90deg,transparent,var(--bg) 62%)}
+.tabwrap.more::after{display:flex}
 .tabs{display:flex;gap:var(--sp5);margin-bottom:-2px;overflow-x:auto;
   scrollbar-width:none;-ms-overflow-style:none}
 .tabs::-webkit-scrollbar{display:none}
@@ -310,7 +314,7 @@ a.end:hover b{color:var(--fg)}
 
 
 .obj>u{text-decoration:none;font:500 13px/1.3 var(--mono);color:var(--fg);text-align:center}
-.obj>i{font-style:normal;font:400 10px/1.3 var(--mono);color:var(--fg3);text-align:center}
+.obj>i{font-style:normal;font:400 12px/1.4 var(--sans);color:var(--fg3);text-align:center}
 .obj.minus>u{color:#c0552f}
 
 .rfi.sml img{max-width:62%;max-height:62%;image-rendering:-webkit-optimize-contrast}
@@ -828,3 +832,11 @@ a.lk:hover{text-decoration-color:currentColor}
 .rfi.wd{width:100%;height:auto;aspect-ratio:5/2}
 .rfi.wd img{width:100%;height:100%;object-fit:contain}
 .objs.srcl .obj>.rfi.wd{width:calc(var(--圖中) * 2.2);height:auto}
+
+
+.objs.srcl>.srcm{border-bottom:1px solid var(--line2);padding-bottom:8px}
+.objs.srcl>.srcm>.obj{border-bottom:0}
+.srcm dl{margin:0 6px;padding-left:calc(var(--圖中) + 14px)}
+.srcm dl>div{display:flex;justify-content:space-between;gap:14px;padding:3px 0;font-size:13.5px;line-height:1.6;border-top:1px solid var(--line2)}
+.srcm dt{color:var(--fg2)}
+.srcm dd{margin:0;color:var(--fg);font-variant-numeric:tabular-nums;white-space:nowrap}

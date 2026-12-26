@@ -144,7 +144,8 @@ a.sub:hover{border-color:var(--q)}
 .sale .it{display:grid;grid-template-columns:var(--格寬) minmax(0,1fr);gap:var(--sp4);align-items:center;padding:var(--sp3) 0;border-bottom:1px solid var(--line2)}
 .sale .objs.fam{margin:0}
 .sale dl{margin:0}
-.sale dl>div{display:grid;grid-template-columns:5em minmax(0,1fr);align-items:center;gap:var(--sp3);padding:3px 0;font-size:14px;line-height:1.6}
+.sale dl{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:var(--sp3)}
+.sale dl>div{display:grid;grid-template-columns:subgrid;grid-column:1/-1;align-items:center;padding:3px 0;font-size:14px;line-height:1.6}
 .sale dt{flex:none;color:var(--fg3)}
 .sale dd{margin:0;color:var(--fg);font-variant-numeric:tabular-nums}
 
@@ -313,3 +314,8 @@ h2.grp{font:500 18px/1.5 var(--serif);color:var(--fg)}
 .bnrs.cap .bnr{color:var(--fg);text-decoration:none;text-align:center;border-radius:0;align-self:end}
 .bnrs.cap .bnr span{display:block}
 .bnrs.cap .bnr b{display:block;margin-top:6px;font:500 14px/1.5 var(--sans)}
+
+
+.objs.fam.子活排{--圖標:108px;--格寬:132px;gap:var(--sp4) var(--格距);justify-content:flex-start;padding:var(--sp3) 0}
+.objs.fam.子活排 .obj>b{font-size:15px;color:var(--fg)}
+@media (max-width:720px){.objs.fam.子活排{--圖標:84px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp4) 4px}.objs.fam.子活排 .obj{width:auto}}

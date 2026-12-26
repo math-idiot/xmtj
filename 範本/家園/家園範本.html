@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家園 · 巡夢圖鑑</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../共用.css?v=202612260819">
+<link rel="stylesheet" href="../活動/活動頁.css?v=202612260819">
+</head><body><div class="page" id="app"></div>
+<script src="../共用.js?v=202612260819"></script>
+<script src="../活動/活動頁件.js?v=202612260819"></script>
+<script>const 各頁 = [ "種植", "家具商店", "貓貓遊商", "家園任務", "家園技能" ];
+
+const 自頁 = [ "家園首頁", "種植" ];
+
+const 註 = t => `<p class="note">${esc(t)}</p>`;
+
+const 連頁 = t => esc(t).replace(/家園任務|貓貓遊商|家具商店|家園技能/g, (m => `<a class="tl" href="${跨頁("家園", m)}">${m}</a>`));
+
+const 點 = L => `<ul class="bul">${L.map((t => `<li>${連頁(t)}</li>`)).join("")}</ul>`;
+
+const 家具卡 = () => `<a class="obj" href="../${encodeURIComponent("家具")}/${encodeURIComponent(_靜態() ? "清單.html" : "家具範本.html")}"><span class="rfi bare raw"><img src="${window.素材基底}${encodeURIComponent("家園")}/${encodeURIComponent("家具入口.png")}" alt=""></span><b>家具</b></a>`;
+
+玩法頁.家具商店 = {
+ "分頁": async (x, 基) => {
+  const d = await _讀(基 + "/商品.json");
+  return [ [ "商品", 切組(await Promise.all(d.分頁.map((async g => [ g.名, 註("家園 " + g.名 + "解鎖，每件限購 1 次。") + await 商品格(g.商品.map((o => ({
+   "物": o.物,
+   "價": o.價
+  })))) ])))) ] ];
+ }
+};
+
+玩法頁.貓貓遊商 = {
+ "分頁": async (x, 基) => {
+  const d = await _讀(基 + "/商品.json");
+  return [ [ "商品", 切組(await Promise.all([ "道具", "家具" ].map((async k => [ k, 註("每次隨機攜帶 3 件，每件限購 1 次。") + await 商品格(d.商品.filter((o => o.類別 === k)).map((o => ({
+   "物": o.物,
+   "價": o.價
+  })))) ])))) ] ];
+ },
+ "資訊": async (x, 基) => {
+  const d = await _讀(基 + "/商品.json");
+  return 標("到訪") + 字列([ [ "到訪時段", d.到訪時段 ], [ "到訪次數", "每日 1 次" ] ]);
+ }
+};
+
+玩法頁.家園任務 = {
+ "分頁": async (x, 基) => {
+  const d = await _讀(基 + "/任務.json");
+  return [ [ "任務", 切組(await Promise.all(d.章節.map((async c => [ "第 " + c.章 + " 章 " + c.名, 標("章節獎勵") + await 列板([ c ], (() => "完成全部任務"), (o => o.獎勵)) + 標("任務") + await 列板(c.任務, (o => esc(o.內容)), (o => o.獎勵)) ])))) ] ];
+ }
+};
+
+玩法頁.家園技能 = {
+ "分頁": async (x, 基) => {
+  const d = await _讀(基 + "/技能.json");
+  const 效 = t => t.replace(/^裝配技能時[，,]/, "").replace(/家裝幣/g, "家園幣");
+  const 列 = async o => {
+   const a = await _讀(window.素材基底 + "能力/" + encodeURIComponent(o.物.名) + "/資料.json"), L = (a && a.等級 || []).filter((q => q.效果));
+   const 段 = L.length > 1 ? [ L[0], L[L.length - 1] ] : L;
+   return `<div class="r ti"><div class="objs fam">${await 物(o.物, null, {
+    "顯名": false,
+    "顯類型": false
+   })}</div><div><h4>${esc(o.物.名)}</h4>${段.length ? 段.map((q => `<p>${段.length > 1 ? q.級 + " 級：" : ""}${esc(效(q.效果))}</p>`)).join("") : `<p>${esc(效(o.效果 || ""))}</p>`}</div></div>`;
+  };
+  return [ [ "技能", (await Promise.all([ ...new Set(d.技能.map((o => o.獲取))) ].map((async g => 標(g) + `<div class="lb">${(await Promise.all(d.技能.filter((o => o.獲取 === g)).map(列))).join("")}</div>`)))).join("") ] ];
+ }
+};
+
+const 取頁 = 路徑 => 玩法頁[路徑[0] || "家園首頁"];
+
+async function 資訊尾(x, 路徑, 基) {
+ const p = 取頁(路徑);
+ return (p && p.資訊 ? await p.資訊(x, 基) : "") + (x.進入位置 ? 標("進入位置") + 註(x.進入位置) : "") + (x.使用貨幣 ? 標("使用貨幣") + await 排(x.使用貨幣) : "");
+}
+
+window.活動頁設定 = {
+ "根類": "家園",
+ "目錄": 各頁,
+ "預設": "",
+ "根名": "家園",
+ "類型預設": () => "家園",
+ "加分頁": async (x, 路徑, 基) => {
+  const p = 取頁(路徑);
+  return p && p.分頁 ? p.分頁(x, 基) : [];
+ },
+ "資訊附加": 資訊尾,
+ "規則頁": x => x.規則鍵 ? null : '<p class="note">沒有</p>',
+ "有系列": () => false,
+ "有機制": () => false,
+ "不列": [ "檔期", "規則鍵", "活動資源", "數值", "獎勵", "商品", "依據" ]
+};</script>
+<script>(async () => {
+ await Promise.all(自頁.map(載頁));
+ const s = document.createElement("script");
+ s.src = "../活動/活動頁.js" + (window._頁版 || "");
+ document.body.appendChild(s);
+})();</script>
+</body></html>
