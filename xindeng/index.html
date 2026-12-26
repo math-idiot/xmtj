@@ -126,8 +126,8 @@ select{width:100%;height:44px;padding:0 12px;border-radius:10px;border:1px solid
       <div class="foot"><button class="btn" id="playBtn"></button><button class="txt" id="restart">換一張截圖</button></div>
     </div></div></section>
 </div>
-<script src="levels.js?v=202612261921"></script>
-<script src="engine.js?v=202612261921"></script>
+<script src="levels.js?v=202612262148"></script>
+<script src="engine.js?v=202612262148"></script>
 <script>"use strict";
 
 const $ = id => document.getElementById(id);
@@ -394,8 +394,21 @@ async function 解() {
  perm = hungarian(cost).assign;
  msg("計算步驟中…");
  await new Promise((r => setTimeout(r, 30)));
- let fast = null;
+ let fast = null, 新 = false;
+ const 限時 = N <= 25 ? 400 : N <= 49 ? 900 : 2e3;
  try {
+  const mv = solveA(perm.slice(), cols, rows, 限時);
+  if (mv) {
+   fast = mv.map((m => ({
+    from: m[0],
+    to: m[1]
+   })));
+   新 = true;
+  }
+ } catch (e) {
+  fast = null;
+ }
+ if (!fast) try {
   fast = solveFast(perm.slice(), cols, rows);
   if (fast) fast = postTrim(perm.slice(), fast, cols, rows);
  } catch (e) {
@@ -421,6 +434,7 @@ async function 解() {
   perm: perm.slice(),
   moves: moves.length,
   fast: !!fast,
+  "新": 新,
   bw: solveFast.lastBW,
   solved: isSolved(chk),
   "補": 補
