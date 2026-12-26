@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>心燈解題器 · 巡夢圖鑑</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* 變數與元件照 巡夢圖鑑 範本/共用.css,改色請兩邊一起改 */
+:root{--bg:#f7f4ee;--card:#fdfbf7;--raise:#efe9df;--fg:#1f1b16;--fg2:#5e554a;--fg3:#7b7266;
+  --line:rgba(31,27,22,.08);--line3:rgba(31,27,22,.22);--shadow:0 1px 2px rgba(0,0,0,.05);--q:#b3892f;--err:#a8452f;color-scheme:light;
+  --sans:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+  --serif:"Noto Serif TC",Georgia,"Songti TC",serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);--sp1:4px;--sp2:8px;--sp3:12px;--sp4:20px;--sp5:32px;--sp6:48px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#161513;--card:#1c1a18;--raise:#262421;--fg:#efe9de;--fg2:#aaa398;--fg3:#8a847a;
+  --line:rgba(239,233,222,.08);--line3:rgba(239,233,222,.24);--shadow:none;--err:#e08a74;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#161513;--card:#1c1a18;--raise:#262421;--fg:#efe9de;--fg2:#aaa398;--fg3:#8a847a;
+  --line:rgba(239,233,222,.08);--line3:rgba(239,233,222,.24);--shadow:none;--err:#e08a74;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 var(--sans);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+svg{display:block}a{color:inherit;text-decoration:none}p{margin:0}
+.page{max-width:1040px;margin:0 auto;padding:var(--sp4) max(var(--sp4),env(safe-area-inset-right)) var(--sp6) max(var(--sp4),env(safe-area-inset-left))}
+.bar{display:flex;align-items:center;gap:var(--sp2);min-height:40px;margin-bottom:var(--sp3);font-size:13px;color:var(--fg2)}
+.bar .sp{flex:1}.crumb a:hover{color:var(--fg)}.crumb i{font-style:normal;color:var(--fg3);margin:0 8px}
+.btn{font:400 15px/1 var(--sans);height:44px;padding:0 18px;border-radius:10px;cursor:pointer;border:1px solid var(--line3);background:var(--card);color:var(--fg);
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:border-color .14s var(--ease),background .14s var(--ease),transform .1s var(--ease)}
+.btn:hover{border-color:var(--q)}.btn:active{transform:translateY(1px)}.btn:disabled{opacity:.4;cursor:default;border-color:var(--line3);transform:none}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.main{background:var(--fg);border-color:var(--fg);color:var(--bg);font-weight:500}.btn.main:hover{background:color-mix(in srgb,var(--fg) 88%,var(--q))}
+.btn.th{width:36px;height:36px;padding:0;border-radius:50%;border-color:var(--line);color:var(--fg2)}.btn.th svg{width:18px;height:18px}
+.txt{appearance:none;background:none;border:0;padding:10px 0;font:400 14px/1.4 var(--sans);color:var(--fg2);cursor:pointer;text-decoration:underline;text-decoration-color:var(--line3);text-underline-offset:4px}
+.txt:hover{color:var(--fg)}
+:is(.btn,.txt,a,select,input):focus-visible,#file:focus-visible+.drop{outline:2px solid var(--q);outline-offset:2px;border-radius:8px}
+.vhide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:var(--sp4);box-shadow:var(--shadow);min-width:0}
+/* 抬頭 */
+.head{display:flex;align-items:center;gap:var(--sp4);margin-bottom:var(--sp4)}
+.head img{width:72px;height:72px;object-fit:contain;flex:none}
+.title{margin:0;font:500 34px/1.2 var(--serif)}
+.desc{margin-top:6px;color:var(--fg2);max-width:36em;text-wrap:balance}
+/* 上傳 */
+.drop{display:grid;justify-items:center;gap:6px;padding:64px var(--sp4);border:1px dashed var(--line3);border-radius:14px;background:var(--card);text-align:center;cursor:pointer;
+  transition:border-color .14s var(--ease),background .14s var(--ease)}
+.drop:hover,.drop.hot{border-color:var(--q);background:var(--raise)}
+.drop svg{width:34px;height:34px;color:var(--q);margin-bottom:var(--sp2)}
+.drop b{font:500 20px/1.4 var(--serif)}.drop span{color:var(--fg2);font-size:14px}
+.how{list-style:none;margin:var(--sp4) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp4)}
+.how b{display:block;font:500 15px/1.5 var(--sans)}.how li{color:var(--fg2);font-size:14px}
+/* 左圖右操作;進到對準、解題就收起抬頭,讓圖完整進畫面 */
+body.work2 .head{display:none}
+.work{display:grid;grid-template-columns:auto minmax(280px,1fr);gap:var(--sp5);align-items:start}
+.cv{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--raise);justify-self:center;line-height:0}
+canvas{display:block;max-width:100%;height:auto}
+#shotCv{touch-action:none;cursor:grab;max-height:calc(100dvh - 120px);width:auto}#shotCv:active{cursor:grabbing}
+#boardCv{height:min(calc(100dvh - 120px),800px);width:auto}
+.side{display:grid;gap:var(--sp4);align-content:start}
+.h2{margin:0;font:500 22px/1.35 var(--serif)}.sub{color:var(--fg2)}.side .sub{margin-top:6px}
+.fld{display:grid;gap:8px}.fld>span{display:flex;justify-content:space-between;font-size:14px;color:var(--fg2)}.fld b{font:400 14px/1.6 var(--mono);color:var(--fg)}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:28px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--q) var(--p,50%),var(--line3) var(--p,50%))}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--line3)}input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--q)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--card);border:2px solid var(--q)}
+input[type=range]::-moz-range-thumb{box-sizing:border-box;width:22px;height:22px;border-radius:50%;background:var(--card);border:2px solid var(--q)}
+select{width:100%;height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line3);background:var(--card);color:var(--fg);font:400 16px/1 var(--sans)}
+.row{display:flex;gap:var(--sp2)}.row .btn{flex:1}
+.msg{color:var(--fg2);font-size:14px}.msg.bad{color:var(--err)}
+/* 解題 */
+.cnt{font:500 44px/1 var(--serif);font-variant-numeric:tabular-nums}.cnt small{font:400 16px/1 var(--sans);color:var(--fg2);margin-left:6px}
+.pg{height:4px;border-radius:2px;background:var(--line3);overflow:hidden;margin-top:var(--sp3)}.pg i{display:block;height:100%;width:100%;background:var(--q);transform:scaleX(0);transform-origin:left;transition:transform .2s var(--ease)}
+.ins{font-size:16px;min-height:3.2em}
+.k{display:inline-block;width:15px;height:15px;border-radius:3px;vertical-align:-2px;margin:0 5px;border:3px solid #ffc83d;outline:1px solid var(--line3)}
+.k.to{border:2px dashed var(--fg)}
+.foot{display:flex;justify-content:space-between;gap:var(--sp3);flex-wrap:wrap}
+@media (max-width:760px){
+  .page{padding-top:var(--sp3)}.head{gap:var(--sp3);align-items:flex-start}.head img{width:56px;height:56px}.title{font-size:26px}
+  .how{grid-template-columns:1fr;gap:var(--sp3)}.drop{padding:44px var(--sp4)}
+  .work{grid-template-columns:minmax(0,1fr);gap:var(--sp3)}
+  #shotCv{max-height:calc(100dvh - 440px);min-height:260px}#boardCv{width:100%;height:auto;max-height:calc(100dvh - 250px);width:auto}
+  .side{gap:var(--sp3)}
+  /* 解題時:盤面、說明、按鈕要在同一個畫面 */
+  body.solve .bar{margin-bottom:var(--sp2)}
+  body.solve .page{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  #s3 .top3{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp3)}#s3 .h2{font-size:16px}
+  .cnt{font-size:24px}.cnt small{font-size:14px}.pg{margin-top:0}.ins{font-size:15px;min-height:0}
+  #s3 .act{position:fixed;left:0;right:0;bottom:0;padding:12px max(20px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:var(--bg);border-top:1px solid var(--line);z-index:3}
+  #s3 .act .btn{height:52px}#s3 .act .main{flex:2}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body><div class="page">
+  <div class="bar"><span class="crumb"><a href="../首頁.html">巡夢圖鑑</a><i>/</i><a href="../玩法/清單.html">玩法</a><i>/</i><a href="../玩法/心燈拾夢.html">心燈拾夢</a><i>/</i>解題器</span><span class="sp"></span>
+    <button type="button" class="btn th" id="th" aria-label="切換深淺色"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button></div>
+  <header class="head"><img src="入口圖.png" alt=""><div><h1 class="title">心燈解題器</h1>
+    <p class="desc">上傳心燈拾夢的拼圖截圖，會告訴你每一步要拖哪一塊、拖到哪裡。截圖只在你的裝置上處理，不會上傳。</p></div></header>
+
+  <section id="s1">
+    <input type="file" id="file" accept="image/*" class="vhide">
+    <label class="drop" id="drop" for="file">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7.5 8.5 12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      <b>選擇拼圖截圖</b><span>電腦也可以把圖拖進來，或直接貼上</span></label>
+    <ol class="how">
+      <li><b>截圖</b>開始挑戰後，截下整片打亂的拼圖。</li>
+      <li><b>對準</b>把框對齊拼圖邊緣，會自動認出是哪一關。</li>
+      <li><b>照著拖</b>每一步都標出要拖的塊和目的地。</li>
+    </ol>
+  </section>
+
+  <section id="s2" hidden><div class="work">
+    <div class="cv" id="cropBox"><canvas id="shotCv"></canvas></div>
+    <div class="side panel">
+      <div><h2 class="h2">對準拼圖</h2><p class="sub">拖動圖上的框，蓋住整片拼圖。標題和計時器不要框進去。</p></div>
+      <label class="fld"><span>框的大小<b id="sizeVal">86%</b></span><input type="range" id="sizeSlider" min="30" max="100" value="86"></label>
+      <label class="fld"><span>關卡</span><select id="lvl"><option value="">自動辨識</option></select></label>
+      <p class="msg" id="alignNote" role="status" hidden></p>
+      <div class="row"><button class="btn" id="backTo1">換一張</button><button class="btn main" id="confirmBtn">開始解題</button></div>
+    </div></div></section>
+
+  <section id="s3" hidden><div class="work">
+    <div class="cv"><canvas id="boardCv"></canvas></div>
+    <div class="side panel">
+      <div class="top3"><h2 class="h2" id="detLine"></h2><p class="cnt" style="margin-top:var(--sp2)"><span id="curStep">0</span><small>/ <span id="totStep">0</span> 步</small></p></div>
+      <div class="pg"><i id="pgBar"></i></div>
+      <p class="ins" id="instr" aria-live="polite"></p>
+      <div class="row act"><button class="btn" id="prevBtn">上一步</button><button class="btn main" id="nextBtn">下一步</button></div>
+      <label class="fld"><span>自動播放，每步停留<b><span id="delayVal">1.0</span> 秒</b></span><input type="range" id="delay" min="0.1" max="5" step="0.1" value="1"></label>
+      <div class="foot"><button class="btn" id="playBtn"></button><button class="txt" id="restart">換一張截圖</button></div>
+    </div></div></section>
+</div>
+<script src="levels.js?v=202612261827"></script>
+<script src="engine.js?v=202612261827"></script>
+<script>"use strict";
+
+const $ = id => document.getElementById(id);
+
+const cs = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+let origImg = null, shotImg = null, curLevel = null, perm = null, moves = null, stepState = null, stepIdx = 0;
+
+const crop = {
+ cx: .5,
+ cy: .5,
+ scale: .86
+};
+
+function show(n) {
+ for (const s of [ "s1", "s2", "s3" ]) $(s).hidden = s !== "s" + n;
+ document.body.classList.toggle("work2", n > 1);
+ document.body.classList.toggle("solve", n === 3);
+ window.scrollTo(0, 0);
+}
+
+function msg(t, bad) {
+ const m = $("alignNote");
+ m.hidden = !t;
+ m.textContent = t || "";
+ m.className = "msg" + (bad ? " bad" : "");
+}
+
+const fill = r => r.style.setProperty("--p", (r.value - r.min) / (r.max - r.min) * 100 + "%");
+
+const 色鍵 = "xd_theme";
+
+try {
+ const t = localStorage.getItem(色鍵);
+ if (t) document.documentElement.dataset.theme = t;
+} catch (e) {}
+
+$("th").onclick = () => {
+ const d = document.documentElement, now = d.dataset.theme || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light");
+ d.dataset.theme = now === "dark" ? "light" : "dark";
+ try {
+  localStorage.setItem(色鍵, d.dataset.theme);
+ } catch (e) {}
+};
+
+const 關名 = l => l.type === 2 ? "每日挑戰" : `第${l.order}關 ${l.name}`;
+
+LEVELS.filter((l => l.type === 1)).sort(((a, b) => a.order - b.order)).forEach((l => $("lvl").add(new Option(`${關名(l)}（${l.cols}×${l.rows}）`, l.id))));
+
+$("lvl").add(new Option("每日挑戰（9×9）", "daily"), 1);
+
+$("lvl").onchange = () => {
+ msg("");
+ drawShot();
+};
+
+const loadImage = src => new Promise(((res, rej) => {
+ const im = new Image;
+ im.onload = () => res(im);
+ im.onerror = () => rej(new Error(src));
+ im.src = src;
+}));
+
+$("file").onchange = e => {
+ if (e.target.files[0]) readImg(e.target.files[0]);
+};
+
+[ "dragover", "dragenter" ].forEach((v => $("drop").addEventListener(v, (e => {
+ e.preventDefault();
+ $("drop").classList.add("hot");
+}))));
+
+[ "dragleave", "drop" ].forEach((v => $("drop").addEventListener(v, (e => {
+ e.preventDefault();
+ $("drop").classList.remove("hot");
+}))));
+
+$("drop").addEventListener("drop", (e => {
+ const f = e.dataTransfer.files[0];
+ if (f) readImg(f);
+}));
+
+addEventListener("paste", (e => {
+ if ($("s3").hidden) for (const it of (e.clipboardData || {}).items || []) if (it.type.startsWith("image/")) {
+  readImg(it.getAsFile());
+  break;
+ }
+}));
+
+function readImg(file) {
+ const u = URL.createObjectURL(file);
+ loadImage(u).then((im => {
+  shotImg = im;
+  Object.assign(crop, {
+   cx: .5,
+   cy: .5,
+   scale: .86
+  });
+  $("sizeSlider").value = 86;
+  $("lvl").value = "";
+  msg("");
+  size();
+  show(2);
+  drawShot();
+ })).catch((() => alert("這個檔案不是圖片，請換一張。")));
+}
+
+const 重選 = () => {
+ stopPlay();
+ $("file").value = "";
+ show(1);
+};
+
+$("backTo1").onclick = 重選;
+
+$("restart").onclick = 重選;
+
+const shotCv = $("shotCv"), sctx = shotCv.getContext("2d");
+
+function cropRect() {
+ const cw = shotCv.width, ch = shotCv.height;
+ let h = crop.scale * ch, w = h * BOARD_ASPECT;
+ if (w > cw) {
+  w = cw;
+  h = w / BOARD_ASPECT;
+ }
+ const x = Math.max(0, Math.min(cw - w, crop.cx * cw - w / 2)), y = Math.max(0, Math.min(ch - h, crop.cy * ch - h / 2));
+ return {
+  x: x,
+  y: y,
+  w: w,
+  h: h
+ };
+}
+
+function drawShot() {
+ const k = Math.min(1, 1080 / shotImg.width), W = Math.round(shotImg.width * k), H = Math.round(shotImg.height * k);
+ if (shotCv.width !== W || shotCv.height !== H) {
+  shotCv.width = W;
+  shotCv.height = H;
+ }
+ sctx.drawImage(shotImg, 0, 0, W, H);
+ const r = cropRect(), u = W / 360;
+ sctx.fillStyle = "rgba(18,15,12,.62)";
+ sctx.beginPath();
+ sctx.rect(0, 0, W, H);
+ sctx.rect(r.x, r.y, r.w, r.h);
+ sctx.fill("evenodd");
+ const v = $("lvl").value, g = v === "daily" ? {
+  cols: 9,
+  rows: 9
+ } : byId(v);
+ if (g) {
+  sctx.beginPath();
+  for (let i = 1; i < g.cols; i++) {
+   const x = r.x + r.w * i / g.cols;
+   sctx.moveTo(x, r.y);
+   sctx.lineTo(x, r.y + r.h);
+  }
+  for (let i = 1; i < g.rows; i++) {
+   const y = r.y + r.h * i / g.rows;
+   sctx.moveTo(r.x, y);
+   sctx.lineTo(r.x + r.w, y);
+  }
+  sctx.strokeStyle = "rgba(255,255,255,.6)";
+  sctx.lineWidth = u * .7;
+  sctx.stroke();
+ }
+ sctx.strokeStyle = "#ffc83d";
+ sctx.lineWidth = u * 1.6;
+ sctx.strokeRect(r.x, r.y, r.w, r.h);
+}
+
+function size() {
+ crop.scale = $("sizeSlider").value / 100;
+ $("sizeVal").textContent = $("sizeSlider").value + "%";
+ fill($("sizeSlider"));
+}
+
+$("sizeSlider").oninput = () => {
+ size();
+ drawShot();
+};
+
+let drag = null;
+
+shotCv.addEventListener("pointerdown", (e => {
+ const r = cropRect();
+ crop.cx = (r.x + r.w / 2) / shotCv.width;
+ crop.cy = (r.y + r.h / 2) / shotCv.height;
+ drag = {
+  x: e.clientX,
+  y: e.clientY,
+  cx: crop.cx,
+  cy: crop.cy
+ };
+ shotCv.setPointerCapture(e.pointerId);
+}));
+
+shotCv.addEventListener("pointermove", (e => {
+ if (!drag) return;
+ const b = shotCv.getBoundingClientRect();
+ crop.cx = Math.max(0, Math.min(1, drag.cx + (e.clientX - drag.x) / b.width));
+ crop.cy = Math.max(0, Math.min(1, drag.cy + (e.clientY - drag.y) / b.height));
+ drawShot();
+}));
+
+[ "pointerup", "pointercancel" ].forEach((v => shotCv.addEventListener(v, (() => drag = null))));
+
+$("confirmBtn").onclick = async () => {
+ const b = $("confirmBtn");
+ b.disabled = true;
+ msg("辨識中…");
+ await new Promise((r => setTimeout(r, 30)));
+ try {
+  const err = await 解();
+  if (err) msg(err, true);
+ } catch (e) {
+  console.error(e);
+  msg("讀不出這張圖，請重新對準，或換一張更清楚的截圖。", true);
+ }
+ b.disabled = false;
+};
+
+async function 解() {
+ const v = $("lvl").value;
+ let lv;
+ if (v && v !== "daily") lv = byId(v); else {
+  const det = detectLevel();
+  lv = det.level;
+  if (v === "daily") {
+   if (lv.type !== 2) lv = byId("2000001");
+  } else if (det.margin < 1.3) return "認不出是哪一關。請把框再對準一點，或在上面直接選關卡。";
+ }
+ try {
+  origImg = await loadImage("map_" + lv.id + ".jpg");
+ } catch (e) {
+  return "這一關的原圖載入失敗，請檢查網路後再試一次。";
+ }
+ const cols = lv.cols, rows = lv.rows, N = cols * rows, S = 28, bo = cropToCanvas(cols, rows, S);
+ const oc = document.createElement("canvas");
+ oc.width = cols * S;
+ oc.height = rows * S;
+ oc.getContext("2d", {
+  willReadFrequently: true
+ }).drawImage(origImg, 0, 0, oc.width, oc.height);
+ const fb = cellFeats(bo, cols, rows), fo = cellFeats(oc, cols, rows), cost = [];
+ let amb = 0;
+ for (let p = 0; p < N; p++) {
+  const row = new Array(N);
+  let b1 = Infinity, b2 = Infinity;
+  for (let h = 0; h < N; h++) {
+   const d = ssd(fb[p], fo[h]);
+   row[h] = d;
+   if (d < b1) {
+    b2 = b1;
+    b1 = d;
+   } else if (d < b2) b2 = d;
+  }
+  cost.push(row);
+  if (b2 < b1 * 1.25) amb++;
+ }
+ if (amb > N * .25) return "有些格子分辨不出來，框可能歪了。選好關卡後圖上會出現格線，對齊每一格再試一次。";
+ perm = hungarian(cost).assign;
+ msg("計算步驟中…");
+ await new Promise((r => setTimeout(r, 30)));
+ let fast = null;
+ try {
+  fast = solveFast(perm.slice(), cols, rows);
+  if (fast) fast = postTrim(perm.slice(), fast, cols, rows);
+ } catch (e) {
+  fast = null;
+ }
+ moves = fast || solve(perm.slice(), cols, rows);
+ if (!moves) return "算不出步驟，請重新對準，或換一張更清楚的截圖。";
+ const chk = perm.slice();
+ for (const m of moves) applyGrab(chk, cols, rows, m.from, m.to);
+ window.__xd = {
+  levelId: lv.id,
+  cols: cols,
+  rows: rows,
+  perm: perm.slice(),
+  moves: moves.length,
+  fast: !!fast,
+  bw: solveFast.lastBW,
+  solved: isSolved(chk)
+ };
+ curLevel = lv;
+ msg("");
+ stopPlay();
+ stepState = perm.slice();
+ stepIdx = 0;
+ $("detLine").textContent = 關名(lv);
+ $("totStep").textContent = moves.length;
+ show(3);
+ renderBoard();
+}
+
+const boardCv = $("boardCv"), bctx = boardCv.getContext("2d");
+
+function renderBoard() {
+ const {cols: cols, rows: rows} = curLevel, iw = origImg.naturalWidth, ih = origImg.naturalHeight, IW = 1040, IH = Math.round(IW * ih / iw);
+ if (boardCv.width !== IW || boardCv.height !== IH) {
+  boardCv.width = IW;
+  boardCv.height = IH;
+ }
+ const CW = IW / cols, CH = IH / rows, ow = iw / cols, oh = ih / rows, c = bctx, end = stepIdx >= moves.length;
+ for (let p = 0; p < cols * rows; p++) {
+  const [pc, pr] = rc(p, cols), [hc, hr] = rc(stepState[p], cols);
+  c.drawImage(origImg, hc * ow, hr * oh, ow, oh, pc * CW, pr * CH, CW + .5, CH + .5);
+ }
+ if (!end) {
+  c.beginPath();
+  for (let i = 1; i < cols; i++) {
+   c.moveTo(i * CW, 0);
+   c.lineTo(i * CW, IH);
+  }
+  for (let i = 1; i < rows; i++) {
+   c.moveTo(0, i * CH);
+   c.lineTo(IW, i * CH);
+  }
+  c.strokeStyle = "rgba(0,0,0,.4)";
+  c.lineWidth = 1.5;
+  c.stroke();
+  const m = moves[stepIdx], [fc, fr] = rc(m.from, cols), [tc, tr] = rc(m.to, cols), dC = tc - fc, dR = tr - fr;
+  const src = collectGroup(stepState, cols, rows, m.from), dst = src.map((g => g + dR * cols + dC)), keep = new Set([ ...src, ...dst ]);
+  c.fillStyle = "rgba(18,15,12,.36)";
+  for (let p = 0; p < cols * rows; p++) if (!keep.has(p)) {
+   const [x, y] = rc(p, cols);
+   c.fillRect(x * CW, y * CH, CW + .5, CH + .5);
+  }
+  const 框 = (g, 色, 虛) => {
+   const s = new Set(g);
+   c.beginPath();
+   for (const p of g) {
+    const [x, y] = rc(p, cols), X = x * CW, Y = y * CH;
+    if (!y || !s.has(p - cols)) {
+     c.moveTo(X, Y);
+     c.lineTo(X + CW, Y);
+    }
+    if (y === rows - 1 || !s.has(p + cols)) {
+     c.moveTo(X, Y + CH);
+     c.lineTo(X + CW, Y + CH);
+    }
+    if (!x || !s.has(p - 1)) {
+     c.moveTo(X, Y);
+     c.lineTo(X, Y + CH);
+    }
+    if (x === cols - 1 || !s.has(p + 1)) {
+     c.moveTo(X + CW, Y);
+     c.lineTo(X + CW, Y + CH);
+    }
+   }
+   c.lineCap = "round";
+   c.setLineDash([]);
+   c.strokeStyle = "rgba(18,15,12,.8)";
+   c.lineWidth = 15;
+   c.stroke();
+   c.setLineDash(虛 ? [ 16, 14 ] : []);
+   c.strokeStyle = 色;
+   c.lineWidth = 8;
+   c.stroke();
+   c.setLineDash([]);
+  };
+  框(dst, "#fff", true);
+  框(src, "#ffc83d", false);
+  const x1 = (fc + .5) * CW, y1 = (fr + .5) * CH, x2 = (tc + .5) * CW, y2 = (tr + .5) * CH, a = Math.atan2(y2 - y1, x2 - x1), L = 34, bx = x2 - L * .8 * Math.cos(a), by = y2 - L * .8 * Math.sin(a);
+  for (const [色, w, e] of [ [ "rgba(18,15,12,.8)", 17, 6 ], [ "#ffc83d", 9, 0 ] ]) {
+   c.strokeStyle = c.fillStyle = 色;
+   c.lineWidth = w;
+   c.beginPath();
+   c.moveTo(x1, y1);
+   c.lineTo(bx, by);
+   c.stroke();
+   c.beginPath();
+   c.arc(x1, y1, 11 + e, 0, 7);
+   c.fill();
+   c.beginPath();
+   c.moveTo(x2 + e * 1.6 * Math.cos(a), y2 + e * 1.6 * Math.sin(a));
+   for (const t of [ -.5, .5 ]) c.lineTo(x2 - (L + e) * Math.cos(a + t) - e * 0 * Math.cos(a), y2 - (L + e) * Math.sin(a + t));
+   c.closePath();
+   c.fill();
+  }
+  $("instr").innerHTML = `${src.length > 1 ? `把<span class="k"></span>金框裡的整塊（${src.length} 格會一起動）` : '把<span class="k"></span>金框那一塊'}，拖到<span class="k to"></span>虛線框的位置。`;
+ } else $("instr").textContent = "拼圖完成。";
+ $("curStep").textContent = stepIdx;
+ $("pgBar").style.transform = `scaleX(${moves.length ? stepIdx / moves.length : 1})`;
+ $("prevBtn").disabled = !stepIdx;
+ $("nextBtn").disabled = $("playBtn").disabled = end;
+}
+
+const 走 = m => applyGrab(stepState, curLevel.cols, curLevel.rows, m.from, m.to);
+
+function stepForward() {
+ if (stepIdx >= moves.length) return false;
+ 走(moves[stepIdx++]);
+ renderBoard();
+ return true;
+}
+
+function stepBack() {
+ stopPlay();
+ if (!stepIdx) return;
+ stepIdx--;
+ stepState = perm.slice();
+ for (let k = 0; k < stepIdx; k++) 走(moves[k]);
+ renderBoard();
+}
+
+$("nextBtn").onclick = stepForward;
+
+$("prevBtn").onclick = stepBack;
+
+addEventListener("keydown", (e => {
+ if ($("s3").hidden || /INPUT|SELECT/.test(e.target.tagName)) return;
+ if (e.key === "ArrowRight") stepForward();
+ if (e.key === "ArrowLeft") stepBack();
+}));
+
+let playTimer = null;
+
+const 圖示 = {
+ "播": '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>自動播放',
+ "停": '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg>暫停'
+};
+
+function stopPlay() {
+ clearTimeout(playTimer);
+ playTimer = null;
+ $("playBtn").innerHTML = 圖示.播;
+}
+
+function tick() {
+ playTimer = setTimeout((() => {
+  stepForward();
+  stepIdx < moves.length ? tick() : stopPlay();
+ }), $("delay").value * 1e3);
+}
+
+$("playBtn").onclick = () => {
+ if (playTimer) return stopPlay();
+ $("playBtn").innerHTML = 圖示.停;
+ tick();
+};
+
+$("delay").oninput = () => {
+ $("delayVal").textContent = (+$("delay").value).toFixed(1);
+ fill($("delay"));
+ try {
+  localStorage.setItem("xd_delay", $("delay").value);
+ } catch (e) {}
+};
+
+try {
+ const d = localStorage.getItem("xd_delay");
+ if (d) $("delay").value = d;
+} catch (e) {}
+
+$("delay").oninput();
+
+size();
+
+stopPlay();</script></body></html>
