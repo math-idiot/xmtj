@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612261853">
+<link rel="stylesheet" href="../共用.css?v=202612271236">
 <style>
 /* 技能逐級:左邊等級與第幾階突破解鎖,右邊效果,逐列往下 */
 .pv{list-style:none;margin:0;padding:0}
@@ -15,19 +15,42 @@
 .pv small{display:block;font-size:12px;line-height:1.5;color:var(--fg2)}
 .pv p{margin:0;font-size:14px;line-height:1.7;color:var(--fg2)}
 .pv em{font-style:normal;font-weight:500;color:var(--fg)}
-.pv .me b::after{content:"這隻";margin-left:8px;padding:0 6px;border-radius:4px;background:var(--raise);font-size:12px;font-weight:400;color:var(--fg2)}
+.pv .me b::after{content:"本頁";margin-left:8px;padding:0 6px;border-radius:4px;background:var(--raise);font-size:12px;font-weight:400;color:var(--fg2)}
 .pv.bk{max-width:70ch}
 .pv.bk li{grid-template-columns:132px minmax(0,1fr)}
 /* 拉桿下面的門檻表、小標、說明跟拉桿同寬置中(玩家檢視 2026-12-26) */
 .panel:has(>.rgbox)>:is(.aff,.grp,.note,.rows,details){width:100%;max-width:620px;margin-left:auto;margin-right:auto}
 /* 列表:名字底下寫稀有度,(變異)不拆行 */
 .objs.set .nb{white-space:nowrap}
+/* 手機:110 隻一列 4 個;篩選鈕六顆排同一列(玩家檢視 2026-12-27) */
+@media (max-width:720px){
+.objs.set{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp2) 2px}
+.objs.set>.obj{width:auto;min-width:0;padding:var(--sp1) 0}
+.qf{gap:6px}
+.qf button{padding:6px 10px}
+}
+/* 列裡面放引用卡以外的列:檔期多段時逐行 */
+.rows+.objs.srcl{margin-top:var(--sp3)}
+/* 拉桿上方不再放「Lv.N」(下面那行已寫級距),空的圖示格收掉(玩家檢視 2026-12-27) */
+.rgtop .rgicon:empty{display:none}
+/* 拉桿的材料格收窄:四種靈果在手機排同一列,不落單(玩家檢視 2026-12-27) */
+.rgbox .objs.fam:has(>.obj:nth-child(4)){gap:var(--sp2) 4px}
+.rgbox .objs.fam:has(>.obj:nth-child(4)) .obj{flex-basis:var(--格中);width:var(--格中);padding-left:2px;padding-right:2px}
+@media (max-width:720px){.rgbox .objs.fam:has(>.obj:nth-child(4)){column-gap:2px}}
+/* 屬性一項一列:名稱靠左、值緊跟著靠左,從同一條線開始(玩家檢視 2026-12-27) */
+.panel .ats{grid-template-columns:minmax(0,1fr)}
+.panel .ats>span{justify-content:flex-start;gap:var(--sp3)}
+.panel .ats i{flex:0 0 8em;white-space:nowrap}
+/* 技能名:字加大加深,定位跟在名字旁邊(玩家檢視 2026-12-27) */
+.grp.skrow{flex-wrap:wrap}
+.grp.skrow .skn{font:500 17px/1.4 var(--serif);color:var(--fg)}
+.grp.skrow .skk{font:400 13px/1.4 var(--sans);color:var(--fg2)}
 /* 突破圖示:圖跟 +N 同一個框,數字才不會飄在圖外 */
 .rgtop .rgicon .rfi{--c:var(--圖中)}
 .rgtop .rgicon .rfi img{max-width:none;max-height:none}
 .rgtop .rgicon .ov.tag.gd{left:100%;top:0;transform:none;margin-left:3px;font-size:18px}
 </style></head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612261853"></script>
+<script src="../共用.js?v=202612271236"></script>
 <script>const _寵 = {};
 
 async function 寵表(名) {
@@ -78,7 +101,6 @@ async function 升級板(x) {
   "單位": "級",
   "起始": 1,
   "目標": 上,
-  "圖": v => `<span class="txt">Lv.${v}</span>`,
   "材料": _靈果.map((c => ({
    "類": "道具",
    "名": c.名
@@ -157,7 +179,7 @@ async function 突破板(x) {
    } ];
   }
  });
- const 註 = `<p class="note">本尊：同品質的同種寵物；${任名}：不限種類。</p>`;
+ const 註 = `<p class="note">兩種材料都要，分開計算。本尊：與這隻相同的寵物（同種、同品質）；${任名}：${同等 ? "同品質" : 任質 + " 品質"}的任何寵物，不限種類。</p>`;
  const 門 = 階.filter((s => s.心醫門檻)).map((s => ({
   "到": "+" + (+s.星 + 1),
   "需": s.心醫門檻
@@ -179,14 +201,57 @@ async function 技能板(x) {
  const 夾 = window.素材基底 + "寵物/" + encodeURIComponent(x._父) + "/" + encodeURIComponent(x.稀有度) + "/";
  return a.map(((s, i) => {
   const 首 = s.全文 || s.說明 || "", 級 = s.逐級 || [];
-  return `<h3 class="grp skrow">${s.圖 ? `<img class="skico" src="${夾 + s.圖.split("/").map(encodeURIComponent).join("/")}" alt="">` : ""}<span>${esc(s.名稱 || "")}</span></h3>` + (!i && x.定位 ? `<p class="note">${esc(x.定位)}</p>` : "") + (級.length ? `<ol class="pv"><li><b>Lv.1</b><p>${esc(首)}</p></li>${級.map((l => `<li><b>Lv.${l.級}<small>突破 +${l.突破}</small></b><p>${標變(l.說明, s.說明)}</p></li>`)).join("")}</ol>` : `<p class="desc">${esc(首)}</p>`);
+  return `<h3 class="grp skrow">${s.圖 ? `<img class="skico" src="${夾 + s.圖.split("/").map(encodeURIComponent).join("/")}" alt="">` : ""}<span class="skn">${esc(s.名稱 || "")}</span>${!i && x.定位 ? `<span class="skk">${esc(x.定位)}</span>` : ""}</h3>` + (級.length ? `<ol class="pv"><li><b>Lv.1</b><p>${esc(首)}</p></li>${級.map((l => `<li><b>Lv.${l.級}<small>突破 +${l.突破}</small></b><p>${標變(l.說明, s.說明)}</p></li>`)).join("")}</ol>` : `<p class="desc">${esc(首)}</p>`);
  })).join("");
 }
 
 async function 圖鑑加成板(x) {
  const r = await 寵表("圖鑑加成"), a = (r && r.加成 || {})[本名(x)] || [];
  if (!a.length || x.稀有度 === "N" || x.稀有度 === "R") return "";
- return `<h3 class="grp">圖鑑加成</h3><ol class="pv bk">${a.map((o => `<li${o.稀有度 === x.稀有度 && o.變異 === 是變異(x) ? ' class="me"' : ""}><b>${esc(o.稀有度)}${o.變異 ? " 變異" : ""}</b><p>${esc(o.屬性)} <em>+${esc(o.值)}</em></p></li>`)).join("")}</ol>\n    <p class="note">每收集到一種就多一條,各條疊加。</p>`;
+ return `<h3 class="grp">圖鑑加成</h3><ol class="pv bk">${a.map((o => `<li${o.稀有度 === x.稀有度 && o.變異 === 是變異(x) ? ' class="me"' : ""}><b>${esc(o.稀有度)}${o.變異 ? " 變異" : ""}</b><p>${esc(o.屬性)} <em>+${esc(o.值)}</em></p></li>`)).join("")}</ol>\n    <p class="note">每收集一種品質即啟動一條，各條效果疊加。</p>`;
+}
+
+async function 招募板(x) {
+ const 關 = await _讀(基底() + "_關聯/依目標/寵物/" + encodeURIComponent(String(x._名).replace(/\//g, "／")) + ".json");
+ const 名單 = [ ...new Set(((關 || {}).給 || []).filter((r => r.來源 && (r.方式 === "寵物招募" || r.方式 === "達成"))).map((r => r.來源.名))) ];
+ const 是我 = o => o.類 === "寵物" && o.名 === x._名, 段 = [], 有 = [];
+ for (const n of 名單) {
+  const d = await _讀(基底() + "招募/" + encodeURIComponent(n) + "/資訊.json"), z = d && d.招募;
+  if (!z) continue;
+  const 主 = (z.主打 || []).find(是我), 達 = (z.達成 || []).filter((g => (g.獎勵 || []).some(是我)));
+  if (!主 && !達.length) continue;
+  const 保 = (z.保底 || []).filter((b => 主 && /變異/.test(b[0]) === 是變異(x)));
+  有.push(n);
+  段.push(`<div class="objs srcl">${await 引用塊({
+   "類": "招募",
+   "名": n
+  })}</div><div class="rows">${d.檔期 ? kv("檔期", String(d.檔期).split("、").map(esc).join("<br>")) : ""}${主 && 主.機率 != null ? kv("招募機率", 主.機率 + "%") : ""}${達.map((g => kv("累計招募", `滿 ${g.次數} 次贈送 ${(g.獎勵.find(是我) || {}).量 || 1} 隻`))).join("")}${保.map((b => kv("保底", `${esc(b[1])}${esc(b[0])}`))).join("")}</div>`);
+ }
+ return [ 段.length ? `<h3 class="grp">限定寵物招募</h3>${段.join("")}` : "", 有 ];
+}
+
+async function 取得板(x) {
+ const [招, 池] = await 招募板(x);
+ let 取 = await 獲取頁(x);
+ if (取 && 池.length) {
+  const t = document.createElement("div");
+  t.innerHTML = 取;
+  t.querySelectorAll("h3.grp").forEach((h => {
+   if (h.textContent !== "寵物招募" && h.textContent !== "達成") return;
+   const g = h.nextElementSibling;
+   if (!g) return;
+   g.querySelectorAll(".obj").forEach((c => {
+    const b = c.querySelector(":scope>b");
+    if (b && 池.includes(b.textContent)) (c.closest(".srcm") || c).remove();
+   }));
+   if (!g.querySelector(".obj")) {
+    g.remove();
+    h.remove();
+   }
+  }));
+  取 = t.innerHTML;
+ }
+ return 招 + (取 || "");
 }
 
 const 是變異 = x => /_變異$/.test(x._父 || x.父 || "");
@@ -215,11 +280,12 @@ async function 列表(清單) {
   }
   x.名稱 = 本名(x) + (是變異(x) ? "(變異)" : "");
   const 同種 = 清單.filter((o => 本名(o) === 本名(x) && o.名 !== x._名));
-  return [ [ "資訊", rows([ [ "稀有度", x => x.稀有度 ], [ "定位", x => x.定位 ], [ "資質", x => x.資質 + (x.資質條數 ? `(${x.資質條數} 條)` : "") ], [ "等級上限", x => x.等級上限 ], ...x.稀有度 === "N" ? [ [ "突破", () => "不可突破" ] ] : [], [ "說明", x => x.說明 ] ], x) + await 圖鑑加成板(x) + await 引用排(同種.map((o => ({
+  const 取 = await 取得板(x);
+  return [ [ "資訊", rows([ [ "稀有度", x => x.稀有度 ], [ "定位", x => x.定位 ], [ "資質", x => String(x.資質).replace("~", "～") + (x.資質條數 ? `（${x.資質條數} 條）` : "") ], [ "等級上限", x => x.等級上限 ], ...x.稀有度 === "N" ? [ [ "突破", () => "不可突破" ] ] : [], [ "說明", x => x.說明 ] ], x) + await 圖鑑加成板(x) + await 引用排(同種.map((o => ({
    "類": "寵物",
    "名": o.名,
    "顯名": true,
    "附註": o.稀有度
-  }))), "其他稀有度") ], [ "升級", () => 升級板(x) ], ...x.稀有度 === "N" ? [] : [ [ "突破", () => 突破板(x) ] ], [ "技能", () => 技能板(x) ], [ "獲取", async () => await 獲取頁(x) || '<p class="note">尚未建檔</p>' ], [ "其他", rows([ [ "編號", x => x.id ], [ "升級範本", x => x.升級範本 ], [ "升星範本", x => x.升星範本 ] ], x) ] ];
+  }))), "其他稀有度") ], [ "升級", () => 升級板(x) ], ...x.稀有度 === "N" ? [] : [ [ "突破", () => 突破板(x) ] ], [ "技能", () => 技能板(x) ], ...取 ? [ [ "獲取", 取 ] ] : [], [ "其他", rows([ [ "編號", x => x.id ], [ "升級範本", x => x.升級範本 ], [ "升星範本", x => x.升星範本 ] ], x) ] ];
  }
 });</script></body></html>

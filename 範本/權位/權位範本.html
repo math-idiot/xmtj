@@ -5,21 +5,37 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612261853">
+<link rel="stylesheet" href="../共用.css?v=202612271236">
 <style>
 .lx summary img{width:32px;height:32px;object-fit:contain;flex:none}
-.lx-n{flex:none;font:400 12px/1.4 var(--mono);color:var(--fg2)}
+/* 名稱固定寬、「最高 N 級」緊跟在名稱後面靠左(玩家檢視 2026-12-27) */
+.lx .hd-t{flex:0 0 6.5em}
+.lx-n{flex:none;font:400 13px/1.4 var(--sans);color:var(--fg2)}
 .lx .rgsub{white-space:pre-line}
 .lx-p{margin:0 0 12px;font-size:14px;line-height:1.75;color:var(--fg2)}
+/* 拉桿上方不再放「Lv.N」(下面那行已寫級距),空的圖示格收掉(玩家檢視 2026-12-27) */
+.rgtop .rgicon:empty{display:none}
+/* 內務府庫:限額一句、天數與利息一張小表(玩家檢視 2026-12-27) */
+.dep-n{display:block;margin-bottom:var(--sp1)}
+.dep-n span{white-space:nowrap}
+.row dd .aff.dep{width:auto;min-width:0;margin:0}
+.aff.dep th,.aff.dep td{text-align:left;padding-right:var(--欄距);white-space:nowrap}
+/* 手機:權位一列 4 個;篩選鈕六顆排同一列,「紅」不單獨掉到下一列 */
+@media (max-width:720px){
+.objs.set{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp2) 2px}
+.objs.set>.obj{width:auto;min-width:0;padding:var(--sp1) 0}
+.qf{gap:6px}
+.qf button{padding:6px 10px}
+}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612261853"></script>
+<script src="../共用.js?v=202612271236"></script>
 <script>function 條件列(x) {
  const L = x.解鎖條件細項 || [];
  if (!L.length) return x.解鎖條件;
  const 頁 = (_靜態() ? "#頁=" : "?頁=") + encodeURIComponent("心醫等級");
  return {
-  html: L.map((c => c.類型 === "心醫等級" ? `<a class="lk" href="${跨頁("主角", "女主")}${頁}">心醫等級 ${c.值} 級</a>（${esc(c.階級)}）` : esc(c.說明))).join("<br>")
+  html: L.map((c => c.類型 === "心醫等級" ? `<a class="lk" href="${跨頁("主角", "女主")}${頁}">心醫等級 ${c.值} 級</a>（${esc(c.階級)}）` : c.類型 === "鎮魘塔" ? `<a class="lk" href="${跨頁("玩法", "鎮魘塔")}">鎮魘塔</a>第 ${c.值} 層` : esc(c.說明))).join("<br>")
  };
 }
 
@@ -27,7 +43,7 @@ function 存款列(x) {
  const o = x.存款;
  if (!o) return null;
  return {
-  html: `每期可存 ${o.最少}～${o.最多} 靈玉，須為 ${o.最少} 的倍數<br>` + o.每期.map((d => `存 ${d.天} 天　利息 ${d.合計}%`)).join("<br>") + (o.加成 ? `<br>利息已含權位加成 ${o.加成}%` : "")
+  html: `<span class="dep-n">每期可存 ${o.最少}～${o.最多} 靈玉，<span>須為 ${o.最少} 的倍數</span>${o.加成 ? `；<span>利息已含權位加成 ${o.加成}%</span>` : ""}</span>` + `<table class="aff dep"><thead><tr><th>存放天數</th><th>利息</th></tr></thead><tbody>${o.每期.map((d => `<tr><td>${d.天} 天</td><td>${d.合計}%</td></tr>`)).join("")}</tbody></table>`
  };
 }
 
@@ -57,7 +73,6 @@ async function 歷練等級頁(x) {
    "單位": "級",
    "起始": 1,
    "目標": Math.max(頂, 2),
-   "圖": v => `<span class="txt">Lv.${v}</span>`,
    "材料": 名單(g, (o => o.花 ? [ o.花[0] ] : [])),
    "算": (a, b) => {
     const 需 = {};
@@ -89,7 +104,7 @@ async function 歷練等級頁(x) {
    const t = String(s).replace(/<[^>]*>/g, "");
    return !(x.獎勵 || []).some((a => t.includes("獎勵" + a.名稱 + a.數量)));
   }));
-  return [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "顯示字樣", x => x.名牌字 && x.名牌字 !== x.名稱 ? x.名牌字 + "（宮牌、聊天頻道）" : null ], [ "解鎖條件", 條件列 ], [ "內務府庫", 存款列 ], [ "事件技能欄位", x => x.事件技能欄位 != null ? x.事件技能欄位 + " 格（裝配歷練技能用）" : null ], [ "登入廣播", x => x.登入廣播 ] ], x) + `<h3 class="grp">徽章</h3><div class="objs fam">${await 引用塊({
+  return [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], ...x.名牌字 && x.名牌字 !== x.名稱 ? [ [ "顯示字樣", x => x.名牌字 + "（宮牌、聊天頻道）" ] ] : [], [ "解鎖條件", 條件列 ], [ "內務府庫", 存款列 ], [ "事件技能欄位", x => x.事件技能欄位 != null ? x.事件技能欄位 + " 格（裝配歷練技能用）" : null ], [ "登入廣播", x => x.登入廣播 ] ], x) + `<h3 class="grp">徽章</h3><div class="objs fam">${await 引用塊({
    "類": "權位",
    "名": x._名,
    "樣式": "徽章",
@@ -105,6 +120,6 @@ async function 歷練等級頁(x) {
   }))), "獎勵") + await 引用排((x.開放地圖 || []).map((名 => ({
    "類": "歷練",
    "名": 名
-  }))), "開放歷練地圖") ], [ "歷練等級", () => 歷練等級頁(x) ], [ "全部", () => 索引排("權位", 階, x._名, "全部") ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "名牌圖號", x => x.名牌圖號 ], [ "徽章圖號", x => x.徽章圖號 ], [ "名牌品階", x => x.名牌品階 ] ], x) ] ];
+  }))), "開放歷練地圖") ], [ "歷練等級", () => 歷練等級頁(x) ], [ "所有權位", () => 索引排("權位", 階, x._名, null) ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "名牌圖號", x => x.名牌圖號 ], [ "徽章圖號", x => x.徽章圖號 ], [ "名牌品階", x => x.名牌品階 ] ], x) ] ];
  }
 });</script></body></html>

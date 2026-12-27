@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612261853">
+<link rel="stylesheet" href="../共用.css?v=202612271236">
 <style>
 /* 皮膚:左圖右文;窄螢幕圖旁只放名稱台詞,明細接在下面 */
 .sk{display:grid;grid-template-columns:224px minmax(0,1fr);gap:var(--sp4);align-items:start}
@@ -14,8 +14,9 @@
 .sk .say{margin:var(--sp1) 0 var(--sp4);font-size:15px;line-height:1.8;color:var(--fg2)}
 .sk .row{align-items:start}
 .sk .objs.fam{margin:var(--sp1) 0 0 calc(var(--sp2) * -1);gap:0}
-@media (max-width:720px){.sk{grid-template-columns:120px minmax(0,1fr);gap:0 var(--sp3)}.sk>div{display:contents}
-.sk>img{grid-row:1/3}.sk h3{align-self:end}.sk .rows{grid-column:1/-1;margin-top:var(--sp3)}}
+/* 手機:圖放大置中、完整顯示,名稱台詞和明細接在下面(玩家檢視 2026-12-27) */
+@media (max-width:720px){.sk{grid-template-columns:minmax(0,1fr);gap:var(--sp3)}
+.sk>img{width:min(100%,224px);margin:0 auto}}
 /* 羈絆、推薦搭配:組名 + 加成一行,底下成員卡 */
 .bd{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px var(--sp3);margin:0 0 var(--sp1);font-size:14px;color:var(--fg2)}
 .bd b{font-weight:500;font-size:15px;color:var(--fg)}
@@ -45,7 +46,7 @@
 }
 .aff.skt em{font-style:normal;font-weight:500;color:var(--fg)}
 /* 拉桿下面的門檻表、小標、說明跟拉桿同寬置中(玩家檢視 2026-12-26) */
-.panel:has(>.rgbox)>:is(.aff,.grp,.note,.rows,details){width:100%;max-width:620px;margin-left:auto;margin-right:auto}
+.panel:has(>.rgbox)>:is(.aff,.grp,.note,.rows,details,.objs.giv){width:100%;max-width:620px;margin-left:auto;margin-right:auto}
 /* 立繪檔四周本來就留 5% 透明邊,放大到貼齊框,人物才夠大(不裁) */
 .top.big .art img{transform:scale(1.1)}
 @media (min-width:721px){.top.big .art{padding:var(--sp3)}.top.big .art .rfi{--c:calc(var(--圖大) * 1.2)}}
@@ -54,12 +55,42 @@
 @media (min-width:900px){.dbl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;align-items:start}}
 @media (max-width:899px){.dbl>.rows+.rows>.row:first-child{padding-top:8px}
 .dbl>.rows:not(:last-child)>.row:last-child{padding-bottom:8px;border-bottom:1px solid var(--line2)}}
-/* 長屬性名(團隊效果閃避、無視戰鬥抗性)不折行,放不下就少排一組 */
-.ats{grid-template-columns:repeat(auto-fill,minmax(min(100%,172px),1fr))}
-.ats i{white-space:nowrap}
+/* 屬性一項一列:名稱靠左、值緊跟著靠左,從同一條線開始(玩家檢視 2026-12-27) */
+.panel .ats{grid-template-columns:minmax(0,1fr)}
+.panel .ats>span{justify-content:flex-start;gap:var(--sp3)}
+.panel .ats i{flex:0 0 8em;white-space:nowrap}
+/* 拉桿上方不再放「Lv.N」「突破」字樣(下面那行已寫級距),空的圖示格收掉(玩家檢視 2026-12-27) */
+.rgtop .rgicon:empty{display:none}
+/* 手機:同屬性/同品質夥伴一列 5 個,不要佔掉半頁(玩家檢視 2026-12-27) */
+@media (max-width:720px){
+.panel .objs.set{grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sp2) 2px;justify-content:start}
+.panel .objs.set>.obj{width:auto;min-width:0;padding:2px}
+.panel .objs.set>.obj .rfi{--c:var(--圖中)}
+.panel .objs.set>.obj b{font-size:12px;line-height:1.35}
+}
+/* 技能名:字加大加深,類別跟在名字旁邊(玩家檢視 2026-12-27) */
+.grp.skrow{flex-wrap:wrap}
+.grp.skrow .skn{font:500 17px/1.4 var(--serif);color:var(--fg)}
+.grp.skrow .skk{font:400 13px/1.4 var(--sans);color:var(--fg2)}
+/* 家園對話:條件寫在台詞下面一行(靠左),台詞可換行(玩家檢視 2026-12-27) */
+.hd .hd-t{white-space:normal;overflow:visible}
+.hd-c{display:block;margin-top:2px;font:400 12px/1.5 var(--sans);color:var(--fg2)}
+/* 心途共鳴這類放在列裡面的屬性:名稱欄收窄,數值不超出框 */
+.rows .row dd .ats i{flex-basis:6em}
+/* 升星加成表:數字欄窄、值靠左,剩下的寬度留在最後一欄右邊(表跟上下區塊同寬) */
+.panel .aff.stp{width:100%;min-width:0;max-width:620px}
+.aff.stp th,.aff.stp td{text-align:left;padding-right:var(--欄距);white-space:nowrap}
+.aff.stp th:last-child,.aff.stp td:last-child,.aff.stg th:last-child,.aff.stg td:last-child{width:100%}
+/* 拉桿的材料格收窄:電腦 6 個、手機 4 個排得進同一列,不落單(玩家檢視 2026-12-27) */
+.rgbox .objs.fam:has(>.obj:nth-child(4)){gap:var(--sp2) 4px}
+.rgbox .objs.fam:has(>.obj:nth-child(4)) .obj{flex-basis:var(--格中);width:var(--格中);padding-left:2px;padding-right:2px}
+@media (max-width:720px){.rgbox .objs.fam:has(>.obj:nth-child(4)){column-gap:2px}}
+/* 列裡面放引用卡:標籤靠上,卡的圖跟上下列的字對齊 */
+.rows .row:has(>dd>.objs){align-items:start}
+.rows .row>dd>.objs.fam{margin:0 0 0 calc(var(--sp3) * -1);gap:0}
 /* 逐星屬性:名稱只在表頭一次,底下純數字 */
-.panel .aff.stg{width:100%;min-width:0;max-width:620px;table-layout:fixed}
-.aff.stg th,.aff.stg td{width:auto;padding:8px 0 8px 6px;text-align:right;font-variant-numeric:tabular-nums}
+.panel .aff.stg{width:100%;min-width:0;max-width:620px}
+.aff.stg th,.aff.stg td{width:auto;padding:8px var(--欄距) 8px 0;text-align:left;font-variant-numeric:tabular-nums}
 .aff.stg th{white-space:normal;word-break:keep-all;vertical-align:bottom}
 .aff.stg td{color:var(--fg);white-space:nowrap}
 .aff.stg th:first-child,.aff.stg td:first-child{width:44px;padding-left:0;text-align:left;color:var(--fg2)}
@@ -78,7 +109,7 @@
 .row dd .sub{display:block;margin-top:2px;color:var(--fg2)}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612261853"></script>
+<script src="../共用.js?v=202612271236"></script>
 <script>const 錢 = n => {
  const 單 = (v, u) => v.toFixed(2).replace(/\.?0+$/, "") + u;
  if (n >= 1e8) return 單(n / 1e8, "億");
@@ -131,8 +162,16 @@ async function 好感板(x) {
  if (!a.length) return "";
  const 梯 = await 好感梯(x, a);
  const 花頁 = "../" + encodeURIComponent("花") + "/" + (_靜態() ? "清單.html" : encodeURIComponent("花範本.html"));
- const 送 = `<p class="note">送<a class="lk" href="${花頁}">花</a>增加好感度,所有夥伴合計每天最多 10 朵。</p>`;
- const 解 = await Promise.all(a.filter((r => r.解鎖)).map((async r => kv("好感度 " + r.好感度, await 解鎖字(x, r)))));
+ const 送 = `<p class="note">贈送花可增加好感度，所有夥伴合計每天最多 10 朵。</p><div class="objs fam giv">${await 列表卡("花", {
+  "名": "花"
+ })}</div>`;
+ const 幾 = {}, 第 = {};
+ for (const r of a) if (r.解鎖) 幾[r.解鎖.種類] = (幾[r.解鎖.種類] || 0) + 1;
+ const 序字 = [ "一", "二", "三", "四", "五", "六" ];
+ const 解 = await Promise.all(a.filter((r => r.解鎖)).map((async r => {
+  const k = r.解鎖.種類, n = 第[k] = (第[k] || 0) + 1;
+  return kv("好感度 " + r.好感度, await 解鎖字(x, r, 幾[k] > 1 && !r.解鎖.名稱 ? `（${序字[n - 1] || n}）` : ""));
+ })));
  return 梯 + 送 + (解.length ? `<h3 class="grp">解鎖內容</h3><div class="rows">${解.join("")}</div>` : "");
 }
 
@@ -141,14 +180,14 @@ function 本頁分頁(頁名, 字) {
  return i < 0 ? esc(字) : `<a class="lk" href="#" data-tab="${i}">${esc(字)}</a>`;
 }
 
-async function 解鎖字(x, r) {
+async function 解鎖字(x, r, 尾 = "") {
  const u = r.解鎖;
  if (u.種類 === "傳記") return "傳記 " + 本頁分頁("傳記", u.名稱);
  if (u.種類 === "出遊") return `歷練事件 <a class="lk" href="${跨頁("歷練", "通用/31100001_出遊")}">出遊</a>`;
  if (u.種類 === "專屬表情") {
   return u.名稱 ? `專屬表情 <a class="lk" href="${跨頁("貼圖", u.名稱)}">${esc(u.名稱.replace(/_\d+$/, ""))}</a>` : "專屬表情";
  }
- return 本頁分頁("介紹", u.種類);
+ return 本頁分頁("介紹", u.種類 + 尾);
 }
 
 function 連夥伴(段, x, 清單) {
@@ -166,13 +205,27 @@ async function 連字(類, 名) {
 
 async function 限招板(x) {
  const m = x.限時招募;
- if (!m) return "";
+ if (!m) return [ "", [] ];
  const 日 = t => String(t).replace(/-/g, "/");
- return `<h3 class="grp">限時招募</h3><div class="rows">${(m.檔期 || []).map((p => kv(p.名稱, `${日(p.開始)}～${日(p.結束)}`))).join("")}${kv("保底", `${m.必得抽數} 次內必得`)}${kv("重複獲得", `轉為${x.碎片 && x.碎片.名稱 ? await 連字("碎片", x.碎片.名稱) : "碎片"} ${m.重複轉碎片} 個`)}</div>\n    <div class="objs fam">${await 引用塊({
+ const 關 = await _讀(基底() + "_關聯/依目標/夥伴/" + encodeURIComponent(x._名) + ".json");
+ const 自 = new Map((m.檔期 || []).map((p => [ p.名稱, `${日(p.開始)}～${日(p.結束)}` ])));
+ const 名單 = [ ...new Set([ ...自.keys(), ...((關 || {}).給 || []).filter((r => r.方式 === "夥伴招募" && r.來源 && r.來源.類 === "招募")).map((r => r.來源.名)) ]) ];
+ const 池 = await Promise.all(名單.map((async n => {
+  const d = await _讀(基底() + "招募/" + encodeURIComponent(n) + "/資訊.json");
+  return {
+   "名": n,
+   "期": String(d && d.檔期 || 自.get(n) || "").split("、").filter(Boolean)
+  };
+ })));
+ const 卡 = await Promise.all(池.map((p => 引用塊({
+  "類": "招募",
+  "名": p.名
+ }))));
+ return [ `<h3 class="grp">限時招募</h3>${卡.length ? `<div class="objs srcl">${卡.join("")}</div>` : ""}<div class="rows">${池.filter((p => p.期.length)).map((p => kv(池.length > 1 ? p.名 + "檔期" : "檔期", p.期.map(esc).join("<br>")))).join("")}${kv("保底", `${m.必得抽數} 次內必得`)}${kv("重複獲得", `轉為${x.碎片 && x.碎片.名稱 ? await 連字("碎片", x.碎片.名稱) : "碎片"} ${m.重複轉碎片} 個`)}${kv("招募道具", `<div class="objs fam">${await 引用塊({
   "類": "道具",
   "名": m.用券,
   "附註": "每次 1 張"
- })}</div>`;
+ })}</div>`)}</div>`, 名單 ];
 }
 
 async function 羈絆板(x) {
@@ -189,11 +242,17 @@ async function 搭配板(x) {
  const a = x.推薦搭配 || [];
  if (!a.length) return "";
  const 塊 = await Promise.all(a.map((async m => {
-  const 卡 = await Promise.all([ ...m.推薦寵物.map((p => 引用塊({
-   "類": "寵物",
-   "名": p.名 || p.名稱,
-   "附註": (p.名 || "").split("/")[1] || null
-  }))), 引用塊({
+  const 卡 = await Promise.all([ ...m.推薦寵物.map((p => {
+   const [父, 稀] = String(p.名 || "").split("/"), 變 = /_變異$/.test(父);
+   return 引用塊({
+    "類": "寵物",
+    "名": p.名 || p.名稱,
+    ...變 ? {
+     "改名": 父.replace(/_變異$/, "")
+    } : {},
+    "附註": [ 變 ? "變異" : null, 稀 ].filter(Boolean).join(" · ") || null
+   });
+  })), 引用塊({
    "類": "珍寶",
    "名": m.推薦珍寶.名稱
   }) ]);
@@ -202,7 +261,7 @@ async function 搭配板(x) {
    "名": p.名稱,
    "量": p.數量
   }))));
-  return `<p class="bd"><b>${esc(m.組合名)}</b>${m.推薦寵物.length > 1 ? "<span>寵物任一隻即可</span>" : ""}</p>\n      <div class="objs fam pm">${卡.join("")}</div>${獎.length ? `<p class="bd"><span>集齊獎勵</span></p><div class="objs fam">${獎.join("")}</div>` : ""}`;
+  return `<p class="bd"><b>${esc(m.組合名)}</b>${m.推薦寵物.length > 1 ? "<span>寵物任一隻即可</span>" : ""}</p>\n      <div class="objs fam pm">${卡.join("")}</div>${獎.length ? `<p class="bd"><span>集齊搭配獎勵</span></p><div class="objs fam">${獎.join("")}</div>` : ""}`;
  })));
  return `<h3 class="grp">推薦搭配</h3>${塊.join("")}`;
 }
@@ -224,7 +283,7 @@ async function 皮膚板(x) {
    "名": k.重複獲得.名稱,
    "量": k.重複獲得.數量
   } ]) ]);
-  return `<div class="sk"><img src="${夥基(x)}${encodeURIComponent(k.圖)}" alt="${esc(k.名稱)}" width="224" height="532">\n      <div><h3>${esc(k.名稱)}</h3><p class="say">${esc(k.台詞)}</p>\n      <div class="rows">${kv("啟動加成", esc(k.啟動加成))}${招 ? kv("限時招募", `「${esc(招.名稱)}」累計招募 ${招.次數} 次`) : ""}${商 ? kv("商店", `${店}<span class="sub">開服第 28 天開啟;寶箱內各皮膚另有開放條件</span>${寶}`) + kv("價格", 價) : ""}${kv("重複獲得", 重)}</div></div></div>`;
+  return `<div class="sk"><img src="${夥基(x)}${encodeURIComponent(k.圖)}" alt="${esc(k.名稱)}" width="224" height="532">\n      <div><h3>${esc(k.名稱)}</h3><p class="say">${esc(k.台詞)}</p>\n      <div class="rows">${kv("啟動加成", esc(k.啟動加成))}${招 ? kv("限時招募", `「${esc(招.名稱)}」累計招募 ${招.次數} 次`) : ""}${商 ? kv("商店", `${店}<span class="sub">開服第 28 天開啟；寶箱內各皮膚另有開放條件</span>${寶}`) + kv("價格", 價 + (商.價格.length > 1 ? `<span class="sub">${商.價格.length === 2 ? "兩" : 商.價格.length + " "}種都要支付</span>` : "")) : ""}${kv("重複獲得", 重)}</div></div></div>`;
  })));
  return 塊.join("") + '<p class="note">心醫等級 6 級開啟。</p>';
 }
@@ -320,7 +379,6 @@ async function 升級板(x) {
   "起始": 1,
   "目標": 開 && 開 < 上 ? 開 : 上,
   "材料": await _料格(名單),
-  "圖": v => `<span class="txt">Lv.${v}</span>`,
   "算": (a, b) => {
    const 需 = {};
    for (let i = a; i < b; i++) {
@@ -331,7 +389,7 @@ async function 升級板(x) {
   },
   "量格式": 錢
  });
- return _梯 + (開 && 開 < 上 ? `<p class="note">目前最高可升到 ${開} 級，${開 + 1} 級以上尚未開放。</p>` : "") + await 心醫上限板("夥伴升級上限");
+ return _梯 + (開 && 開 < 上 ? `<p class="note">遊戲設定到 ${上} 級；心醫等級目前最高只開放到 ${開} 級，${開 + 1}～${上} 級尚未開放。</p>` : "") + await 心醫上限板("夥伴升級上限");
 }
 
 async function 突破板(x) {
@@ -347,7 +405,6 @@ async function 突破板(x) {
   "單位": "階",
   "起始": 0,
   "目標": me.上限,
-  "圖": () => `<span class="txt">突破</span>`,
   "材料": await _料格(名單),
   "算": (a, b) => {
    const 需 = {};
@@ -356,7 +413,13 @@ async function 突破板(x) {
   },
   "量格式": 錢
  });
- return _梯 + 心醫門檻板(r.心醫門檻 || [], "突破");
+ const 抵 = [ ...new Map(me.各階.flatMap((s => s.材料)).filter((m => m.種類 === "同五行同品質碎片")).map((m => [ m.代表, m ]))).values() ];
+ const 註 = 抵.map((m => `<p class="note">「${esc(m.代表)}」可用任何 ${esc(m.階名)} ${esc(m.五行)}屬性夥伴的碎片代替${m.階名 === x.稀有度 && x.碎片 && x.碎片.名稱 ? `（包含${esc(x.碎片.名稱)}）` : ""}。</p>`)).join("");
+ const 門 = (r.心醫門檻 || []).filter((o => {
+  const n = /\d+/.exec(o.到);
+  return !n || +n[0] <= me.上限;
+ }));
+ return _梯 + 註 + 心醫門檻板(門, "突破");
 }
 
 function 逐星表(列) {
@@ -370,6 +433,43 @@ function 逐星表(列) {
   const v = new Map(a.map((m => [ m[1], m[2] ])));
   return `<tr><td>${esc(String(n))}</td>${欄.map((k => `<td>${esc(v.get(k) || "—")}</td>`)).join("")}</tr>`;
  })).join("")}</tbody></table>`;
+}
+
+function 升星加成表(me, 百) {
+ const 階 = me.各階.filter((s => (s.額外 || []).length));
+ if (!階.length) return 百.length ? `<h3 class="grp">升星加成</h3><table class="aff"><tbody>${百.map((g => `<tr><td>${esc(String(g.適用階 || "").replace(/階/g, "星"))}</td><td>${esc(g.效果原文 || "")}</td></tr>`)).join("")}</tbody></table>` : "";
+ const 值 = a => a.單位 === "%" ? a.值 : a.值 / 100, 字 = v => "+" + Math.round(v * 100) / 100 + "%";
+ const 名 = [ ...new Set(階.flatMap((s => s.額外.map((a => a.屬性))))) ];
+ const 列 = 階.map((s => ({
+  "星": s.階,
+  v: Object.fromEntries(s.額外.map((a => [ a.屬性, 值(a) ])))
+ })));
+ const 欄 = [];
+ for (const n of 名) {
+  const k = 列.map((r => r.v[n])).join(","), 舊 = 欄.find((c => c.k === k));
+  if (舊) 舊.名.push(n); else 欄.push({
+   k: k,
+   "名": [ n ]
+  });
+ }
+ const 頭 = `<thead><tr><th>星</th>${欄.map((c => `<th>${esc(c.名.join("、"))}</th>`)).join("")}</tr></thead>`;
+ const 段 = [];
+ let 前 = {};
+ for (const r of 列) {
+  const d = 欄.map((c => Math.round(((r.v[c.名[0]] || 0) - (前[c.名[0]] || 0)) * 100) / 100)), k = d.join(","), 末 = 段[段.length - 1];
+  if (末 && 末.k === k) 末.迄 = r.星; else 段.push({
+   k: k,
+   d: d,
+   "起": r.星,
+   "迄": r.星
+  });
+  前 = r.v;
+ }
+ const 異 = 百.filter((g => {
+  const s = 段.find((p => p.起 <= g.從 && g.到 <= p.迄)), 數 = (String(g.效果原文 || "").match(/[\d.]+(?=%)/g) || []).map(Number);
+  return s && 數.length === 欄.length && 數.some(((v, i) => v !== s.d[i]));
+ }));
+ return `<h3 class="grp">升星加成</h3><p class="note">每升 1 星增加：</p>\n    <table class="aff stp">${頭}<tbody>${段.map((p => `<tr><td>${p.起 === p.迄 ? p.起 : p.起 + "～" + p.迄} 星</td>${p.d.map((v => `<td>${字(v)}</td>`)).join("")}</tr>`)).join("")}</tbody></table>\n    <p class="note">各星累計：</p>\n    <table class="aff stp">${頭}<tbody>${列.map((r => `<tr><td>${r.星}</td>${欄.map((c => `<td>${字(r.v[c.名[0]] || 0)}</td>`)).join("")}</tr>`)).join("")}</tbody></table>${異.map((g => `<p class="note">遊戲內 ${esc(String(g.適用階 || "").replace(/階/g, " 星").replace("~", "～"))}的說明文字寫作「${esc(g.效果原文)}」，與上表的設定數值不同。</p>`)).join("")}`;
 }
 
 async function 升星板(x) {
@@ -396,7 +496,7 @@ async function 升星板(x) {
  });
  const 百 = me.每階百分比 || [];
  const 固 = me.各階.filter((s => (s.這一階給的 || []).length));
- return 梯 + `<p class="note">心醫等級 ${r.開啟等級} 級開啟。</p>` + 突破門檻板(r.突破門檻, "升星") + 心醫門檻板(r.心醫門檻 || [], "升星") + (百.length ? `<h3 class="grp">升星加成</h3>${/^(SSR|UR)/.test(me.效果分組 || "") ? `<p class="note">${esc(me.效果分組)}夥伴的升星加成都相同。</p>` : ""}\n       <table class="aff"><tbody>${百.map((g => `<tr><td>${esc(String(g.適用階 || "").replace(/階/g, "星"))}</td><td>${esc(g.效果原文 || "")}</td></tr>`)).join("")}</tbody></table>` : "") + (固.length ? `<h3 class="grp">固定屬性加成</h3>\n       <p class="note">數值為該星累計，每位夥伴不同。</p>${逐星表(固.map((s => [ s.階, (s.這一階給的 || []).map((a => a.屬性 + "+" + a.值 + (a.單位 === "點" ? "" : a.單位))).join("、") ])))}` : "");
+ return 梯 + `<p class="note">心醫等級 ${r.開啟等級} 級開啟。</p>` + 突破門檻板(r.突破門檻, "升星") + 心醫門檻板(r.心醫門檻 || [], "升星") + 升星加成表(me, 百) + (固.length ? `<h3 class="grp">固定屬性加成</h3>\n       <p class="note">數值為該星累計，每位夥伴不同。</p>${逐星表(固.map((s => [ s.階, (s.這一階給的 || []).map((a => a.屬性 + "+" + a.值 + (a.單位 === "點" ? "" : a.單位))).join("、") ])))}` : "");
 }
 
 function 併屬(字) {
@@ -485,18 +585,19 @@ function 技能表(x) {
  return a.map((s => {
   const 梯 = s.階梯 || [];
   const 圖 = s.圖 ? `<img class="skico" src="${window.素材基底}夥伴/${encodeURIComponent(x._名)}/技能/${encodeURIComponent(s.圖)}.png" alt="">` : "";
-  return `<h3 class="grp skrow">${圖}<span>${esc(s.名稱)}</span></h3>` + `<p class="note">${esc([ s.類型台版字串 || s.類型, s.定位 ].filter(Boolean).join(" · "))}</p>` + (梯.length ? `<table class="aff skt"><thead><tr><th>突破階</th><th>技能等級</th><th>效果</th></tr></thead><tbody>${梯.map((n => `<tr><td>${n.階}</td><td>${n.技能等級}</td><td>${標變(n.節點效果 || n.說明 || "", 梯[0].節點效果 || 梯[0].說明 || "")}${n.節點效果 && n.說明 && n.說明 !== n.節點效果 ? `<details class="skd"><summary>完整說明</summary><p>${rich(n.說明)}</p></details>` : ""}</td></tr>`)).join("")}</tbody></table>` : `<p class="desc">${rich(s.說明 || "")}</p>`);
+  const 跳 = 梯.map(((n, i) => i && n.技能等級 - 梯[i - 1].技能等級 > 1 ? `突破 +${n.階} 時由 Lv.${梯[i - 1].技能等級} 直接升為 Lv.${n.技能等級}` : "")).filter(Boolean);
+  return `<h3 class="grp skrow">${圖}<span class="skn">${esc(s.名稱)}</span><span class="skk">${esc([ s.類型台版字串 || s.類型, s.定位 ].filter(Boolean).join(" · "))}</span></h3>` + (跳.length ? `<p class="note">${跳.join("；")}，中間的等級不存在。</p>` : "") + (梯.length ? `<table class="aff skt"><thead><tr><th>突破階</th><th>技能等級</th><th>效果</th></tr></thead><tbody>${梯.map((n => `<tr><td>${n.階}</td><td>${n.技能等級}</td><td>${標變(n.節點效果 || n.說明 || "", 梯[0].節點效果 || 梯[0].說明 || "")}${n.節點效果 && n.說明 && n.說明 !== n.節點效果 ? `<details class="skd"><summary>完整說明</summary><p>${rich(n.說明)}</p></details>` : ""}</td></tr>`)).join("")}</tbody></table>` : `<p class="desc">${rich(s.說明 || "")}</p>`);
  })).join("");
 }
 
 const 家園序 = [ "好感度", "劇情", "雙人", "節日", "日常" ];
 
 const 家園說 = {
- "好感度": "好感度到了就解鎖。",
- "劇情": "看完指定劇情後解鎖。",
+ "好感度": "好感度達到指定數值後解鎖。",
+ "劇情": "觀看指定劇情後解鎖。",
  "雙人": "兩位夥伴同時在家園時才會出現。",
  "節日": "只在指定日期出現。",
- "日常": "沒有條件,隨機出現。"
+ "日常": "沒有條件，隨機出現。"
 };
 
 const 夥基 = x => window.素材基底 + "夥伴/" + encodeURIComponent(x._名) + "/";
@@ -550,11 +651,12 @@ async function 家園板(x) {
   const 卡 = await Promise.all(a.map((async (g, i) => {
    const 條 = g.條件 && g.條件.length ? await 家園格(g.條件) : "";
    const 獎 = await 家園格(g.獎勵);
-   return `<details class="hd"><summary><span class="hd-n">${i + 1}</span><span class="hd-t">${esc(g.標題 || "")}</span>${g.只一次 ? '<i class="hd-once">只一次</i>' : ""}</summary><div class="hd-body">${條 ? `<h4>條件</h4>${條}` : ""}${獎 ? `<h4>獎勵</h4>${獎}` : ""}${劇本(g.對話, 夥圖(x))}</div></details>`;
+   const 條字 = (g.條件 || []).map((c => c.引用 && c.文 === "同時在家園" ? `與${c.引用.名}同時在家園` : [ c.文, c.引用 && c.引用.名 ].filter(Boolean).join(" "))).filter(Boolean).join("、");
+   return `<details class="hd"><summary><span class="hd-n">${i + 1}</span><span class="hd-t">${esc(g.標題 || "")}${條字 ? `<span class="hd-c">${esc(條字)}</span>` : ""}</span>${g.只一次 ? '<i class="hd-once">只一次</i>' : ""}</summary><div class="hd-body">${條 ? `<h4>條件</h4>${條}` : ""}${獎 ? `<h4>獎勵</h4>${獎}` : ""}${劇本(g.對話, 夥圖(x))}</div></details>`;
   })));
   段.push(`<h3 class="grp">${esc(t)}</h3><p class="note">${esc(家園說[t] || "")}</p>${卡.join("")}`);
  }
- return Q + '<p class="note">只在自己的家園觸發:每 4 小時最多一次、一天最多 4 次,從已解鎖的組裡隨機挑。</p>' + 段.join("");
+ return Q + '<p class="note">只在自己的家園觸發：每 4 小時最多一次、一天最多 4 次，從已解鎖的對話中隨機出現。</p>' + 段.join("");
 }
 
 async function 心醫檔案格(x) {
@@ -580,5 +682,21 @@ async function 傳記板(x) {
  "抬頭樣式": "全身",
  "副標不帶品質": true,
  "副標": x => [ x.稀有度, x.限定 ? "限定" : null, x.屬性 ],
- "分頁": async (x, 清單) => [ [ "資訊", `<div class="dbl">${rows([ [ "稱號", x => x.稱號 ], [ "稀有度", x => x.稀有度 + (x.限定 ? " · 限定" : "") ], [ "屬性", x => x.屬性 ], [ "職業類型", x => x.職業類型 ], [ "定位", x => x.定位 ], [ "突破上限", x => x.突破上限 ], [ "可升星", x => x.可覺醒 === true ? "是" : x.可覺醒 === false ? "否" : null ], ...x.心途上限 ? [ [ "心途上限", x => x.心途上限 ] ] : [] ], x)}${rows([ [ "攻擊", x => x.攻擊 ? `基礎 ${x.攻擊.基礎} · 成長 ${x.攻擊.成長}` : null ], [ "防禦", x => x.防禦 ? `基礎 ${x.防禦.基礎} · 成長 ${x.防禦.成長}` : null ], [ "氣勢", x => x.氣勢 ? `基礎 ${x.氣勢.基礎} · 成長 ${x.氣勢.成長}` : null ], [ "圖鑑啟動加成", x => x.圖鑑啟動加成 ], ...[ "生日", "星座", "血型" ].filter((k => x[k])).map((k => [ k, x => x[k] ])), [ "年齡", x => x.年齡 ] ], x)}</div>` + 延後(碎片格(x)) + 延後(羈絆板(x)) + 延後(搭配板(x)) + 延後(家族(x, 清單)) + 延後(心醫檔案格(x)) ], [ "介紹", (x.介紹 ? 連夥伴(String(x.介紹).split(/\n+/).filter((s => s.trim())), x, 清單).map((s => `<p class="desc">${s}</p>`)).join("") : '<p class="note">沒有</p>') + 台詞板(x) ], [ "獲取", async () => await 限招板(x) + await 獲取頁(x) || '<p class="note">尚未建檔</p>' ], [ "技能", 技能表(x) || '<p class="note">沒有</p>' ], [ "升級", () => 升級板(x) ], [ "突破", () => 突破板(x) ], ...x.升星上限 ? [ [ "升星", () => 升星板(x) ] ] : [], ...x.心途模型 ? [ [ "心途", () => 心途板(x) ] ] : [], ...(x.好感獎勵 || []).length ? [ [ "好感", () => 好感板(x) ] ] : [], ...(x.皮膚 || []).length ? [ [ "皮膚", () => 皮膚板(x) ] ] : [], ...x.家園對話組數 ? [ [ "家園", () => 家園板(x) ] ] : [], ...x.傳記稿章數 ? [ [ "傳記", () => 傳記板(x) ] ] : [], [ "其他", rows([ [ "編號", x => x.id ?? x.編號 ], [ "傳記章數", x => x.傳記章數 ] ], x) ] ]
+ "分頁": async (x, 清單) => [ [ "資訊", `<div class="dbl">${rows([ [ "稱號", x => x.稱號 ], [ "稀有度", x => x.稀有度 + (x.限定 ? " · 限定" : "") ], [ "屬性", x => x.屬性 ], [ "職業類型", x => x.職業類型 ], [ "定位", x => x.定位 ], [ "突破上限", x => x.突破上限 ], [ "可升星", x => x.可覺醒 === true ? "是" : x.可覺醒 === false ? "否" : null ], ...x.心途上限 ? [ [ "心途上限", x => x.心途上限 ] ] : [] ], x)}${rows([ [ "攻擊", x => x.攻擊 ? `基礎 ${x.攻擊.基礎} · 成長 ${x.攻擊.成長}` : null ], [ "防禦", x => x.防禦 ? `基礎 ${x.防禦.基礎} · 成長 ${x.防禦.成長}` : null ], [ "氣勢", x => x.氣勢 ? `基礎 ${x.氣勢.基礎} · 成長 ${x.氣勢.成長}` : null ], [ "圖鑑啟動加成", x => x.圖鑑啟動加成 ], ...[ "生日", "星座", "血型" ].filter((k => x[k])).map((k => [ k, x => x[k] ])), [ "年齡", x => x.年齡 ] ], x)}</div>` + 延後(碎片格(x)) + 延後(羈絆板(x)) + 延後(搭配板(x)) + 延後(家族(x, 清單)) + 延後(心醫檔案格(x)) ], [ "介紹", (x.介紹 ? 連夥伴(String(x.介紹).split(/\n+/).filter((s => s.trim())), x, 清單).map((s => `<p class="desc">${s}</p>`)).join("") : '<p class="note">沒有</p>') + 台詞板(x) ], [ "獲取", async () => {
+  const [招, 池] = await 限招板(x);
+  let 取 = await 獲取頁(x);
+  if (取 && 池.length) {
+   const t = document.createElement("div");
+   t.innerHTML = 取;
+   t.querySelectorAll("h3.grp").forEach((h => {
+    if (h.textContent === "夥伴招募") {
+     const n = h.nextElementSibling;
+     if (n) n.remove();
+     h.remove();
+    }
+   }));
+   取 = t.innerHTML;
+  }
+  return 招 + 取 || '<p class="note">尚未建檔</p>';
+ } ], [ "技能", 技能表(x) || '<p class="note">沒有</p>' ], [ "升級", () => 升級板(x) ], [ "突破", () => 突破板(x) ], ...x.升星上限 ? [ [ "升星", () => 升星板(x) ] ] : [], ...x.心途模型 ? [ [ "心途", () => 心途板(x) ] ] : [], ...(x.好感獎勵 || []).length ? [ [ "好感", () => 好感板(x) ] ] : [], ...(x.皮膚 || []).length ? [ [ "皮膚", () => 皮膚板(x) ] ] : [], ...x.家園對話組數 ? [ [ "家園", () => 家園板(x) ] ] : [], ...x.傳記稿章數 ? [ [ "傳記", () => 傳記板(x) ] ] : [], [ "其他", rows([ [ "編號", x => x.id ?? x.編號 ], [ "傳記章數", x => x.傳記章數 ] ], x) ] ]
 });</script></body></html>

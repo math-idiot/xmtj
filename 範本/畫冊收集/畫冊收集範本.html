@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612261853">
+<link rel="stylesheet" href="../共用.css?v=202612271236">
 <style>
 .cr h4{margin:var(--sp4) 0 var(--sp1);font:500 14px/1.6 var(--sans);color:var(--fg)}
 .cr p{margin:0 0 var(--sp1);font-size:14px;line-height:1.8;color:var(--fg2);max-width:64ch}
@@ -17,7 +17,36 @@
 .alb-ls .rfi img{-webkit-mask-image:none!important;mask-image:none!important}
 @media(max-width:720px){.alb-ls>.objs.set{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp3) var(--sp2)}}
 /* 星星放在圖的下緣外面,不壓到圖 */
-.art:has(.lg){padding:8px}
+.lk{color:inherit;text-decoration:underline;text-decoration-color:var(--q);text-underline-offset:3px}
+.lk:hover{color:var(--q)}
+.art:has(.lg){padding:8px;aspect-ratio:auto}
+.obj>b{text-wrap:balance}
+/* 限定獎勵:放大當主角(玩家檢視 2026-12-27) */
+.alb-big{display:flex;flex-wrap:wrap;gap:var(--格距)}
+.alb-big .obj{width:calc(var(--圖標) * 2 + var(--sp4))}
+.alb-big .rfi{--c:calc(var(--圖標) * 2)}
+.alb-big .obj>b{font-size:14px;color:var(--fg)}
+@media(max-width:720px){.alb-big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp3) 0}.alb-big .obj{width:100%}.alb-big .rfi{--c:calc(var(--圖標) * 1.6)}}
+/* 九本畫冊:封面去掉透明邊再放大;手機 3×3、電腦 5+4 */
+.alb-9{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sp4)}
+.alb-9 .obj{width:100%}
+.alb-9 .rfi{width:100%;height:auto;aspect-ratio:5/4}
+@media(max-width:720px){.alb-9{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp3) var(--sp2)}}
+/* 貼紙:手機一排 3、電腦一排 9;名稱與星加深 */
+.stks{grid-template-columns:repeat(9,minmax(0,1fr));gap:14px 8px}
+@media(max-width:900px){.stks{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.stk{position:relative}
+.stk.lock b,.stk.dim b{filter:none;color:var(--fg2)}
+.stk.lock img.stk-st,.stk.dim img.stk-st{filter:grayscale(1) brightness(.72) drop-shadow(0 0 1px rgba(255,255,255,.9))}
+.stk:not(.lock):not(.dim)::after{content:"✓";position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;background:var(--q);color:#fff;font:500 13px/22px var(--sans);text-align:center}
+.stk em{font:400 12px/1.4 var(--sans);color:var(--q)}
+/* 九本的跳轉鈕 */
+.alb-j{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:var(--sp2);margin:var(--sp3) 0}
+.alb-j button{display:flex;flex-direction:column;align-items:center;gap:var(--sp1);min-width:0;padding:var(--sp2) 2px;border:1px solid var(--line);border-radius:var(--r1);background:none;cursor:pointer;font:400 12px/1.4 var(--sans);color:var(--fg2)}
+.alb-j button:hover{background:var(--raise);color:var(--fg)}
+.alb-j img{width:var(--圖小);height:var(--圖小);object-fit:contain}
+@media(max-width:720px){.alb-j{grid-template-columns:repeat(3,minmax(0,1fr))}.alb-j button{flex-direction:row;padding:4px 6px}.alb-j img{width:24px;height:24px}}
+.stk-h{scroll-margin-top:var(--sp3)}
 @media(min-width:721px){.art .lg{--c:262px}}
 .albh{margin:0 0 var(--sp4);padding-bottom:var(--sp3);border-bottom:1px solid var(--line2);font:500 22px/1.4 var(--serif)}
 .albh a{display:inline-block}
@@ -25,11 +54,15 @@
 .xl .r{display:grid;grid-template-columns:104px minmax(0,1fr);gap:var(--sp3);align-items:center;padding:var(--sp2) 0;border-bottom:1px solid var(--line2)}
 .xl .r:last-child{border-bottom:0}
 .xl .r>b{font:500 14px/1.5 var(--sans);color:var(--fg2)}
-.xl .or{margin:var(--sp1) 0;font-size:12px;color:var(--fg3)}
+.xl .r2{display:grid;grid-template-columns:52px minmax(0,1fr);gap:var(--sp2);align-items:center}
+.xl .r2+.r2{border-top:1px solid var(--line2);padding-top:var(--sp2)}
+.xl .r2>span{font-size:13px;color:var(--fg3)}
+.xl .objs.fam{margin-bottom:0}
+@media (max-width:720px){.xl .r:has(.r2){grid-template-columns:minmax(0,1fr)}.xl .r2{grid-template-columns:40px minmax(0,1fr)}.xl .r2 .objs.fam{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}.xl .r2 .obj{width:100%;padding:var(--sp2) 0}}
 @media (max-width:720px){.xl .r{grid-template-columns:76px minmax(0,1fr);gap:var(--sp2)}}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612261853"></script>
+<script src="../共用.js?v=202612271236"></script>
 <script>const 冊基 = () => window.素材基底 + "畫冊收集/";
 
 let _冊;
@@ -113,8 +146,12 @@ async function 冊合計(冊們) {
  return [ ...m ].map((([k, q]) => k + "_" + q)).join(",");
 }
 
+let _閃;
+
+const 閃光表 = () => _閃 || (_閃 = _讀(冊基() + "_閃光.json").then((d => new Set(d && d.編號 || []))));
+
 async function 冊貼紙格(主題名, 冊名, 冊資料) {
- const T = await 冊表(主題名);
+ const T = await 冊表(主題名), 閃 = await 閃光表();
  const 有 = 冊已得.讀();
  const 夾 = 冊基() + encodeURIComponent(主題名) + "/" + encodeURIComponent(冊名) + "/";
  return (冊資料.貼紙 || []).map((s => {
@@ -122,15 +159,24 @@ async function 冊貼紙格(主題名, 冊名, 冊資料) {
   const 名 = m.名 || s.名稱 || id;
   const own = 有.has(id);
   const 彩 = 夾 + encodeURIComponent(s.檔名 || id + ".png"), 灰 = s.未解鎖圖 ? 夾 + encodeURIComponent(s.未解鎖圖) : null;
-  return `<figure class="stk${own ? "" : 灰 ? " lock" : " dim"}" data-id="${id}" data-彩="${彩}" data-灰="${灰 || ""}" title="點一下切換已獲得">\n      <span class="stk-pic"><img src="${own || !灰 ? 彩 : 灰}" alt="" loading="lazy" onerror="this.src='${彩}'">${冊星(m.星 || 0)}</span><b>${esc(名)}</b></figure>`;
+  return `<figure class="stk${own ? "" : 灰 ? " lock" : " dim"}" data-id="${id}" data-彩="${彩}" data-灰="${灰 || ""}" title="點一下切換已獲得">\n      <span class="stk-pic"><img src="${own || !灰 ? 彩 : 灰}" alt="" loading="lazy" onerror="this.src='${彩}'">${冊星(m.星 || 0)}</span><b>${esc(名)}</b>${閃.has(id) ? "<em>閃光</em>" : ""}</figure>`;
  })).join("");
 }
 
-const 冊切鈕 = '<p class="note">灰色是還沒收集的，點一下標成已獲得，紀錄只存在這台裝置。</p>';
+const 冊切鈕 = '<p class="note">點貼紙可標示為已獲得（彩色並打勾），紀錄只存在這台裝置。閃光貼紙未獲得時為金色，其餘為灰色。</p>';
 
 function 冊數字() {}
 
 document.addEventListener("click", (e => {
+ const j = e.target.closest("[data-冊]");
+ if (j) {
+  const h = document.getElementById("冊" + j.dataset.冊);
+  if (h) h.scrollIntoView({
+   behavior: "smooth",
+   block: "start"
+  });
+  return;
+ }
  const f = e.target.closest(".stk");
  if (!f) return;
  const s = 冊已得.讀();
@@ -154,9 +200,14 @@ async function 規則頁() {
  const g = await _讀(冊基() + "_玩法.json");
  if (!g) return '<p class="note">沒有</p>';
  const 文 = L => `<div class="cr">${L.map((p => /title$/.test(p.層 || "") && !/^\d|=/.test(p.文) ? `<h4>${esc(p.文)}</h4>` : `<p>${esc(p.文)}</p>`)).join("")}</div>`;
- const 星 = await Promise.all(g.星星兌換.map((async o => `<div class="r"><b>${o.星星} 星星</b><div>${(await Promise.all(o.任選.map((async c => `<div class="objs fam">${await 冊碼卡(c)}</div>`)))).join('<p class="or">或</p>')}</div></div>`)));
+ const 星 = await Promise.all(g.星星兌換.map((async o => `<div class="r"><b>${o.星星} 星星</b><div>${(await Promise.all(o.任選.map((async (c, i) => `<div class="r2"><span>方案${"一二三四"[i]}</span><div class="objs fam">${await 冊碼卡(c)}</div></div>`)))).join("")}</div></div>`)));
+ const 包 = /^(.+貼紙包)=(\d+)個勛章$/, 換 = g.規則.map((p => 包.exec(p.文))).filter(Boolean);
+ const 包列 = (await Promise.all(換.map((async m => `<div class="r"><b>${m[2]} 勛章</b><div class="objs fam">${(await Promise.all(m[1].split("或").map((n => 引用塊({
+  "類": "畫冊收集",
+  "名": "資源/" + n
+ }))))).join("")}</div></div>`)))).join("");
  const 勛 = await Promise.all(g.勛章兌換.map((async o => `<div class="r"><b>${o.勛章} 勛章</b><div class="objs fam">${await 冊碼卡(o.獎勵碼, "限購 " + o.限購)}</div></div>`)));
- return `<h3 class="grp">畫冊收集</h3>${文(g.規則)}` + `<h3 class="grp">星星兌換</h3><div class="xl">${星.join("")}</div>` + `<h3 class="grp">拆包勛章兌換</h3><div class="xl">${勛.join("")}</div>` + `<h3 class="grp">貼紙抽獎</h3>${文(g.抽獎)}` + `<h3 class="grp">畫冊商店</h3><div class="objs fam">${await 引用塊({
+ return `<h3 class="grp">星星兌換（每個門檻二選一）</h3><div class="xl">${星.join("")}</div>` + `<h3 class="grp">拆包勛章兌換（規則中的【星章兌換】）</h3><div class="xl">${勛.join("")}</div>` + (包列 ? `<h3 class="grp">集齊後每包可得的拆包勛章</h3><div class="xl">${包列}</div>` : "") + `<h3 class="grp">畫冊收集</h3>${文(g.規則.filter((p => !包.test(p.文))))}` + `<h3 class="grp">貼紙抽獎</h3>${文(g.抽獎)}` + `<h3 class="grp">畫冊商店</h3><div class="objs fam">${await 引用塊({
   "類": "商店",
   "名": "畫冊商店"
  })}</div>`;
@@ -169,21 +220,41 @@ async function 貼紙機率板(v) {
  return `<h3 class="grp">開出</h3><div class="rows">${kv("貼紙", v.張數 + " 張") + (v.必得 ? kv("必得", esc(v.必得)) : "")}</div>` + (v.必出.length ? `<h3 class="grp">必出的 1 張</h3>${列(v.必出)}` : "") + `<h3 class="grp">${v.必出.length ? "其餘每張" : "每張機率"}</h3>${列(v.其餘)}` + `<h3 class="grp">集齊全部貼紙後</h3><div class="rows">${kv("拆包勛章", v.拆包勛章)}</div>` + `<h3 class="grp">活動期間外獲得</h3><div class="objs fam">${await 冊碼卡(v.活動外)}</div>`;
 }
 
+const 裁封 = L => L.map((h => h.replace(/%E5%B0%81%E9%9D%A2\.png|封面\.png/g, encodeURIComponent("封面_裁.png"))));
+
+async function 限定獎(x, m) {
+ const 碼 = [ ...new Set([ ...String(x.獎勵預覽原碼 || m.獎勵預覽 || "").split(","), ...(m.畫冊 || []).flatMap((a => 冊段(a.獎勵).flatMap((g => g.碼.split(","))))) ].map((s => s.trim())).filter((s => /^4[14]_/.test(s)))) ];
+ const 解 = (await Promise.all(碼.map((async c => {
+  const r = await 解獎勵(c);
+  return r && {
+   r: r,
+   "冊": ((m.畫冊 || []).find((a => 冊段(a.獎勵).some((g => g.碼.split(",").includes(c))))) || {}).名
+  };
+ })))).filter(Boolean);
+ if (!解.length) return "";
+ return `<h3 class="grp">限定獎勵</h3><div class="alb-big">${(await Promise.all(解.map((({r: r, "冊": 冊}) => 引用塊({
+  "類": r.類,
+  "名": r.名,
+  "附註": (r.類 === "飾框" ? String(r.名).split("/")[0] : r.類 === "時裝" ? "時裝套裝" : r.類) + (冊 ? " · 集滿「" + 冊 + "」" : "")
+ }))))).join("")}</div>`;
+}
+
 async function 主題頁(x) {
  const T = await 冊表(x._名);
  const m = T.主題[x._名] || {};
  const 冊們 = (x.畫冊 || []).map((a => a.名稱));
- const 卡 = await Promise.all(冊們.map((n => 引用塊({
+ const 卡 = 裁封(await Promise.all(冊們.map((n => 引用塊({
   "類": "畫冊收集",
   "名": x._名 + "/" + n,
   "樣式": "封面"
- }))));
- const 貼 = async () => 冊切鈕 + (await Promise.all(冊們.map((async n => {
+ })))));
+ const 跳 = `<div class="alb-j">${冊們.map(((n, i) => `<button type="button" data-冊="${i}"><img src="${冊基()}${encodeURIComponent(x._名)}/${encodeURIComponent(n)}/${encodeURIComponent("封面_裁.png")}" alt=""><span>${esc(n)}</span></button>`)).join("")}</div>`;
+ const 貼 = async () => 冊切鈕 + 跳 + (await Promise.all(冊們.map((async (n, i) => {
   const d = await 冊讀(x._名, n);
   if (!d) return "";
-  return `<h3 class="grp"><a href="#/畫冊收集/${encodeURIComponent(x._名)}/${encodeURIComponent(n)}">${esc(n)}</a></h3><div class="stks">${await 冊貼紙格(x._名, n, d)}</div>`;
+  return `<h3 class="grp stk-h" id="冊${i}"><a href="#/畫冊收集/${encodeURIComponent(x._名)}/${encodeURIComponent(n)}">${esc(n)}</a></h3><div class="stks">${await 冊貼紙格(x._名, n, d)}</div>`;
  })))).join("");
- return [ [ "資料", rows([ [ "畫冊數", x => (x.畫冊 || []).length + " 本" ], [ "貼紙數", x => (x.畫冊 || []).reduce(((t, a) => t + (a.貼紙數 || 0)), 0) + " 張" ], [ "檔期", () => (m.檔期 || []).map((p => p[0].slice(0, 10).replace(/-/g, "/") + "～" + p[1].slice(0, 10).replace(/-/g, "/"))).join("、") || null ], [ "圖上寫法", x => x.另一個名字 ] ].filter((([k, f]) => k !== "圖上寫法" || has(f(x)))), x) + `<h3 class="grp">本檔獎勵</h3><div class="objs fam">${await 冊碼卡(x.獎勵預覽原碼 || m.獎勵預覽) || '<span class="note">沒有</span>'}</div>` + `<h3 class="grp">九冊集滿合計</h3><div class="objs fam">${await 冊碼卡(await 冊合計(m.畫冊 || [])) || '<span class="note">沒有</span>'}</div>` ], [ "畫冊", `<div class="objs set">${卡.join("")}</div>` ], [ "貼紙", 貼 ], [ "規則", 規則頁 ], [ "其他", rows([ [ "主題編號", x => x.主題編號 ] ], x) ] ];
+ return [ [ "資料", rows([ [ "畫冊數", x => (x.畫冊 || []).length + " 本" ], [ "貼紙數", x => (x.畫冊 || []).reduce(((t, a) => t + (a.貼紙數 || 0)), 0) + " 張" ], [ "檔期", () => (m.檔期 || []).map((p => p[0].slice(0, 10).replace(/-/g, "/") + "～" + p[1].slice(0, 10).replace(/-/g, "/"))).join("、") || null ], [ "圖上寫法", x => x.另一個名字 ] ].filter((([k, f]) => ![ "圖上寫法", "檔期" ].includes(k) || has(f(x)))), x) + await 限定獎(x, m) + `<h3 class="grp">九冊集滿合計</h3><div class="objs fam">${await 冊碼卡(await 冊合計(m.畫冊 || [])) || '<span class="note">沒有</span>'}</div>` ], [ "畫冊", `<div class="alb-9">${卡.join("")}</div>` ], [ "貼紙", 貼 ], [ "規則", 規則頁 ], [ "其他", rows([ [ "主題編號", x => x.主題編號 ] ], x) ] ];
 }
 
 async function 畫冊頁(x) {
@@ -200,10 +271,12 @@ async function 畫冊頁(x) {
    "樣式": "封面"
   });
   return n === 冊 ? `<span class="albcur">${h}</span>` : h;
- })));
+ }))).then(裁封);
  const 冊資 = (T.主題[主] && T.主題[主].畫冊 || []).find((a => a.名 === 冊)) || {};
  const 貼 = 冊切鈕 + `<div class="stks">${await 冊貼紙格(主, 冊, x)}</div>`;
- return [ [ "資料", rows([ [ "主題", x => x.主題 ], [ "貼紙數", x => x.貼紙數 + " 張" ], [ "圖上寫法", x => x.另一個名字 ] ].filter((([k, f]) => k !== "圖上寫法" || has(f(x)))), x) + `<h3 class="grp">${/#/.test(冊資.獎勵 || x.集滿獎勵原碼 || "") ? "收集獎勵" : `集滿 ${x.貼紙數} 張的獎勵`}</h3><div class="objs fam">${await 冊碼卡(冊資.獎勵 || x.集滿獎勵原碼) || '<span class="note">沒有</span>'}</div>` ], [ "畫冊", `${主卡}<div class="objs set">${卡.join("")}</div>` ], [ "貼紙", 貼 ], [ "其他", rows([ [ "畫冊編號", x => x.畫冊編號 ] ], x) ] ];
+ return [ [ "資料", rows([ [ "主題", () => ({
+  html: `<a class="lk" href="${主連}">${esc(主)}</a>`
+ }) ], [ "貼紙數", x => x.貼紙數 + " 張" ], [ "圖上寫法", x => x.另一個名字 ] ].filter((([k, f]) => k !== "圖上寫法" || has(f(x)))), x) + `<h3 class="grp">${/#/.test(冊資.獎勵 || x.集滿獎勵原碼 || "") ? "收集獎勵" : `集滿 ${x.貼紙數} 張的獎勵`}</h3><div class="objs fam">${await 冊碼卡(冊資.獎勵 || x.集滿獎勵原碼) || '<span class="note">沒有</span>'}</div>` ], [ "畫冊", `${主卡}<div class="alb-9">${卡.join("")}</div>` ], [ "貼紙", 貼 ], [ "其他", rows([ [ "畫冊編號", x => x.畫冊編號 ] ], x) ] ];
 }
 
 async function 貼紙包頁(x) {
@@ -215,9 +288,13 @@ async function 貼紙包頁(x) {
  "印子項": true,
  "子項": true,
  "清單轉換": 清單 => 列表清單("畫冊收集", 清單),
- "列表HTML": async 清單 => `<div class="alb-ls">${await 快列("畫冊收集", 清單)}</div>`,
+ "列表HTML": async 清單 => {
+  let h = await 快列("畫冊收集", 清單);
+  for (const o of 清單.filter((o => o.名 === "新年大吉"))) h = h.replace(`<b>${esc(o.名稱 || o.名)}</b>`, (m => m + "<i>辭舊迎新</i>"));
+  return `<div class="alb-ls">${h}</div>`;
+ },
  "抬頭不框": true,
- "副標": x => String(x._名).includes("/") ? [ "屬 " + String(x._名).split("/")[0] ] : [ (x.畫冊 || []).length ? x.畫冊.length + " 本畫冊" : null ],
+ "副標": x => String(x._名).includes("/") ? [ String(x._名).startsWith("資源/") ? null : "畫冊 · " + (x.貼紙數 || 9) + " 張貼紙" ] : [ (x.畫冊 || []).length ? x.畫冊.length + " 本畫冊" : null ],
  "抬頭HTML": async x => {
   const n = String(x._名);
   const b = 冊基() + n.split("/").map(encodeURIComponent).join("/") + "/";

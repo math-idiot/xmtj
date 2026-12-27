@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612261853">
+<link rel="stylesheet" href="../共用.css?v=202612271236">
 <style>.kp{display:block;width:min(100%,360px);height:auto;margin:0 auto}
 /* 列表:一種一段。稱號是橫幅(320×120),一格放寬、圖撐滿 */
 [data-kz]:not([hidden])~[data-kz]{margin-top:var(--sp4)}
@@ -17,9 +17,18 @@
 [data-kz=稱號] .rfi{width:100%;height:auto;aspect-ratio:8/3;background-image:none!important}
 [data-kz=稱號] .rfi img{-webkit-mask-image:none!important;mask-image:none!important}
 @media(max-width:720px){[data-kz=稱號] .objs.set{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.grp+.grp{border-top:0;margin-top:0;padding-top:0}</style>
+.grp+.grp{border-top:0;margin-top:0;padding-top:0}
+/* 稱號是 320×120 的橫幅:抬頭大圖用橫幅比例,同種類一排 4 個(手機 2 個) */
+.top .art .rfi.zhb{width:100%;max-width:320px;height:auto;aspect-ratio:8/3;margin:0 auto}
+.top:has(.zhb){grid-template-columns:360px minmax(0,1fr)}
+.top:has(.zhb) .art{aspect-ratio:auto}.top:has(.zhb) .art .obj{width:100%}
+.zht .objs.set{grid-template-columns:repeat(4,minmax(0,1fr))}
+.zht .obj{width:100%}
+.zht .rfi{width:100%;height:auto;aspect-ratio:8/3;background-image:none!important}
+.zht .rfi img{-webkit-mask-image:none!important;mask-image:none!important}
+@media(max-width:720px){.top:has(.zhb){grid-template-columns:minmax(0,1fr)}.top:has(.zhb) .topa{grid-row:auto}.top:has(.zhb) .art{padding:12px}.zht .objs.set{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612261853"></script>
+<script src="../共用.js?v=202612271236"></script>
 <script>const 種類們 = [ "稱號", "頭像", "頭像框", "聊天氣泡", "宮牌", "天幕" ];
 
 async function 飾框列表(清單) {
@@ -37,20 +46,71 @@ document.addEventListener("click", (e => {
  }));
 }));
 
+async function 飾框來源(x) {
+ const h = await 關聯板("飾框", x._名, "給");
+ if (h) return h;
+ const 冊 = (await Promise.all((x.反查來源 || []).filter((s => /^貼紙集換·/.test(s))).map((s => 找物(s.split("·")[1]))))).filter((o => o && o.類 === "畫冊收集"));
+ if (冊.length) return `<h3 class="grp">畫冊收集</h3><div class="objs srcl">${(await Promise.all(冊.map((o => 引用塊({
+  "類": o.類,
+  "名": o.名,
+  "附註": "集滿整冊貼紙"
+ }))))).join("").replace(/--比:0?\.4/g, "--比:1")}</div>`;
+ const 說 = [].concat(x.獲取說明 || []).filter(Boolean), 句 = {
+  "營運活動": "參與營運活動",
+  "社群活動": "參與社群活動",
+  "預設擁有": "預設擁有"
+ };
+ if (說.length && 說.every((t => 句[t]))) return rows([ [ "取得方式", () => 說.map((t => 句[t])).join("、") ] ], x);
+ return 獲取頁(x);
+}
+
+async function 同種板(L, x, 種) {
+ const 品們 = [ ...new Set(稀排(L).map((o => o.品質))) ].sort(((a, b) => (b === x.品質) - (a === x.品質)));
+ const 次 = {};
+ for (const o of L) 次[o.名稱] = (次[o.名稱] || 0) + 1;
+ const 註 = async o => {
+  if (次[o.名稱] < 2) return null;
+  const d = await _讀(基底() + "_關聯/依目標/" + encodeURIComponent("飾框") + "/" + encodeURIComponent(o.名.replace(/\//g, "／")) + ".json", true), r = (d && d.給 || []).find((r => r.來源 && r.方式 !== "遊戲標示"));
+  return r ? r.來源.名.split("/").pop() : null;
+ };
+ const 段 = await Promise.all(品們.map((async q => {
+  const a = L.filter((o => o.品質 === q)).sort(((m, n) => (+m.編號 || 0) - (+n.編號 || 0)));
+  const 卡 = await Promise.all(a.map((async o => {
+   const h = await 引用塊({
+    "類": "飾框",
+    "名": o.名,
+    "附註": await 註(o)
+   });
+   return o.名 === x._名 ? h.replace('class="obj', 'class="obj here') : h;
+  })));
+  return `<h3 class="grp">${esc(q)}色</h3><div class="objs set">${卡.join("")}</div>`;
+ })));
+ return `<div${種 === "稱號" ? ' class="zht"' : ""}>${段.join("")}</div>`;
+}
+
 開範本({
  "類別": "飾框",
  "列表HTML": 飾框列表,
  "副標": x => [ x.種類 ],
+ "抬頭HTML": x => 引用塊({
+  "類": "飾框",
+  "名": x._名,
+  "顯名": false,
+  ...x.種類 === "稱號" ? {
+   "框": false
+  } : {}
+ }).then((h => x.種類 === "稱號" ? h.replace('class="rfi', 'class="rfi zhb raw') : h)),
  "分頁": async (x, 清單) => {
   const 種 = x.種類 || x._索 && x._索.種類;
   const 同種 = 清單.filter((o => o.種類 && o.種類 === 種));
   const 系 = (x.系列 && x.系列.成員 || []).map((m => 清單.find((o => o.名 === m.種類 + "/" + m.資料夾)))).filter((o => o && o.名 !== x._名));
+  if (x.說明 === x.名稱) x.說明 = "";
   const 有列 = defs => {
    const L = defs.filter((([, f]) => has(f(x))));
    return L.length ? rows(L, x) : "";
   };
   const 獲 = async () => {
-   const h = await 獲取頁(x);
+   const h = await 飾框來源(x);
    const 無空 = h.replace(/\s/g, "");
    const 條 = (x.取得條件 || []).filter((t => !無空.includes(esc(t).replace(/\s/g, "")) && !(/第 \d[^，]*名$/.test(t) && /第\d+/.test(無空))));
    return (條.length ? rows([ [ "條件", () => 條 ] ], x) : "") + h || '<p class="note">遊戲內沒有標示取得方式</p>';
@@ -59,7 +119,7 @@ document.addEventListener("click", (e => {
    "類": "飾框",
    "名": o.名,
    "附註": o.種類
-  }))), "同系列") + '<h3 class="grp">獲取</h3>' + await 獲() ], [ "同種類", () => 索引排("飾框", 同種, x._名, 種 || "同種類", 120) ], [ "其他", 有列([ [ "編號", x => x.編號 ] ]) ] ];
+  }))), "同系列") + '<h3 class="grp">獲取</h3>' + await 獲() ], [ "同種類", () => 同種板(同種, x, 種) ], [ "其他", 有列([ [ "編號", x => x.編號 ] ]) ] ];
   if (x.大圖) 頁.splice(1, 0, [ "底圖", () => `<img class="kp" src="${基底()}飾框/${_段(x._名)}/${encodeURIComponent(x.大圖)}" alt="${esc(x.名稱)} 底圖">` ]);
   return 頁;
  }

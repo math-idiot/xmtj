@@ -5,27 +5,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612261853">
+<link rel="stylesheet" href="../共用.css?v=202612271236">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612261853"></script>
+<script src="../共用.js?v=202612271236"></script>
 <script>const 素路 = p => 基底() + String(p).split("/").map(encodeURIComponent).join("/");
-
-const 頂點 = [ "謹慎", "膽識", "正直", "灑脫", "智謀", "仁善" ];
-
-function 六角() {
- const P = (r, i) => {
-  const a = Math.PI / 180 * (-90 - 60 * i);
-  return [ 150 + r * Math.cos(a), 140 + r * Math.sin(a) ];
- };
- const 圈 = r => `<polygon points="${頂點.map(((_, i) => P(r, i).map((v => v.toFixed(1))).join(","))).join(" ")}"/>`;
- return `<svg class="hex" viewBox="0 0 300 280" role="img" aria-label="六種性格"><g class="g">${[ 19, 38, 57, 76, 95 ].map(圈).join("")}${頂點.map(((_, i) => {
-  const [x, y] = P(95, i);
-  return `<line x1="150" y1="140" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
- })).join("")}</g>${頂點.map(((n, i) => {
-  const [x, y] = P(i % 3 ? 122 : 114, i);
-  return `<a href="${跨頁("性格", n)}"><text x="${x.toFixed(1)}" y="${(y + 6).toFixed(1)}">${n}</text></a>`;
- })).join("")}</svg>`;
-}
 
 const 率 = n => Math.round(n * 10) / 10 + "%";
 
@@ -37,42 +20,41 @@ const 圖格 = e => `<img src="${e.圖 ? 素路(e.圖) : ""}" alt="" loading="la
 
 const 事件列 = L => `<ol class="ev">${L.map((e => `<li><a href="${跨頁(e.類, e.名)}">${圖格(e)}<span class="nm">${esc(e.名稱)}</span></a><ul>${e.選項.map((o => `<li><span>${選字(o.文)}</span><span class="ad">${加字(o)}</span></li>`)).join("")}</ul></li>`)).join("")}</ol>`;
 
-const 稱號幅 = o => `<a class="bn" href="${跨頁(o.類, o.名)}"><img src="${素路("飾框/" + o.名 + "/圖.png")}" alt=""><b>${esc(o.名稱)}</b></a>`;
+const 稱號幅 = o => `<a class="bn" href="${跨頁(o.類, o.名)}"><img src="${素路("飾框/" + o.名 + "/圖.png")}" alt=""><b>${esc(o.名稱)}</b><i>稱號</i></a>`;
 
 const 成就卡 = c => 引用塊({
  "類": "成就",
  "名": c.名,
  "頁": c.名稱,
- "改名": c.名稱
+ "改名": c.名稱,
+ "附註": "成就"
 });
 
 開範本({
  "類別": "性格",
  "副標不帶品質": true,
  "抬頭HTML": async x => `<img class="ttl" src="${素路(x.圖)}" alt="${esc(x.稱號.split("/").pop())}">`,
- "列表HTML": async 清單 => `<div class="six">${六角()}<ol class="pl">${清單.map((o => `<li><a href="${跨頁("性格", o.名)}"><b>${esc(o.名稱)}</b><span class="ms">${o.里程碑.map((m => `<span><i>${m.值}</i>${esc(m.名稱)}</span>`)).join("")}</span><img src="${素路("飾框/" + o.稱號 + "/圖.png")}" alt="${esc(o.稱號.split("/").pop())}"></a></li>`)).join("")}</ol></div>`,
+ "列表HTML": async 清單 => `<ol class="pl"><li class="ph"><span>性格</span><span><i>性格值</i>成就</span><span>達到 100 的稱號</span></li>${清單.map((o => `<li><a href="${跨頁("性格", o.名)}"><b>${esc(o.名稱)}</b><span class="ms">${o.里程碑.map((m => `<span><i>${m.值}</i>${esc(m.名稱)}</span>`)).join("")}</span><img src="${素路("飾框/" + o.稱號 + "/圖.png")}" alt="${esc(o.稱號.split("/").pop())}"></a></li>`)).join("")}</ol>`,
  "分頁": async x => [ [ "里程碑", `<ol class="mile">${(await Promise.all(x.里程碑.map((async m => `<li><span class="v">${m.值}</span><div class="objs fam">${await 成就卡(m.成就)}${m.獎勵.類 === "飾框" ? 稱號幅(m.獎勵) : await 引用塊({
   "類": m.獎勵.類,
   "名": m.獎勵.名,
   "量": m.獎勵.量 || null
- })}</div></li>`)))).join("")}</ol>` + (await Promise.all((x.另有 || []).map((async o => `<h3 class="grp">${esc(o.條件)}</h3><div class="objs fam">${await 成就卡(o.成就)}</div>`)))).join("") + (x.門檻.length ? `<h3 class="grp">達到才能選的選項</h3><ol class="ev">${x.門檻.map((e => `<li><a href="${跨頁(e.類, e.名)}">${圖格(e)}<span class="nm">${esc(e.名稱)}</span></a><ul><li><span>${選字(e.選)}</span><span class="ad"><b>${esc(x.名稱)} ${e.值}</b></span></li></ul></li>`)).join("")}</ol>` : "") ], [ "提升方式", async () => x.來源.map(((s, i) => `<details class="mp"${i ? "" : " open"}><summary><b>${esc(s.段)}</b>${s.限時 ? "<em>限時地圖</em>" : ""}</summary>${事件列(s.列)}</details>`)).join("") ] ]
+ })}</div></li>`)))).join("")}</ol>` + (await Promise.all((x.另有 || []).map((async o => `<h3 class="grp">${esc(o.條件)}</h3><div class="objs fam">${await 成就卡(o.成就)}</div>`)))).join("") + (x.門檻.length ? `<h3 class="grp">需要性格值才能選的選項</h3><ol class="ev">${x.門檻.map((e => `<li><a href="${跨頁(e.類, e.名)}">${圖格(e)}<span class="nm">${esc(e.名稱)}</span></a><ul><li><span>${選字(e.選)}</span><span class="ad"><b>需${esc(x.名稱)} ${e.值}</b></span></li></ul></li>`)).join("")}</ol>` : "") ], [ "提升方式", async () => x.來源.map(((s, i) => `<details class="mp"${i ? "" : " open"}><summary><b>${esc(s.段)}</b>${s.限時 ? "<em>限時地圖</em>" : ""}</summary>${事件列(s.列)}</details>`)).join("") ] ]
 });</script>
 <style>
 .ttl{width:100%;max-width:240px;height:auto;display:block}
 .art{aspect-ratio:auto;padding:var(--sp5) var(--sp4)}
-.six{display:grid;grid-template-columns:300px minmax(0,1fr);gap:var(--sp5);align-items:center}
-.hex{width:100%;height:auto;display:block}
-.hex .g{fill:none;stroke:var(--q);stroke-width:1;opacity:.55}
-.hex text{font:500 18px var(--serif);fill:var(--fg);text-anchor:middle}
-.hex a:hover text{fill:var(--q)}
 .pl,.ev,.ev ul,.mile{list-style:none;margin:0;padding:0}
 .pl li+li{border-top:1px solid var(--line)}
-.pl a{display:grid;grid-template-columns:56px minmax(0,1fr) 184px;gap:var(--sp4);align-items:center;padding:var(--sp2);border-radius:var(--r1)}
+.pl{max-width:760px}
+.pl a,.pl .ph{display:grid;grid-template-columns:72px minmax(0,1fr) var(--圖大);gap:var(--sp4);align-items:center;padding:var(--sp2);border-radius:var(--r1)}
+.pl .ph{padding-top:0;padding-bottom:var(--sp1);font:400 var(--表頭字)/1.5 var(--sans);color:var(--fg3)}
+.pl .ph i{display:inline-block;width:64px;font-style:normal}
 .pl a:hover{background:var(--raise)}
 .pl b{font:500 20px/1.3 var(--serif)}
-.pl img{width:184px;height:auto;display:block}
+.pl img{width:100%;height:auto;display:block}
 .ms span{display:block;font-size:14px;line-height:1.75;color:var(--fg2)}
-.ms i{display:inline-block;width:36px;font-style:normal;color:var(--fg3);font-variant-numeric:tabular-nums}
+.ms i{display:inline-block;width:64px;font-style:normal;color:var(--fg3);font-variant-numeric:tabular-nums}
 .mile li{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:var(--sp3)}
 .mile li+li{border-top:1px solid var(--line);padding-top:var(--sp3)}
 .mile .v{font:500 28px/1 var(--serif);color:var(--q);text-align:center}
@@ -82,9 +64,10 @@ const 成就卡 = c => 引用塊({
 .ev img{width:84px;height:48px;object-fit:cover;border-radius:6px;flex:none;background:var(--raise)}
 .ev .nm{font-weight:500;font-size:15px;line-height:1.4}
 .ev a:hover .nm{color:var(--q)}
-.ev ul li{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:var(--sp3);align-items:baseline;padding:3px 0;font-size:14px;line-height:1.6;color:var(--fg2)}
+.ev ul li{display:flex;flex-wrap:wrap;gap:0 var(--sp4);align-items:baseline;padding:3px 0;font-size:14px;line-height:1.6;color:var(--fg2)}
 .ev ul i{font-style:normal;color:var(--q);margin:0 6px}
-.ad{text-align:right}
+.ad{flex:none}
+.bn i,.mile .obj>i{display:block;font:400 12px/1.4 var(--sans);font-style:normal;color:var(--fg3)}
 .mile .objs.fam{align-items:center}
 .bn{display:block;padding:var(--sp2);border-radius:var(--r1);text-align:center}
 .bn:hover{background:var(--raise)}
@@ -99,11 +82,8 @@ const 成就卡 = c => 引用塊({
 .mp>summary em{margin-left:var(--sp2);font:400 12px/18px var(--sans);color:var(--fg3)}
 .mp[open]>.ev{padding-bottom:var(--sp4)}
 @media(max-width:720px){
-  .six{grid-template-columns:1fr;gap:var(--sp3)}
-  .hex{max-width:280px;margin:0 auto}
-  .pl a{grid-template-columns:44px minmax(0,1fr) 128px;gap:var(--sp3);padding:var(--sp2) 0}
-  .pl img{width:128px}
-  .ms i{width:32px}
+  .pl a,.pl .ph{grid-template-columns:44px minmax(0,1fr) 144px;gap:var(--sp3);padding:var(--sp2) 0}
+  .ms i,.pl .ph i{width:48px}
   .panel{padding:var(--sp3)}
   .top{grid-template-columns:168px minmax(0,1fr)}
   .art{padding:var(--sp1) var(--sp2)}
@@ -112,7 +92,6 @@ const 成就卡 = c => 引用塊({
   .bn{padding:var(--sp1);min-width:0}
   .ev>li{grid-template-columns:1fr;gap:var(--sp1);padding:var(--sp3) 0}
   .ev img{width:63px;height:36px}
-  .ev ul li{grid-template-columns:minmax(0,1fr) auto}
 }
 </style>
 </body></html>

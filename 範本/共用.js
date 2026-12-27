@@ -665,8 +665,25 @@ const _方式序 = [ "遊戲標示", "活動", "戰令", "時裝招募", "夥伴
 function _期字(期) {
  if (!期 || !期.length) return "";
  const f = s => String(s || "").slice(0, 10).replace(/-/g, "/");
- return 期.slice(0, 2).map((p => f(p[0]) + (p[1] ? "～" + f(p[1]) : ""))).join("、") + (期.length > 2 ? "…" : "");
+ const 寫 = p => f(p[0]) + (p[1] ? "～" + f(p[1]) : ""), 今 = new Date(Date.now() + 288e5).toISOString().slice(0, 10), 天 = v => String(v || "").slice(0, 10).replace(/\//g, "-");
+ if (期.length < 3) return 期.map(寫).join("、");
+ const 序 = [ ...期 ].sort(((a, b) => 天(a[0]) < 天(b[0]) ? -1 : 1)), 選 = 序.find((p => 天(p[1] || p[0]) >= 今)) || 序[序.length - 1];
+ return 寫(選) + "，共 " + 期.length + " 期";
 }
+
+const _率字 = p => {
+ const v = p * 100;
+ return (v >= .1 ? Math.round(v * 10) / 10 : +v.toPrecision(2)) + "%";
+};
+
+const _標字 = t => t == null ? t : String(t).replace(/第\s*(\d+)[_~～-](\d+)\s*名/g, "第 $1–$2 名").replace(/^[^·]*活動(?=第 \d)/, "");
+
+const _例字 = r => {
+ const L = (r.例 || []).slice(0, 3);
+ if (!L.length) return null;
+ if (L.every((t => /^\d+$/.test(t)))) return r.方式 === "戰令" ? "第 " + L.join("、") + " 級獎勵" : null;
+ return L.join("、");
+};
 
 async function 關聯板(類, 名, 向) {
  const d = await _讀(基底() + "_關聯/依目標/" + encodeURIComponent(類) + "/" + encodeURIComponent(String(名).replace(/\//g, "／")) + ".json");
@@ -708,7 +725,7 @@ async function 關聯板(類, 名, 向) {
    const 卡 = [];
    let 有附 = false;
    for (const r of rs) {
-    const 附 = 平 ? [ /^(靈玉|金錠|達成|銀兩)$/.test(r.標 || "") ? null : r.標, r.方式 === "禮包" && !r.標 ? "禮包" : null, _期字(r.檔期) ].filter(Boolean).join(" · ") : [ r.標 === "達成" ? null : r.標, r.量 && r.量[0] != null && !r.來源?.頁 ? r.量[0] === r.量[1] ? r.量[0] === 1 ? null : "可得 " + Number(r.量[0]).toLocaleString("zh-TW") : "可得 " + r.量[0] + "～" + r.量[1] : null, r.機率 ? "機率 " + Math.round(r.機率 * 1e3) / 10 + "%" : null, null, r.摺 ? r.摺 + " 項" : null, r.例 && r.例.length ? r.例.slice(0, 3).join("、") : null, _期字(r.檔期) + (完(r) ? "（已結束）" : "") ].filter(Boolean).join(" · ");
+    const 附 = 平 ? [ /^(靈玉|金錠|達成|銀兩)$/.test(r.標 || "") ? null : _標字(r.標), r.方式 === "禮包" && !r.標 ? "禮包" : null, _期字(r.檔期) ].filter(Boolean).join(" · ") : [ r.標 === "達成" ? null : _標字(r.標), r.量 && r.量[0] != null && !r.來源?.頁 ? r.量[0] === r.量[1] ? r.量[0] === 1 ? null : (r.方式 === "合成" ? "需要 " : "可得 ") + Number(r.量[0]).toLocaleString("zh-TW") + (r.方式 === "合成" ? /碎片/.test(r.來源.類) ? " 片" : " 個" : "") : "可得 " + r.量[0] + "～" + r.量[1] : null, r.機率 && r.機率 < 1 ? "機率 " + _率字(r.機率) : null, null, r.摺 ? r.摺 + " 項" : null, _例字(r), _期字(r.檔期) + (完(r) ? "（已結束）" : "") ].filter(Boolean).join(" · ");
     if (!r.來源) continue;
     const 同 = 平 ? [ r ] : rs.filter((q => q.來源 && q.來源.類 === r.來源.類 && q.來源.名 === r.來源.名 && (q.來源.頁 || "") === (r.來源.頁 || "")));
     if (同.length > 1) {
@@ -722,7 +739,7 @@ async function 關聯板(類, 名, 向) {
      });
      const 量字 = q => q.量 && q.量[0] != null ? [ ...new Set(q.量) ].map((v => Number(v).toLocaleString("zh-TW"))).join("～") : "";
      const 行 = [ ...new Map(同.map((q => {
-      const 左 = [ q.標 === "達成" ? null : q.標, q.例 && q.例.length ? q.例.slice(0, 3).join("、") : null, _期字(q.檔期) + (完(q) ? "（已結束）" : "") ].filter(Boolean).join(" · "), 右 = [ 量字(q), q.機率 ? Math.round(q.機率 * 1e3) / 10 + "%" : "" ].filter(Boolean).join(" · ");
+      const 左 = [ q.標 === "達成" ? null : _標字(q.標), _例字(q), _期字(q.檔期) + (完(q) ? "（已結束）" : "") ].filter(Boolean).join(" · "), 右 = [ 量字(q), q.機率 && q.機率 < 1 ? _率字(q.機率) : "" ].filter(Boolean).join(" · ");
       return [ 左 + "|" + 右, [ 左, 右 ] ];
      }))).values() ].filter((z => z[0] || z[1]));
      卡.push(行.length ? `<div class="srcm">${卡一}<dl>${行.map((z => `<div><dt>${esc(z[0] || "其他")}</dt><dd>${esc(z[1])}</dd></div>`)).join("")}</dl></div>` : 卡一);
@@ -1250,7 +1267,7 @@ async function 引用塊(ref) {
    break;
   }
  }
- let 取規 = 協.取;
+ let 取規 = 協.取, 層比 = null;
  if (協.層) {
   const _深 = String(ref.名).split("/").length;
   const L = 協.層[_深] || 協.層[String(_深)];
@@ -1258,6 +1275,7 @@ async function 引用塊(ref) {
    if (L.資料檔) 檔 = L.資料檔;
    if (L.取) 取規 = L.取;
    if (L.連結) 連樣 = L.連結;
+   if (L.圖比例 != null) 層比 = L.圖比例;
   }
  }
  let 路 = 夾樣.replace("<名>", _段(ref.名));
@@ -1311,7 +1329,7 @@ async function 引用塊(ref) {
  const 框 = 要.品質框 ? _框路(V.等級, 規) : null;
  const _原樣 = (_覆.版式 || 協.版式) === "原樣";
  const 罩 = window.格遮罩 && !_原樣 ? ` style="-webkit-mask-image:url('${window.格遮罩}');mask-image:url('${window.格遮罩}')"` : "";
- const _比 = _覆.圖比例 != null ? _覆.圖比例 : 協.圖比例 && (協.圖比例[修.樣式] != null ? 協.圖比例[修.樣式] : 協.圖比例[Object.keys(協.圖比例)[0]]) || null;
+ const _比 = _覆.圖比例 != null ? _覆.圖比例 : 層比 != null ? 層比 : 協.圖比例 && (協.圖比例[修.樣式] != null ? 協.圖比例[修.樣式] : 協.圖比例[Object.keys(協.圖比例)[0]]) || null;
  if (ref.改名) V.名稱 = ref.改名;
  const _無圖 = 要.名稱 ? "" : `<span class="ab">${esc(String(V.名稱 || ref.名 || "?").slice(0, 10))}</span>`;
  const 內 = 要.圖 && V.圖 ? `<img${罩} src="${V.圖}" alt="" loading="lazy" data-b="" data-c="${esc(JSON.stringify(V._圖候選))}" data-f="${esc(_無圖)}" onerror="快圖退(this)">` : _無圖;
@@ -1355,7 +1373,7 @@ async function 引用塊(ref) {
  const 號 = 要.序號 && V.序號 != null && V.序號 !== "" ? `<span class="no">${esc(V.序號)}</span> ` : "";
  const 旁量 = 協.可堆疊 === false && _有(ref.量) ? `<span class="q">×${esc(_量字(ref.量))}</span>` : "";
  if (要.名稱 || 號 || 旁量) h += `<b>${號}${要.名稱 ? esc(V.名稱 || ref.名) : ""}${旁量}</b>`;
- const 附 = [ 要.類型 ? V.類型 : null, _有(ref.附註) ? ref.附註 : null ].filter(Boolean).join(" · ");
+ const 附 = [ 要.類型 && V.類型 !== "子活動" ? V.類型 : null, _有(ref.附註) ? ref.附註 : null ].filter(Boolean).join(" · ");
  if (附) h += `<i>${esc(附)}</i>`;
  const 有範 = await _有範P;
  let 到 = !有範 ? null : 連樣 ? 連樣.replace(/<([^>]+)>/g, ((m, k) => k === "名" ? _段(ref.名) : ref[k] != null ? _段(ref[k]) : m)) : null;
@@ -1376,7 +1394,12 @@ async function 引用塊(ref) {
 
 const _等級字 = V => V.強化等級 != null && V.強化等級 !== "" ? V.強化等級 + "級" : "—級";
 
-const _量字 = v => String(v).replace(/^\s*[×xX*]\s*/, "");
+const _量字 = v => {
+ const t = String(v).replace(/^\s*[×xX*]\s*/, "");
+ if (!/^\d{4,}$/.test(t)) return t;
+ const n = +t;
+ return n >= 1e5 && n % 1e4 === 0 ? (n / 1e4).toLocaleString("zh-TW") + "萬" : n.toLocaleString("zh-TW");
+};
 
 function _缺塊(ref, why) {
  const 字 = why === "尚未上站" ? "尚未上站" : "尚未建檔";
@@ -1604,6 +1627,34 @@ async function 引用排(refs, 標題) {
 }
 
 const _錯字 = {
+ "他的心上人已娶了富貴人家": "她的心上人已娶了富貴人家",
+ "每日曆練": "每日歷練",
+ "無法在使用": "無法再使用",
+ "擁有6只": "擁有6隻",
+ "1只吧唧": "1個吧唧",
+ "“夢絲”": "「夢絲」",
+ "獲得積分獎勵,參與": "獲得積分獎勵，參與",
+ "查看併購買": "查看並購買",
+ "對族長髮起": "對族長發起",
+ "接下來接下來": "接下來",
+ "暗道。，": "暗道，",
+ "生機 。": "生機。",
+ "擊暈目標目標時": "擊暈目標時",
+ "戰鬥組隊界面": "戰鬥組隊介面",
+ "花朝節裏": "花朝節裡",
+ "邀那好友": "邀請好友",
+ "合作伙伴": "合作夥伴",
+ "游園": "遊園",
+ "直髮愁": "直發愁",
+ "姜蒜": "薑蒜",
+ "紅綾系滿": "紅綾繫滿",
+ "上系滿": "上繫滿",
+ "布條系在": "布條繫在",
+ "系紅繩": "繫紅繩",
+ "亂系": "亂繫",
+ "把這兒系成": "把這兒繫成",
+ "養了只飛鼠": "養了隻飛鼠",
+ "自制面膜": "自製面膜",
  "玹璃罩": "玻璃罩",
  "手託星盤": "手托星盤",
  "出徵": "出征",
@@ -1759,6 +1810,7 @@ async function 全站搜尋(k, 本類, 本清單) {
  }));
  const seen = new Set, out = [];
  const 收 = (類, 名, 名稱, 補) => {
+  if (類 === "精粹" && /_1[02]0\d{3}$/.test(名)) return;
   const 頁 = 類 === "成就" && 名稱 !== 名 ? 名稱 : null, id = 類 + "|" + 名 + (頁 ? "|" + 頁 : "");
   if (seen.has(id)) return;
   seen.add(id);
@@ -1837,7 +1889,7 @@ async function 開範本(設定) {
     "印子項": !!設定.印子項
    };
    const grid = 設定.列表HTML ? await 設定.列表HTML(清單) : await 快列(類, 清單.filter((o => !(_不列[類] || []).includes(o.名))));
-   app.innerHTML = `\n        <div class="bar">${麵包(類)}${await 挑(清單)}${切色鈕}</div>\n        <h1 class="title" style="margin:0 0 var(--sp3)">${esc((_協值[類] || {}).稱 || 類)}</h1>\n        <p class="note" style="margin:0 0 var(--sp4)">${設定.列表說明 || `共 ${清單.filter((o => !(_不列[類] || []).includes(o.名))).length} 筆 · 點一個看詳情`}</p>\n        ${設定.列表HTML ? "" : _篩鈕(清單)}\n        ${grid || '<p class="note">這一類還沒有可列的內容</p>'}`;
+   app.innerHTML = `\n        <div class="bar">${麵包(類)}${await 挑(清單)}${切色鈕}</div>\n        <h1 class="title" style="margin:0 0 var(--sp3)">${esc((_協值[類] || {}).稱 || 類)}</h1>\n        ${設定.列表說明 ? `<p class="note" style="margin:0 0 var(--sp4)">${設定.列表說明}</p>` : ""}\n        ${設定.列表HTML ? "" : _篩鈕(清單)}\n        ${grid || '<p class="note">這一類還沒有可列的內容</p>'}`;
    document.title = 類 + " · 巡夢圖鑑";
    _錄完();
    return;
