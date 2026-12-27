@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612271236">
+<link rel="stylesheet" href="../共用.css?v=202612271303">
 <style>
 /* 皮膚:左圖右文;窄螢幕圖旁只放名稱台詞,明細接在下面 */
 .sk{display:grid;grid-template-columns:224px minmax(0,1fr);gap:var(--sp4);align-items:start}
@@ -109,7 +109,7 @@
 .row dd .sub{display:block;margin-top:2px;color:var(--fg2)}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612271236"></script>
+<script src="../共用.js?v=202612271303"></script>
 <script>const 錢 = n => {
  const 單 = (v, u) => v.toFixed(2).replace(/\.?0+$/, "") + u;
  if (n >= 1e8) return 單(n / 1e8, "億");
@@ -465,11 +465,7 @@ function 升星加成表(me, 百) {
   });
   前 = r.v;
  }
- const 異 = 百.filter((g => {
-  const s = 段.find((p => p.起 <= g.從 && g.到 <= p.迄)), 數 = (String(g.效果原文 || "").match(/[\d.]+(?=%)/g) || []).map(Number);
-  return s && 數.length === 欄.length && 數.some(((v, i) => v !== s.d[i]));
- }));
- return `<h3 class="grp">升星加成</h3><p class="note">每升 1 星增加：</p>\n    <table class="aff stp">${頭}<tbody>${段.map((p => `<tr><td>${p.起 === p.迄 ? p.起 : p.起 + "～" + p.迄} 星</td>${p.d.map((v => `<td>${字(v)}</td>`)).join("")}</tr>`)).join("")}</tbody></table>\n    <p class="note">各星累計：</p>\n    <table class="aff stp">${頭}<tbody>${列.map((r => `<tr><td>${r.星}</td>${欄.map((c => `<td>${字(r.v[c.名[0]] || 0)}</td>`)).join("")}</tr>`)).join("")}</tbody></table>${異.map((g => `<p class="note">遊戲內 ${esc(String(g.適用階 || "").replace(/階/g, " 星").replace("~", "～"))}的說明文字寫作「${esc(g.效果原文)}」，與上表的設定數值不同。</p>`)).join("")}`;
+ return `<h3 class="grp">升星加成</h3><p class="note">每升 1 星增加：</p>\n    <table class="aff stp">${頭}<tbody>${段.map((p => `<tr><td>${p.起 === p.迄 ? p.起 : p.起 + "～" + p.迄} 星</td>${p.d.map((v => `<td>${字(v)}</td>`)).join("")}</tr>`)).join("")}</tbody></table>\n    <p class="note">各星累計：</p>\n    <table class="aff stp">${頭}<tbody>${列.map((r => `<tr><td>${r.星}</td>${欄.map((c => `<td>${字(r.v[c.名[0]] || 0)}</td>`)).join("")}</tr>`)).join("")}</tbody></table>`;
 }
 
 async function 升星板(x) {

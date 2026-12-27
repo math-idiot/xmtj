@@ -5,8 +5,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612271236">
-<link rel="stylesheet" href="../活動/活動頁.css?v=202612271236">
+<link rel="stylesheet" href="../共用.css?v=202612271313">
+<link rel="stylesheet" href="../活動/活動頁.css?v=202612271313">
 <style>
 /* 手機:獎勵一排四格 */
 @media (max-width:720px){.lb:not(.sh) .r:not(.ti) .objs.fam .obj{flex:0 0 calc((100% - 18px) / 4);width:calc((100% - 18px) / 4)}}
@@ -38,8 +38,8 @@
 @media (max-width:720px){.sch li{grid-template-columns:minmax(0,1fr) auto;gap:8px;font-size:13px}.sch li i{white-space:nowrap}}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612271236"></script>
-<script src="../活動/活動頁件.js?v=202612271236"></script>
+<script src="../共用.js?v=202612271313"></script>
+<script src="../活動/活動頁件.js?v=202612271313"></script>
 <script>const 區 = {
  "家族活動": [ "搶佔藥田", "夢域尋光", "家族爭霸賽", "家族邀請賽", "家族盛會", "家族砍價", "闔族共戰", "榮耀冠冕", "華章爭鳴" ],
  "家族系統": [ "家族任務", "家族捐獻", "家族修煉", "名士之爭", "家族商店", "家族戰利品" ]
@@ -293,7 +293,7 @@ async function 加頁(x, 路徑, 基) {
   "名": s.名稱
  }))), 路徑[1]) ] ] : [ [ "關卡", await 關卡頁(x) ], [ "名次獎勵", (await Promise.all((x.名次獎勵 || []).map((async b => 標(b.名) + await 格列板(b.列, (o => esc(o.名次)), (o => o.獎勵)))))).join("") ] ];
  if (名 === "家族商店") return [ [ "商品", 標("商品") + await 店格(x.商品) ] ];
- if (名 === "家族戰利品") return [ [ "戰利品", 標("可申請戰利品") + '<p class="note">右欄是申請所需的家族貢獻</p>' + 申請列(x.商品) + 標("由族長分配") + await 排((x.分配品 || []).map((o => o.物 || o.商品))) ] ];
+ if (名 === "家族戰利品") return [ [ "戰利品", '<p class="note">右欄是申請所需的家族貢獻；同一樣東西從不同玩法取得，所需貢獻可能不同</p>' + [ "名士之爭", "浮浮試煉" ].map((n => 標(n + "戰利品") + 申請列((x.商品 || []).filter((o => o.出處 === n))))).join("") + 標("由族長分配（名士之爭每週排名）") + await 排((x.分配品 || []).map((o => o.物 || o.商品))) ] ];
  const d = x.遊玩資料;
  if (名 === "搶佔藥田" && d && d.藥田) return [ [ "藥田", 藥田頁(d) ], [ "獎勵", await 藥田獎(d) ] ];
  if (名 === "夢域尋光" && d && d.光點) return [ [ "光點", await 光點頁(d) ], [ "獎勵", await 夢域獎(d) ], [ "商店", 標("夢域商店") + await 商品格(d.商品) ] ];
