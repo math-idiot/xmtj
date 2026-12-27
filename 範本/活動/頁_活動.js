@@ -57,11 +57,12 @@ const 活動內容 = (() => {
  return {
   async "分頁"(x, 路, 基) {
    const d = await 取(基);
-   return Promise.all((d.分頁 || []).map((async p => [ p.名, p.排 ? (await 卡(p.排)).replace('class="objs fam"', 'class="objs fam 子活排"') : 切組(await Promise.all(p.組.map((async g => [ g.名, (p.名 === "兌換商店" && p.組.length === 1 && g.名 !== p.名 ? 標(g.名) : "") + await 組畫(g, 基) ])))) ])));
+   const 附排 = async p => (await Promise.all((p.附 || []).map((async g => 標(g.標) + await 卡(g.項))))).join("");
+   return Promise.all((d.分頁 || []).map((async p => [ p.名, p.排 ? (await 卡(p.排)).replace('class="objs fam"', 'class="objs fam 子活排"') + await 附排(p) : 切組(await Promise.all(p.組.map((async g => [ g.名, (p.名 === "兌換商店" && p.組.length === 1 && g.名 !== p.名 ? 標(g.名) : "") + await 組畫(g, 基) ])))) ])));
   },
   async "相關"(x, 路, 基) {
    const L = (await 取(基)).相關 || [];
-   return L.length ? 標("同期招募與玩法") + await 卡(L) : "";
+   return L.length ? 標("同期活動") + await 卡(L) : "";
   },
   async "規則"(x, 路, 基) {
    const L = (await 取(基)).規則 || [];
