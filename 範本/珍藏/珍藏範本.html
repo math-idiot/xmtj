@@ -5,19 +5,33 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612261853">
+<link rel="stylesheet" href="../共用.css?v=202612271236">
 <style>
-/* 逐星屬性:名稱只在表頭一次,底下純數字 */
-.panel .aff.stg{width:100%;min-width:0;max-width:620px;table-layout:fixed}
-.aff.stg th,.aff.stg td{width:auto;padding:8px 0 8px 6px;text-align:right;font-variant-numeric:tabular-nums}
+/* 逐星屬性:名稱只在表頭一次,底下純數字;欄寬照內容、靠左(玩家檢視 2026-12-27) */
+.panel .aff.stg{min-width:0;max-width:620px}
+.aff.stg th,.aff.stg td{width:auto;padding:8px 14px 8px 0;text-align:left;font-variant-numeric:tabular-nums}
+@media (min-width:720px){.aff.stg th,.aff.stg td{padding-right:28px}}
 .aff.stg th{white-space:normal;word-break:keep-all;vertical-align:bottom}
 .aff.stg td{color:var(--fg);white-space:nowrap}
 .aff.stg th:first-child,.aff.stg td:first-child{width:44px;padding-left:0;text-align:left;color:var(--fg2)}
+/* 屬性一項一列:名稱靠左、值緊跟著靠左,從同一條線開始(玩家檢視 2026-12-27;寫法同夥伴/寵物範本) */
+.panel .ats{grid-template-columns:minmax(0,1fr)}
+.panel .ats>span{justify-content:flex-start;gap:var(--sp3)}
+.panel .ats i{flex:0 0 8em;white-space:nowrap}
+/* 拉桿上方不再放「Lv.N」(下面那行已寫級距),空的圖示格收掉(玩家檢視 2026-12-27) */
+.rgtop .rgicon:empty{display:none}
+/* 升星:五顆星分開,不要疊成一團 */
+.rgtop .rgicon .xs{display:inline-flex;gap:3px}
+.rgtop .rgicon .xs .xi{margin:0}
+.rgbox .obj>b{word-break:keep-all;overflow-wrap:anywhere}
+.panel .aff.bdt td:first-child,.panel .aff.bdt th:first-child{white-space:nowrap;padding-right:var(--sp4)}
 /* 拉桿下面的門檻表、小標、說明跟拉桿同寬置中(玩家檢視 2026-12-26) */
 .panel:has(>.rgbox)>:is(.aff,.grp,.note,.rows,details){width:100%;max-width:620px;margin-left:auto;margin-right:auto}
+/* 來源/去處卡一項一列,電腦版也不排成兩三欄(玩家檢視 2026-12-27) */
+.panel .objs.srcl{grid-template-columns:minmax(0,1fr);max-width:620px}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612261853"></script>
+<script src="../共用.js?v=202612271236"></script>
 <script>const 拆量 = t => {
  const m = /^(.+?)[×x]\s*([\d,]+)$/.exec(String(t || "").trim());
  return m ? [ m[1].trim(), +m[2].replace(/,/g, "") ] : null;
@@ -51,7 +65,6 @@ async function 升級板(x) {
   "單位": "級",
   "起始": 1,
   "目標": 上,
-  "圖": v => `<span class="txt">Lv.${v}</span>`,
   "材料": 料,
   "算": (a, b) => {
    const 需 = {};
@@ -113,7 +126,7 @@ async function 升星板(x) {
   }
  });
  const 表 = `<h3 class="grp">各星累計屬性</h3>` + 逐星表(星.map((s => [ s.星, s.累計屬性 || "" ])));
- return 梯 + 表;
+ return 梯.replace(/碎片<\/b>/g, "<wbr>碎片</b>") + 表;
 }
 
 async function 傳記板(x) {
@@ -126,13 +139,18 @@ async function 傳記板(x) {
  })))).join("");
 }
 
+const 標百分 = 字 => {
+ const a = String(字 || "").split("、"), 平 = new Set(a.map((s => (/^(.+?)\+[\d.,]+$/.exec(s) || [])[1])).filter(Boolean));
+ return a.map((s => s.replace(/^(.+?)(\+[\d.,]+%)$/, ((m, n, v) => 平.has(n) ? n + "%" + v : m)))).join("、");
+};
+
 const 羈絆組 = async x => ((await _讀(window.素材基底 + "珍藏/_類別.json") || {}).羈絆 || []).filter((g => g.包含珍寶.includes(x._名)));
 
 async function 羈絆板(組) {
  return (await Promise.all(組.map((async g => `<h3 class="grp">${esc(g.名稱)}</h3>` + await 引用排(g.包含珍寶.map((n => ({
   "類": "珍藏",
   "名": n
- })))) + `<table class="aff"><thead><tr><th>條件</th><th>加成</th></tr></thead><tbody>${g.等級.map((l => `<tr><td>${esc(l.條件)}</td><td>${屬性格(l.屬性)}</td></tr>`)).join("")}</tbody></table>` + `<h3 class="grp">每達成一段可領取</h3>` + await 名字排([ g.等級[0].獎勵 ], null))))).join("") + '<p class="note">以組內等級最低的一件為準,加成為該段的總值。</p>';
+ })))) + `<table class="aff bdt"><thead><tr><th>條件</th><th>加成</th></tr></thead><tbody>${g.等級.map((l => `<tr><td>${esc(l.條件)}</td><td>${屬性格(標百分(l.屬性))}</td></tr>`)).join("")}</tbody></table>` + `<h3 class="grp">每達成一段可領取</h3>` + await 名字排([ g.等級[0].獎勵 ], null))))).join("") + '<p class="note">以組內等級最低的一件為準，加成為該段的總值。</p>';
 }
 
 async function 說明夥伴(x) {

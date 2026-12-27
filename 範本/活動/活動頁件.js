@@ -31,7 +31,7 @@ const 小卡 = async o => `<span class="pr">${await 物(Object.assign({}, o, {
  "顯類型": false
 })}${o.量 > 1 ? `<em>${N(o.量)}</em>` : ""}${o.天數 ? `<small>${o.天數} 天</small>` : ""}${o.機率 != null ? `<small>${o.機率}%</small>` : ""}</span>`;
 
-const 種類 = o => o && o.類 === "飾框" && String(o.名).includes("/") ? String(o.名).split("/")[0] : null;
+const 種類 = o => o && o.類 === "飾框" && String(o.名).includes("/") ? String(o.名).split("/")[0] : o && o.類 === "貼圖" ? "貼圖" : null;
 
 const 列板 = async (L, 頭, 取) => {
  const 物們 = L.map((o => 取(o) || [])), 短 = 物們.every((a => a.length <= 3)) && 物們.reduce(((n, a) => n + a.length), 0) <= 物們.length * 2.2 && (物們.length > 3 || 物們.every((a => a.length <= 2)));
@@ -116,18 +116,59 @@ function 切組(項, 起 = 0) {
  return `<div class="zs">${項.map((([t], i) => `<button type="button" data-zg="${g}" data-zi="${i}" aria-pressed="${i === 起}">${esc(t)}</button>`)).join("")}</div>` + 項.map((([, h], i) => `<div data-zb="${g}" data-zi="${i}"${i === 起 ? "" : " hidden"}>${h}</div>`)).join("");
 }
 
-function 選組(項, 標籤 = "選擇", 起 = 0) {
- if (項.length < 2) return 項.length ? 項[0][1] : "";
- const g = "z" + ++_組;
- return `<label class="zsel"><span>${esc(標籤)}</span><select data-zs="${g}">${項.map((([t], i) => `<option value="${i}"${i === 起 ? " selected" : ""}>${esc(t)}</option>`)).join("")}</select></label>` + 項.map((([, h], i) => `<div data-zb="${g}" data-zi="${i}"${i === 起 ? "" : " hidden"}>${h}</div>`)).join("");
+const 單桿們 = {};
+
+const _桿寬 = v => `width:${String(v).length + .6}ch`;
+
+const _桿填 = (o, v) => `calc((100% - 2 * var(--桿邊)) * ${(v - o.下限) / Math.max(1, o.上限 - o.下限)})`;
+
+function 單桿(o) {
+ const g = "d" + ++_組;
+ o.值 = o.值 || o.下限;
+ 單桿們[g] = o;
+ const 端 = (v, 字) => `<button type="button" class="rg-end" data-單端="${g}" data-到="${v}">${字} ${N(v)}</button>`;
+ return `<div class="rgbox one"><div class="rgtop">${o.標 ? `<span class="lvt">${esc(o.標)}</span>` : ""}<span class="rgnum">${o.前 ? `<i>${esc(o.前)}</i>` : ""}<input type="text" inputmode="numeric" data-單數="${g}" value="${o.值}" style="${_桿寬(o.值)}" aria-label="${esc(o.標 || "數字")}">${o.後 ? `<i>${esc(o.後)}</i>` : ""}</span></div>\n    <div class="rgrow">${端(o.下限, "最小")}<div class="rg"><div class="rg-track"></div><div class="rg-fill" data-單填="${g}" style="width:${_桿填(o, o.值)}"></div><input type="range" data-單="${g}" min="${o.下限}" max="${o.上限}" step="1" value="${o.值}" aria-label="${esc(o.標 || "數字")}"></div>${端(o.上限, "最大")}</div></div>`;
 }
 
-document.addEventListener("change", (e => {
- const s = e.target.closest("[data-zs]");
- if (!s) return;
- document.querySelectorAll(`[data-zb="${s.dataset.zs}"]`).forEach((x => {
-  x.hidden = x.dataset.zi !== s.value;
- }));
+function 單桿動(g, v, 打字) {
+ const o = 單桿們[g];
+ if (!o) return;
+ v = Math.max(o.下限, Math.min(o.上限, Math.round(v) || o.下限));
+ document.querySelector(`[data-單="${g}"]`).value = v;
+ const 數 = document.querySelector(`[data-單數="${g}"]`);
+ if (!打字) 數.value = v;
+ 數.style.cssText = _桿寬(數.value);
+ document.querySelector(`[data-單填="${g}"]`).style.width = _桿填(o, v);
+ if (v !== o.值) {
+  o.值 = v;
+  o.變(v);
+ }
+}
+
+document.addEventListener("input", (e => {
+ const d = e.target.dataset || {};
+ if (d.單) 單桿動(d.單, +e.target.value); else if (d.單數) {
+  e.target.value = e.target.value.replace(/\D/g, "");
+  if (e.target.value) 單桿動(d.單數, +e.target.value, true);
+ }
+}));
+
+document.addEventListener("focusin", (e => {
+ if (e.target.dataset && e.target.dataset.單數) e.target.select();
+}));
+
+document.addEventListener("focusout", (e => {
+ const g = e.target.dataset && e.target.dataset.單數;
+ if (g) 單桿動(g, 單桿們[g].值);
+}));
+
+document.addEventListener("keydown", (e => {
+ if (e.key === "Enter" && e.target.dataset && e.target.dataset.單數) e.target.blur();
+}));
+
+document.addEventListener("click", (e => {
+ const b = e.target.closest("[data-單端]");
+ if (b) 單桿動(b.dataset.單端, +b.dataset.到);
 }));
 
 const 勾表 = (頭, 欄, 列) => `<table class="ckt"><thead><tr><th>${esc(頭)}</th>${欄.map((c => `<th><span>${esc(c)}</span></th>`)).join("")}</tr></thead><tbody>${列.map((([名, 格]) => `<tr><th>${esc(名)}</th>${格.map(((v, i) => `<td>${v === true ? `<svg viewBox="0 0 24 24" role="img" aria-label="${esc(欄[i])}可用"><path d="M20 6 9 17l-5-5"/></svg>` : v ? esc(v) : ""}</td>`)).join("")}</tr>`)).join("")}</tbody></table>`;

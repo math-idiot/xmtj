@@ -5,11 +5,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612261853">
-<link rel="stylesheet" href="../活動/活動頁.css?v=202612261853">
+<link rel="stylesheet" href="../共用.css?v=202612271236">
+<link rel="stylesheet" href="../活動/活動頁.css?v=202612271236">
+<style>/* 家具主題「竹庭春居」「花房春宴」:抬頭放戶型大圖(662×296) */
+.art .hx{display:block;width:100%;height:auto}
+.top:has(.hx){grid-template-columns:minmax(0,560px) minmax(0,1fr)}
+.top:has(.hx) .art{padding:12px;aspect-ratio:auto}
+@media(max-width:720px){.top:has(.hx){grid-template-columns:minmax(0,1fr)}.top:has(.hx) .topa{grid-row:auto}}
+</style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612261853"></script>
-<script src="../活動/活動頁件.js?v=202612261853"></script>
+<script src="../共用.js?v=202612271236"></script>
+<script src="../活動/活動頁件.js?v=202612271236"></script>
 <script>const 主題名 = n => "主題/" + n;
 
 const 主題連 = n => `<a class="lk" href="${跨頁("家具", 主題名(n))}">${esc(n)}</a>`;
@@ -18,7 +24,7 @@ const 是主題 = o => o.種類 === "主題";
 
 async function 來源板(L) {
  return `<div class="sale">${(await Promise.all(L.map((async o => {
-  const 列 = [ [ "價格", o.價格 && 價(o.價格) ], [ "限購", o.限購 && esc(o.限購) ], [ "章節", o.章節 && esc(o.章節) ], [ "條件", o.條件 && esc(o.條件) ] ].filter((r => r[1]));
+  const 列 = [ [ "價格", o.價格 && 價(o.價格) ], [ "限購", o.限購 && esc(o.限購) ], [ "章節", o.章節 && `<a class="tl" href="${跨頁("家園", "家園任務")}">${esc(o.章節)}</a>` ], [ "條件", o.條件 && 連玩法(esc(o.條件)) ] ].filter((r => r[1]));
   return `<div class="it"><div class="objs fam">${await 引用塊(Object.assign({
    "顯類型": false
   }, o.來源))}</div><dl>${列.map((([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)).join("")}</dl></div>`;
@@ -38,14 +44,14 @@ async function 家具頁(x, 清單) {
 
 async function 主題頁(x, 清單) {
  const 排件 = (名們, 題) => 索引排("家具", 清單.filter((o => (名們 || []).includes(o.名))), null, 題);
- return [ [ "收集獎勵", `<table class="aff"><thead><tr><th>收集件數</th><th>加成</th></tr></thead><tbody>${x.收集獎勵.map((o => `<tr><td>${o.件數} 件</td><td>${屬性格(o.加成)}</td></tr>`)).join("")}</tbody></table>` + '<p class="note">達到件數後，在家具圖鑒的主題頁啟動。</p>' + (x.戶型 ? 標("戶型") + 有列(x, [ [ "解鎖", x => x.戶型.解鎖 ], [ "樣板間", () => "集齊「樣板間所需」的家具後可使用" ] ]) : "") ], [ "家具", async () => await 排件(x.樣板間家具, "樣板間所需") + await 排件(x.其他家具, x.樣板間家具 ? "其他家具" : "") ] ];
+ return [ [ "收集獎勵", `<table class="aff"><thead><tr><th>收集件數</th><th>加成</th></tr></thead><tbody>${x.收集獎勵.map((o => `<tr><td>${o.件數} 件</td><td>${esc(o.加成)}</td></tr>`)).join("")}</tbody></table>` + '<p class="note">達到件數後，在家具圖鑒的主題頁啟動。</p>' + (x.戶型 ? 標("戶型") + 有列(x, [ [ "解鎖", x => x.戶型.解鎖 ], [ "樣板間", () => "集齊「樣板間所需」的家具後可使用" ] ]) : "") ], [ "家具", async () => await 排件(x.樣板間家具, "樣板間所需") + await 排件(x.其他家具, x.樣板間家具 ? "其他家具" : "") ] ];
 }
 
 開範本({
  "類別": "家具",
  "品質為稀有": true,
  "副標": x => 是主題(x) ? [ "家具主題" ] : [ x.分類 ],
- "抬頭HTML": x => 引用塊({
+ "抬頭HTML": x => x.戶型 ? `<img class="hx" src="${window.素材基底}${encodeURIComponent("家園")}/${encodeURIComponent("戶型")}/${encodeURIComponent(x.名稱)}.png" alt="${esc(x.名稱)}">` : 引用塊({
   "類": "家具",
   "名": x._名,
   "顯名": false,

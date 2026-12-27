@@ -3,10 +3,13 @@
 };
 
 const 戰令板 = async (z, 級名, 經驗) => {
- const 列 = async o => `<div class="r"><b>${級名} ${o.級}<small>累計 ${N(o.累計)}</small></b><div class="objs fam">${(await Promise.all([ ...o.基礎.map((q => 物(q))), ...o.典藏.map((q => 物(q, "典藏"))) ])).join("")}</div></div>`;
+ const 格 = L => L.length ? 排(L, null, {
+  "顯類型": false
+ }) : '<span class="note">—</span>';
+ const 列 = async o => `<div class="r"><b>${級名} ${o.級}<small>累計 ${N(o.累計)}</small></b><div>${await 格(o.基礎)}</div><div>${await 格(o.典藏)}</div></div>`;
  const 段 = [];
  for (let i = 0; i < z.等級.length; i += 10) 段.push(z.等級.slice(i, i + 10));
- return 標("等級獎勵") + '<p class="note">標示「典藏」的獎勵需解鎖典藏後領取</p>' + 切組(await Promise.all(段.map((async L => [ `${L[0].級}～${L[L.length - 1].級} 級`, `<div class="lb">${(await Promise.all(L.map(列))).join("")}</div>` ])))) + 標("滿級後") + `<p class="note">解鎖典藏並滿級後，每累積 ${價({
+ return 標("等級獎勵") + '<p class="note">典藏獎勵需解鎖典藏後領取</p>' + 切組(await Promise.all(段.map((async L => [ `${L[0].級}～${L[L.length - 1].級} 級`, `<div class="zl"><div class="r hd"><b>${級名}</b><div>基礎</div><div>典藏</div></div>${(await Promise.all(L.map(列))).join("")}</div>` ])))) + 標("滿級後") + `<p class="note">解鎖典藏並滿級後，每累積 ${價({
   "類": "資源",
   "名": 經驗,
   "量": z.滿級後.每經驗

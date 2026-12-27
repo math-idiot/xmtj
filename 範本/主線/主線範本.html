@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612261853">
+<link rel="stylesheet" href="../共用.css?v=202612271236">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612261853"></script>
+<script src="../共用.js?v=202612271236"></script>
 <script>const 章標 = x => (x.章 === 0 ? "序章" : `第 ${x.章} 章`) + (x.章名 ? ` ${x.章名}` : "");
 
 const 主基 = () => window.素材基底 + "主線/";
@@ -42,6 +42,30 @@ async function 前後(x) {
  return i < 0 ? "" : `<nav class="st-nav">${鈕(a[i - 1], "上一節")}${鈕(a[i + 1], "下一節")}</nav>`;
 }
 
+let _角 = null;
+
+const 角色表 = () => _角 || (_角 = _讀(主基() + "_角色.json").then((d => d && d.角色 || {})));
+
+async function 對白(L) {
+ const T = await 角色表(), 色 = {
+  size: 0,
+  has: () => true,
+  set() {},
+  get: n => (T[n] || {}).色 ?? [ ...String(n) ].reduce(((a, c) => a + c.charCodeAt(0)), 0) % 7
+ };
+ const h = 劇本(L, null, 色), 伴 = new Map;
+ await Promise.all([ ...new Set([ ...h.matchAll(/<b>([^<]+)<\/b>/g) ].map((m => m[1]))) ].filter((n => (T[n] || {}).夥伴)).map((async n => {
+  const t = document.createElement("template");
+  t.innerHTML = await 引用塊({
+   "類": "夥伴",
+   "名": T[n].夥伴
+  });
+  const a = t.content.querySelector("a"), i = t.content.querySelector(".rfi img");
+  if (a && i) 伴.set(n, `<b><a href="${esc(a.getAttribute("href"))}"><img src="${esc(i.getAttribute("src"))}" alt="">${n}</a></b>`);
+ })));
+ return h.replace(/<b>([^<]+)<\/b>/g, ((m, n) => 伴.get(n) || m));
+}
+
 async function 獎勵板(x) {
  const 沒圖 = r => r.類 === "資源" && r.名 === "技能屬性", 無 = (x.獎勵 || []).filter(沒圖);
  const 卡 = await Promise.all((x.獎勵 || []).filter((r => r.類 && !沒圖(r))).map((r => 引用塊({
@@ -49,7 +73,7 @@ async function 獎勵板(x) {
   "名": r.名,
   "量": r.量
  }))));
- return (卡.length ? `<div class="objs fam">${卡.join("")}</div>` : "") + (無.length ? `<p class="st-nr">${無.map((r => `<a class="lk" href="${跨頁(r.類, r.名)}">${esc(r.名)}</a> +${r.量}<i>用來提升頭銜</i>`)).join("")}</p>` : "");
+ return (卡.length ? `<div class="objs fam">${卡.join("")}</div>` : "") + (無.length ? `<p class="st-nr">${無.map((r => `<a class="lk" href="${跨頁(r.類, r.名)}">${esc(r.名)}</a> +${r.量}<i>提升心醫等級</i>`)).join("")}</p>` : "");
 }
 
 let _檔案 = null;
@@ -57,7 +81,10 @@ let _檔案 = null;
 const 檔案 = () => _檔案 || (_檔案 = _讀(主基() + "_心醫檔案.json").then((a => a || [])));
 
 async function 檔案板(d, x) {
- const 段 = k => (d[k] || []).length ? `<section><h4>${k}</h4>${d[k].map((t => `<p>${esc(t.文)}${t.節 ? `<i>出自 ${t.名 && t.名 !== x._名 ? `<a href="#/主線/${encodeURIComponent(t.名)}">${esc(t.節)}</a>` : esc(t.節)}</i>` : ""}</p>`)).join("")}</section>` : "";
+ const 段 = k => (d[k] || []).length ? `<section><h4>${k}</h4>${d[k].map(((t, i) => {
+  const 同 = i && d[k][i - 1].節 === t.節;
+  return `<p${t.名 === x._名 ? ' class="now"' : ""}><i>${同 || !t.節 ? "" : t.名 && t.名 !== x._名 ? `<a href="#/主線/${encodeURIComponent(t.名)}">${esc(t.節)}</a>` : esc(t.節)}</i><span>${esc(t.文)}</span></p>`;
+ })).join("")}</section>` : "";
  const 禮 = await Promise.all((d.醫治禮物 || []).filter((r => r.類)).map((r => 引用塊({
   "類": r.類,
   "名": r.名,
@@ -67,7 +94,7 @@ async function 檔案板(d, x) {
   "類": "夥伴",
   "名": d.夥伴
  }) : "";
- return `<div class="pf"><div class="pf-l"><img src="${主圖(d.圖)}" alt="${esc(d.姓名)}"></div><div class="pf-r">\n    <h3>${esc(d.姓名)}<span>${esc(d.號)}病人</span></h3>\n    ${rows([ [ "年齡", d => d.年齡 ], [ "身份", d => d.身份 ], [ "狀態", d => d.狀態.map((t => t.文)).join(" → ") ] ], d)}\n    ${段("病因分析")}${段("治療進展")}${段("心醫隨記")}\n    ${禮.length ? `<h4>醫治禮物</h4><div class="objs fam">${禮.join("")}</div>` : ""}\n    ${伴 ? `<h4>對應夥伴</h4><div class="objs fam">${伴}</div>` : ""}</div></div>`;
+ return `<div class="pf"><div class="pf-l"><img src="${主圖(d.圖)}" alt="${esc(d.姓名)}"><div class="pf-i">\n    <h3>${esc(d.姓名)}<span>${esc(d.號)}病人</span></h3>\n    ${rows([ [ "年齡", d => d.年齡 ], [ "身份", d => d.身份 ], [ "狀態", d => d.狀態.map((t => t.文)).join(" → ") ] ], d)}</div><div class="pf-g">\n    ${禮.length ? `<div><h4>醫治禮物</h4><div class="objs fam">${禮.join("")}</div></div>` : ""}\n    ${伴 ? `<div><h4>對應夥伴</h4><div class="objs fam">${伴}</div></div>` : ""}</div></div><div class="pf-r">\n    <p class="pf-c">本章心醫檔案${[ "病因分析", "治療進展", "心醫隨記" ].some((k => (d[k] || []).some((t => t.名 === x._名)))) ? "，底色標示的是這一節寫下的內容" : ""}</p>\n    ${段("病因分析")}${段("治療進展")}${段("心醫隨記")}</div></div>`;
 }
 
 開範本({
@@ -89,18 +116,29 @@ async function 檔案板(d, x) {
  "抬頭HTML": async x => `<img class="st-top" src="${主圖("_章/" + x.章 + ".webp")}" alt="">`,
  "分頁": async x => {
   const 獎 = await 獎勵板(x), 病 = (await 檔案()).filter((d => d.章 === x.章));
-  return [ [ "劇情", async () => (x.簡介 ? `<p class="desc">${rich(x.簡介)}</p>` : "") + `${劇本(x.逐字稿)}` + await 前後(x) ], ...獎 ? [ [ "獎勵", 獎 ] ] : [], ...病.length ? [ [ "心醫檔案", async () => (await Promise.all(病.map((d => 檔案板(d, x))))).join("") ] ] : [], ...(x.登場夥伴 || []).length ? [ [ "登場夥伴", async () => 引用排(x.登場夥伴.map((n => ({
+  return [ [ "劇情", async () => (x.簡介 ? `<p class="desc">${rich(x.簡介)}</p>` : "") + await 對白(x.逐字稿) + await 前後(x) ], ...獎 || (x.登場夥伴 || []).length ? [ [ 獎 ? (x.登場夥伴 || []).length ? "獎勵與夥伴" : "獎勵" : "登場夥伴", async () => (獎 ? `<h3 class="grp">獎勵</h3>${獎}` : "") + ((x.登場夥伴 || []).length ? await 引用排(x.登場夥伴.map((n => ({
    "類": "夥伴",
    "名": n
-  })))) ] ] : [], [ "同章", async () => 節列((await 章節()).filter((e => e.章 === x.章)), x._名) ], [ "其他", rows([ [ "劇情編號", x => x.編號 ] ], x) ] ];
+  }))), "登場夥伴") : "") ] ] : [], ...病.length ? [ [ "心醫檔案", async () => (await Promise.all(病.map((d => 檔案板(d, x))))).join("") ] ] : [], [ "同章", async () => 節列((await 章節()).filter((e => e.章 === x.章)), x._名) ], [ "其他", rows([ [ "劇情編號", x => x.編號 ] ], x) ] ];
  }
 });</script>
 <style>
-/* 抬頭放完整橫幅(590×223),跟列表一樣 */
-.top{grid-template-columns:minmax(0,420px) minmax(0,1fr)}
-.art{aspect-ratio:auto;max-width:none;padding:var(--sp2)}
+/* 抬頭:橫幅本身左邊是淡出的,所以不加框,名稱在左、橫幅在右,同一列(玩家檢視 2026-12-27:原本手機要滑過大半頁才到內容) */
+.top{grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:0 var(--sp4);margin-bottom:var(--sp4)}
+.topa{order:2}
+.art{aspect-ratio:auto;max-width:none;padding:0;background:none;border:0;box-shadow:none}
 .st-top{display:block;width:100%;height:auto}
-@media(max-width:720px){.top{grid-template-columns:1fr}.topa{grid-row:auto}}
+@media(max-width:720px){.top{grid-template-columns:minmax(0,1fr) 52%;gap:0 var(--sp2)}.topa{grid-column:2;grid-row:1/3}.topt .title,.topt .kind{grid-column:1}.topt .desc:empty{display:none}}
+/* 對白置中;沒有後續的選項只是一句話,不畫成按鈕 */
+.dl,.panel>.desc{max-width:46rem;margin-left:auto;margin-right:auto}
+.dl .dl{margin-right:0}
+.dl{--名寬:124px}
+.dl-ln a{display:inline-flex;align-items:center;justify-content:flex-end;gap:var(--sp2);color:inherit}
+.dl-ln a:hover{text-decoration:underline;text-underline-offset:3px}
+.dl-ln a img{width:28px;height:28px;flex:none;border-radius:50%;object-fit:cover;background:var(--raise)}
+.dl-op>span{padding:0;border:0;background:none;color:var(--fg2)}
+.dl-op>span::before{content:"選擇：";color:var(--fg3)}
+@media(max-width:600px){.dl{--名寬:64px}.dl-ln a{flex-direction:column;align-items:flex-start;gap:2px}.dl-ln a img{width:32px;height:32px}.dl-ln b{line-height:1.5}}
 .st-ch{border-bottom:1px solid var(--line)}
 .st-ch>summary{display:grid;grid-template-columns:minmax(0,400px) 56px minmax(0,1fr);align-items:center;gap:16px;min-height:168px;cursor:pointer;list-style:none}
 .st-ch>summary::-webkit-details-marker{display:none}
@@ -118,18 +156,21 @@ async function 檔案板(d, x) {
 @media(max-width:600px){.st-ch>summary{grid-template-columns:50% 28px minmax(0,1fr);gap:8px;min-height:104px}.st-ch>summary img{height:104px}.st-ch>summary .no{font-size:24px}.st-ch>summary b{font-size:17px}
 .st-ch[open]>.st-rows{padding-left:0}.st-rows a{grid-template-columns:24px minmax(0,1fr);gap:10px;padding:10px 0}}
 .st-nav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:24px}
-.pf{display:grid;grid-template-columns:minmax(200px,320px) 1fr;gap:28px;align-items:start}
-.pf-l img{width:100%;height:auto;display:block}
-.pf-r h3{margin:0 0 10px;font:500 26px/1.3 var(--serif)}
-.pf-r h3 span{margin-left:12px;font:400 14px/1 var(--sans);color:var(--fg3)}
-.pf-r h4{margin:22px 0 8px;font:500 14px/1.4 var(--sans);color:var(--fg3)}
-.pf-r section p{margin:0 0 8px;font-size:15px;line-height:1.7}
-.pf-r section i{display:block;font-style:normal;font-size:13px;line-height:1.6;color:var(--fg3);white-space:nowrap}
+.pf{display:grid;grid-template-columns:minmax(200px,300px) minmax(0,1fr);gap:var(--sp5);align-items:start}
+.pf-l>img{width:100%;height:auto;display:block}
+.pf h3{margin:0 0 10px;font:500 26px/1.3 var(--serif)}
+.pf h3 span{margin-left:12px;font:400 14px/1 var(--sans);color:var(--fg3)}
+.pf h4{margin:var(--sp4) 0 var(--sp2);font:500 14px/1.4 var(--sans);color:var(--fg3)}
+.pf-i .row{grid-template-columns:56px minmax(0,1fr)}
+.pf-c{margin:0;font-size:13px;line-height:1.6;color:var(--fg3)}
+.pf-r section p{display:grid;grid-template-columns:8em minmax(0,1fr);gap:var(--sp3);margin:0;padding:var(--sp2);border-bottom:1px solid var(--line2);font-size:15px;line-height:1.7}
+.pf-r section p.now{background:var(--raise);border-radius:var(--r1)}
+.pf-r section i{font-style:normal;font-size:13px;line-height:25.5px;color:var(--fg3)}
 .pf-r section a,.st-nr .lk{color:var(--fg2);text-decoration:underline;text-decoration-color:var(--q);text-underline-offset:3px}
 .pf-r section a:hover,.st-nr .lk:hover{color:var(--q)}
 .st-nr{margin:var(--sp3) 0 0;font-size:15px}
 .st-nr i{margin-left:12px;font-style:normal;font-size:13px;color:var(--fg3)}
 .st-ch>summary b small{display:block;font:400 13px/1.6 var(--sans);color:var(--fg3)}
-@media(max-width:720px){.pf{grid-template-columns:1fr}.pf-l img{max-width:240px;margin:auto}}
+@media(max-width:720px){.pf{grid-template-columns:minmax(0,1fr);gap:var(--sp4)}.pf-l{display:grid;grid-template-columns:42% minmax(0,1fr);gap:0 var(--sp3);align-items:center}.pf-g{grid-column:1/-1}.pf-r section p{grid-template-columns:5em minmax(0,1fr);padding:var(--sp2) 6px}}
 </style>
 </body></html>

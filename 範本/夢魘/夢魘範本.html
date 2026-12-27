@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612261853">
+<link rel="stylesheet" href="../共用.css?v=202612271236">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612261853"></script>
+<script src="../共用.js?v=202612271236"></script>
 <script>async function 魘碼卡(碼串, 附註) {
  const 碼 = String(碼串 || "").split(",").map((s => s.trim())).filter(Boolean);
  const 解 = await Promise.all(碼.map(解獎勵));
@@ -43,7 +43,7 @@ function 魘數值板(x) {
  const d = x.鎮魘塔數值;
  if (!d) return "";
  const 數 = v => Number(v).toLocaleString("en-US");
- return `<h3 class="grp">鎮魘塔第 ${d.首見.層} 層的數值（${d.首見.等級} 級）</h3><p class="note">等級和數值跟著樓層提高，這是第一次遇到牠當首領的那一層。</p>` + `<table class="aff nar"><tbody>${d.首見.屬性.map((p => `<tr><td>${esc(p.名稱)}</td><td>${esc(p.數值)}</td></tr>`)).join("")}</tbody></table>` + (d.各層.length > 1 ? `<details class="fold"><summary>其他樓層的數值</summary><table class="aff nar"><thead><tr><th>樓層</th><th>等級</th><th>氣勢</th><th>攻擊</th><th>防禦</th></tr></thead><tbody>${d.各層.map((r => `<tr>${r.map((v => `<td>${數(v)}</td>`)).join("")}</tr>`)).join("")}</tbody></table></details>` : "");
+ return `<h3 class="grp"><a class="lk" href="${跨頁("玩法", "鎮魘塔")}">鎮魘塔</a>第 ${d.首見.層} 層（首次登場）</h3>` + rows([ [ "等級", () => d.首見.等級 ], ...d.首見.屬性.map((p => [ p.名稱, () => p.數值 ])) ], x) + (d.各層.length > 1 ? `<details class="fold"><summary>其他樓層的數值</summary><table class="aff nar"><thead><tr><th>樓層</th><th>等級</th><th>氣勢</th><th>攻擊</th><th>防禦</th></tr></thead><tbody>${d.各層.map((r => `<tr>${r.map((v => `<td>${數(v)}</td>`)).join("")}</tr>`)).join("")}</tbody></table></details>` : "");
 }
 
 function 魘前後(x, 清單) {
@@ -51,7 +51,17 @@ function 魘前後(x, 清單) {
  return i < 0 ? "" : `<nav class="ym-n">${鈕(清單[i - 1], "上一隻")}${鈕(清單[i + 1], "下一隻")}</nav>`;
 }
 
-const 魘別名 = x => [ ...new Set(Object.values(x.各系統怎麼叫它 || {}).flat()) ].filter((n => n !== x.名稱)).join("、");
+const 魘別名 = x => (x.歷練別名 || []).length ? x.歷練別名.map((o => `${o.事件 ? `<a class="lk" href="${跨頁("歷練", o.事件)}">${esc(o.名)}</a>` : esc(o.名)}（${esc(o.地圖)}）`)).join("、") : "";
+
+async function 魘出沒板(x) {
+ const d = x.出沒;
+ if (!d) return "";
+ const 表 = `<table class="aff nar ym-t"><thead><tr>${d.頭.map((t => `<th>${esc(t)}</th>`)).join("")}</tr></thead><tbody>${d.列.map((r => `<tr>${r.map((t => `<td>${esc(t)}</td>`)).join("")}</tr>`)).join("")}</tbody></table>`;
+ return `<h3 class="grp">出現的玩法</h3><div class="objs fam">${await 引用塊({
+  "類": d.類,
+  "名": d.名
+ })}</div>` + (d.無限 ? `<h3 class="grp">${esc(d.無限[0])}</h3><p class="note long">${esc(d.無限[1])}。</p>` : "") + `<h3 class="grp">各${esc(d.頭[0])}的${esc(d.頭[1])}</h3>` + 表;
+}
 
 開範本({
  "類別": "夢魘",
@@ -59,15 +69,25 @@ const 魘別名 = x => [ ...new Set(Object.values(x.各系統怎麼叫它 || {})
  "清單轉換": 清單 => 列表清單("夢魘", 清單).filter((o => !/^未命名/.test(o.名))),
  "副標不帶品質": true,
  "副標": x => [ x.稱號, x.特性 ? "特性 " + x.特性 : null ],
- "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "稱號", x => x.稱號 ], [ "特性", x => x.特性 ], [ "其他名稱", 魘別名 ], [ "夢魘錄", x => x.不在夢魘錄裡 ? "未收錄" : null ] ].filter((([, f]) => has(f(x)))), x) + 魘數值板(x) + 魘前後(x, 清單) ], ...(x.故事 || []).length ? [ [ "傳記", () => 魘傳記板(x) ] ] : [], [ "圖", () => 魘圖板(x) ], [ "其他", rows([ [ "圖片編號", x => x.圖片編號 ] ], x) ] ]
+ "列表HTML": async 清單 => `<div class="ym-ls">${await 快列("夢魘", 清單)}</div>`,
+ "分頁": async (x, 清單) => [ [ "資訊", (has(魘別名(x)) ? `<div class="rows">${kv("歷練中的名稱", 魘別名(x))}</div>` : "") + 魘數值板(x) + await 魘出沒板(x) + 魘前後(x, 清單.filter((o => !/^未命名/.test(o.名)))) ], ...(x.故事 || []).length ? [ [ "傳記", () => 魘傳記板(x) ] ] : [], [ "圖片", () => 魘圖板(x) ], [ "其他", rows([ [ "圖片編號", x => x.圖片編號 ] ], x) ] ]
 });</script>
 <style>
+.lk{color:inherit;text-decoration:underline;text-decoration-color:var(--q);text-underline-offset:3px}
+.lk:hover{color:var(--q)}
+.obj>b{text-wrap:balance}
+.ym-ls>.objs.set{grid-template-columns:repeat(auto-fill,minmax(calc(var(--圖標) * 1.8),1fr));gap:var(--sp4) var(--格距)}
+.ym-ls .obj{width:100%}
+.ym-ls .rfi{--c:calc(var(--圖標) * 1.6)}
+@media(max-width:600px){.ym-ls>.objs.set{grid-template-columns:repeat(3,minmax(0,1fr))}.ym-ls .rfi{--c:calc(var(--圖標) * 1.35)}}
+.ym-t td:first-child,.ym-t th:first-child{width:124px}
+@media(max-width:720px){.ym-t td:first-child,.ym-t th:first-child{width:108px}}
 .ym-b,.ym-s{margin:0;text-align:center}
 .ym-b img{display:block;width:min(420px,100%);height:auto;margin:0 auto}
 .ym figcaption{margin-top:var(--sp2);font-size:13px;line-height:1.4;color:var(--fg2)}
 .ym-l{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:var(--sp4) var(--sp5);margin-top:var(--sp5);padding-top:var(--sp4);border-top:1px solid var(--line2)}
 .ym-s img{display:block;margin:0 auto;max-width:100%;max-height:190px;width:auto;height:auto}
-.ym-s img[alt="頭像"]{max-height:112px}
+.ym-s img[alt="頭像"]{width:112px;height:112px;object-fit:cover;object-position:50% 100%;border:1px solid var(--line);border-radius:12px;background:var(--raise)}
 .ym-n{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:var(--sp5)}
 @media(max-width:600px){.ym-b img{width:min(300px,100%)}.ym-s img{max-height:150px}}
 </style></body></html>

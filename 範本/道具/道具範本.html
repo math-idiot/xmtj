@@ -5,10 +5,35 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612261853">
-<style>.objs.set .obj>b{text-wrap:balance}</style>
+<link rel="stylesheet" href="../共用.css?v=202612271236">
+<style>
+.obj>b,h1,.title{text-wrap:balance}
+/* 來源/用途逐項排:矮的靠上,不要飄在高的旁邊中間;有明細表的自己佔一列(玩家檢視 2026-12-27) */
+.objs.srcl{align-items:start}
+.objs.srcl .obj{align-content:start}
+.objs.srcl>.srcm{grid-column:1/-1;max-width:560px}
+/* 畫冊來源:依主題分組的小方格 */
+.alb-s{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:var(--sp3) var(--sp2);margin:var(--sp2) 0 var(--sp4)}
+.alb-s .obj{width:100%}
+.sub{padding-top:var(--sp4)}
+.alb-t{margin:var(--sp3) 0 0;font-size:14px;color:var(--fg2)}
+.alb-t a{color:inherit;text-decoration:underline;text-decoration-color:var(--q);text-underline-offset:3px}
+/* 裝備包:一個星級一排五件 */
+.eq5{display:grid;grid-template-columns:repeat(5,minmax(0,var(--格寬)));gap:var(--sp2) var(--格距);margin-bottom:var(--sp4)}
+.eq5 .obj{width:100%}
+/* 已結束的收在最底下 */
+.done{margin-top:var(--sp4)}
+.done>summary{cursor:pointer;padding:var(--sp2) 0;font-size:14px;color:var(--fg2)}
+@media (max-width:720px){
+  .alb-s{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .eq5{gap:var(--sp2) 2px}.eq5 .obj{padding:0}.eq5 .rfi{--c:var(--圖中)}
+  .qf{gap:6px}.qf button{min-width:0;padding:6px 10px}
+  .qf+.objs.set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp3) var(--sp1)}
+  .qf+.objs.set>.obj{width:100%}
+}
+</style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612261853"></script>
+<script src="../共用.js?v=202612271236"></script>
 <script>const 關聯檔 = x => _讀(基底() + "_關聯/依目標/" + encodeURIComponent("道具") + "/" + encodeURIComponent(String(x._名).replace(/\//g, "／")) + ".json");
 
 const 真來源 = d => (d && d.給 || []).filter((r => r.方式 !== "遊戲標示" && r.來源));
@@ -18,7 +43,7 @@ const 段 = (題, 內) => 內 ? `<h3 class="grp">${esc(題)}</h3>${內}` : "";
 async function 補充排(項) {
  const 卡 = [], 文 = [];
  for (const o of 項 || []) {
-  if (o.列表) 卡.push(列表卡(o.列表, {
+  if (o.列表) 卡.push(await 列表卡(o.列表, {
    "名": o.名,
    "附註": o.附註
   })); else if (o.類) 卡.push(await 引用塊({
@@ -44,16 +69,35 @@ async function 開出排(明) {
  return (卡.length ? `<div class="objs ${解.some((o => o.類 && (o.開放 || o.機率 != null && o.機率 < 100))) ? "srcl" : "fam"}">${卡.join("")}</div>` : "") + (文.length ? `<div class="ways">${文.join("")}</div>` : "");
 }
 
+async function 裝備排(明) {
+ const 解 = await Promise.all(明.map((async o => o.類 ? o : Object.assign({}, o, await 解獎勵(o.名) || {}))));
+ const 星 = o => (/\/(\d+)星$/.exec(o.名 || "") || [])[1], 組 = new Map;
+ if (解.length < 5 || !解.every((o => o.類 === "裝備" && 星(o)))) return "";
+ for (const o of 解) {
+  const k = String(o.名).slice(0, 2) + 星(o);
+  if (!組.has(k)) 組.set(k, []);
+  組.get(k).push(o);
+ }
+ if ([ ...組.values() ].some((L => L.length !== 5))) return "";
+ return (await Promise.all([ ...組.values() ].map((async L => `<div class="eq5">${(await Promise.all(L.map((o => 引用塊({
+  "類": o.類,
+  "名": o.名,
+  "附註": o.機率 != null && o.機率 < 100 ? "機率 " + 率(o.機率) : null
+ }))))).join("")}</div>`)))).join("");
+}
+
+const 量詞 = 明 => (明 || []).length && 明.every((o => o.類 === "夥伴")) ? " 位" : (明 || []).length && 明.every((o => o.類 === "寵物")) ? " 隻" : " 件";
+
 async function 開啟板(x) {
  if (x.立即獲得) return 段("立即獲得", await 開出排(x.立即獲得)) + 段(x.每日獲得天數 ? `每日獲得（共 ${x.每日獲得天數} 天）` : "每日獲得", await 開出排(x.每日獲得 || [])) + 段("特權", `<ul class="bul">${(x.特權 || []).map((t => `<li>${esc(t)}</li>`)).join("")}</ul>`);
- const 題 = x.可選件數 ? "可選 " + x.可選件數 + " 件" : x.開出件數 ? "隨機開出 " + x.開出件數 + " 個" : "開出內容";
+ const 題 = x.可選件數 ? "可選 " + x.可選件數 + 量詞(x.皮膚選項 ? null : x.開出明細) : x.開出件數 ? "隨機開出 " + x.開出件數 + " 個" : "開出內容";
  if (x.開啟補充) return 段("開出內容", await 補充排(x.開啟補充));
  if (x.皮膚選項) return 段(題, `<div class="objs fam">${(await Promise.all(x.皮膚選項.map((o => 引用塊({
   "類": "夥伴",
   "名": o.夥伴,
   "附註": o.皮膚 + "（皮膚）"
  }))))).join("")}</div>`);
- if ((x.開出明細 || []).length) return 段(題, await 開出排(x.開出明細));
+ if ((x.開出明細 || []).length) return 段(題, await 裝備排(x.開出明細) || await 開出排(x.開出明細));
  return x.開出內容 ? 段(題, await 獎勵排(x.開出內容, null)) : "";
 }
 
@@ -75,20 +119,125 @@ async function 獲取板(x) {
   "類": o.類,
   "名": o.名
  }))));
- if (源.length) return await 獲取頁(x) + 段("其他途徑", 缺);
+ if (源.length) return 整理獲取(await 獲取頁(x), {
+  "貼紙集換": await 畫冊來源(源),
+  "時裝收集": await 時裝收集(x)
+ }) + 段("其他途徑", 缺);
  return 缺 + await 補充排(x.獲取補充) || 空("遊戲內沒有標示取得方式");
+}
+
+async function 畫冊來源(源) {
+ const g = new Map;
+ for (const r of 源) if (r.來源.類 === "畫冊收集" && r.方式 === "貼紙集換") {
+  const t = String(r.來源.名).split("/")[0];
+  if (!g.has(t)) g.set(t, []);
+  g.get(t).push(r);
+ }
+ const 卡 = r => {
+  const [主, 冊] = String(r.來源.名).split("/");
+  return 引用塊({
+   "類": "畫冊收集",
+   "名": r.來源.名,
+   "樣式": "封面",
+   "附註": [ 冊 && g.平 ? 主 : null, (r.標 || "集 9 張") + (r.量 && r.量[1] > 1 ? "，得 " + r.量[1] : "") ].filter(Boolean).join(" · ")
+  });
+ };
+ const 全 = [ ...g.values() ].flat();
+ g.平 = 全.length <= 18;
+ const h = g.平 ? [ 全.length ? `<div class="objs srcl">${(await Promise.all(全.map(卡))).join("")}</div>` : "" ] : await Promise.all([ ...g ].map((async ([t, L]) => `<p class="alb-t"><a href="${跨頁("畫冊收集", t)}">${esc(t)}</a></p><div class="alb-s">${(await Promise.all(L.map(卡))).join("")}</div>`)));
+ return h.join("").replace(/%E5%B0%81%E9%9D%A2\.png|封面\.png/g, encodeURIComponent("封面_裁.png"));
+}
+
+async function 時裝收集(x) {
+ const d = await _讀(基底() + "道具/_時裝收集.json"), 出 = [];
+ for (const g of d && d.清單 || []) for (const j of g.獎勵) for (const c of j.碼) {
+  const m = /^2_(\d+)_(\d+)$/.exec(c);
+  if (!m || m[1] !== String(x.編號)) continue;
+  出.push(`<p class="alb-t">${j.集齊 === g.套.length ? "集齊以下 " : "集齊以下任意 "}${j.集齊} 套，可得 ${m[2]}</p><div class="objs fam">${(await Promise.all(g.套.map((n => 引用塊({
+   "類": "時裝",
+   "名": n
+  }))))).join("")}</div>`);
+ }
+ return 出.join("");
+}
+
+function 整理獲取(html, 換) {
+ const t = document.createElement("template");
+ t.innerHTML = html;
+ const 根 = t.content;
+ for (const h of [ ...根.querySelectorAll("h3.grp") ]) {
+  const 名 = h.textContent.trim(), 塊 = h.nextElementSibling;
+  if (名 === "開出") h.textContent = "開出來源";
+  if (名 === "貼紙集換" && 換[名] && 塊) {
+   const n = document.createElement("div");
+   n.innerHTML = 換[名];
+   塊.replaceWith(n);
+  }
+ }
+ if (換.時裝收集) for (const c of [ ...根.querySelectorAll(".objs.srcl>*") ]) {
+  const b = c.querySelector("b");
+  if (!b || b.textContent.trim() !== "時裝收集") continue;
+  const n = document.createElement("div");
+  n.className = "sub";
+  n.innerHTML = 段("時裝收集", 換.時裝收集);
+  c.parentNode.after(n);
+  c.remove();
+ }
+ for (const dl of 根.querySelectorAll(".srcm dl")) {
+  const 列 = [ ...dl.children ].map((d => [ d, (/^賽場(\d)獎勵$/.exec(d.children[0].textContent) || [])[1], d.children[1].textContent ])).filter((a => a[1]));
+  if (列.length > 1 && 列.every((a => a[2] === 列[0][2]))) {
+   列[0][0].children[0].textContent = `賽場 ${列[0][1]}～${列[列.length - 1][1]} 獎勵`;
+   列.slice(1).forEach((a => a[0].remove()));
+  }
+ }
+ const 完 = [ ...根.querySelectorAll(".objs.srcl>.obj") ].filter((o => /（已結束）$/.test(((o.querySelector(":scope>i") || {}).textContent || "").trim())));
+ let 尾 = "";
+ if (完.length) {
+  完.forEach((o => {
+   o.dataset.完 = 1;
+  }));
+  尾 = `<details class="done"${根.querySelector(".obj:not([data-完])") ? "" : " open"}><summary>已結束的活動</summary><div class="objs srcl">${完.map((o => o.outerHTML.replace(/ data-完="1"/, ""))).join("")}</div></details>`;
+  完.forEach((o => o.remove()));
+ }
+ for (const b of [ ...根.querySelectorAll(".objs.srcl") ]) if (!b.children.length) {
+  const h = b.previousElementSibling;
+  if (h && h.matches("h3.grp")) h.remove();
+  b.remove();
+ }
+ const d = document.createElement("div");
+ d.append(根);
+ return d.innerHTML + 尾;
+}
+
+function 整理用途(html, 耗) {
+ if (!html || !耗.length) return html;
+ const t = document.createElement("div");
+ t.innerHTML = html;
+ const 今 = (new Date).toISOString().slice(0, 10).replace(/-/g, "/");
+ for (const 排 of t.querySelectorAll(".objs")) {
+  const L = [ ...排.children ].map((o => {
+   const i = o.querySelector(":scope>i"), D = ((i || {}).textContent || "").match(/\d{4}\/\d\d\/\d\d/g);
+   if (D && D[D.length - 1] < 今 && !/已結束/.test(i.textContent)) i.textContent += "（已結束）";
+   return [ o, D ? D[0] : "" ];
+  }));
+  if (L.some((a => a[1]))) L.sort(((a, b) => a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0)).forEach((a => 排.append(a[0])));
+ }
+ const 首 = t.firstElementChild;
+ if (首 && !首.matches("h3") && 耗.every((r => /招募/.test(r.方式)))) t.insertAdjacentHTML("afterbegin", '<h3 class="grp">可使用的招募</h3>');
+ for (const i of t.querySelectorAll(".obj>i")) i.textContent = i.textContent.replace(/4星9階$/, "時裝升星材料（最高 4 星 9 階）");
+ return t.innerHTML;
 }
 
 async function 用途板(x, 清單) {
  const 開 = await 開啟板(x);
  const 檔 = await 關聯檔(x);
- const 用 = 檔 && (檔.耗 || []).length ? "" : 段("拿去哪裡用", await 補充排(x.用途補充));
+ const 用 = 檔 && (檔.耗 || []).length ? "" : 段("用於", await 補充排(x.用途補充));
  const 關 = x.用途補充 ? await 關聯板("道具", x._名, "用") : await 用途頁(x);
  if (關) {
   const 塊 = 關.split(/(?=<h3 class="grp">)/).filter((b => !(開 && b.startsWith('<h3 class="grp">開出內容</h3>'))));
   const 身 = t => (塊.find((b => b.startsWith(`<h3 class="grp">${t}</h3>`))) || "").replace(/^<h3.*?<\/h3>/, "");
   const 餘 = 塊.filter((b => !(身("合成為") && 身("合成為") === 身("合成材料") && b.startsWith('<h3 class="grp">合成材料</h3>')))).join("");
-  if (開 || 餘) return 開 + 餘 + 用;
+  if (開 || 餘) return 開 + 整理用途(餘, 檔 && 檔.耗 || []) + 用;
  }
  let 合 = "";
  if (x.是否可合成 && x.合成 && x.合成.合成為) 合 = await 名字排([ {
@@ -103,8 +252,7 @@ async function 用途板(x, 清單) {
  } ] : [];
  const 材 = 料.length ? await 名字排(料, "用什麼合成") : "";
  const 換 = await 名字排(x.可用於兌換, null);
- if (開) return 開 + 材 + 段("合成為", 合) + 段("可以換到", 換) + 用;
- return `<h3 class="grp">開出內容</h3>${空("不可開啟")}` + 材 + `<h3 class="grp">合成為</h3>` + (合 || '<p class="note">不可合成</p>') + `<h3 class="grp">可以換到</h3>` + (換 || '<p class="note">不可兌換</p>') + (用 || `<h3 class="grp">拿去哪裡用</h3><p class="note">沒有</p>`);
+ return 開 + 材 + 段("合成為", 合) + 段("可以換到", 換) + 用 || 空("沒有");
 }
 
 async function 系列排(x, 清單) {
@@ -154,5 +302,9 @@ const 空 = t => `<p class="note">${esc(t)}</p>`;
   return _篩鈕(L) + await 快列("道具", L);
  },
  "副標": x => [ (x.類型 || {}).背包分頁, null ],
- "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "背包分頁", x => (x.類型 || {}).背包分頁 ], [ "主類型", x => (x.類型 || {}).主類型 ] ], x) + await 系列排(x, 清單) + await 名字排(x.同階的其他種類, "同階的其他種類") ], [ "獲取", async () => await 獲取板(x) ], [ "用途", async () => await 用途板(x, 清單) ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "對應圖像編號", x => x.對應圖像編號 ], [ "價格", x => String((x.價格 || {}).購買 || (x.價格 || {}).售出 || "").replace("×", " ") || null ] ], x) ] ]
+ "分頁": async (x, 清單) => {
+  const 檔 = await 關聯檔(x);
+  const 有獲 = 真來源(檔).length || (檔 && 檔.給 || []).some((r => r.方式 === "遊戲標示" && r.來源 && !沒開.has(r.來源.名))) || (x.獲取補充 || []).length;
+  return [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "背包分頁", x => (x.類型 || {}).背包分頁 ], [ "主類型", x => (x.類型 || {}).主類型 ], ...有獲 ? [] : [ [ "獲取", () => "遊戲內沒有標示取得方式" ] ] ], x) + await 系列排(x, 清單) + await 名字排(x.同階的其他種類, "同階的其他種類") ], ...有獲 ? [ [ "獲取", async () => await 獲取板(x) ] ] : [], [ "用途", async () => await 用途板(x, 清單) ], [ "其他", rows([ [ "編號", x => x.編號 ], [ "對應圖像編號", x => x.對應圖像編號 ], [ "價格", x => String((x.價格 || {}).購買 || (x.價格 || {}).售出 || "").replace("×", " ") || null ] ], x) ] ];
+ }
 });</script></body></html>
