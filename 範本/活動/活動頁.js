@@ -77,7 +77,7 @@ function 機制板(m, 本層) {
  const 開 = 項.map((([機, 名, 有]) => [ 機, 名, 本層 ? 有 && 名 === 本層 : 有 ]));
  if (!開.some((o => o[2]))) return "";
  const 無 = 開.filter((o => !o[2])).map((o => o[0]));
- return `<h3 class="grp">這個活動有哪些機制</h3><div class="mech">${開.filter((o => o[2])).map((([機, 名]) => `<div class="m on">${勾}<span>${esc(機)}</span>${名 ? `<span class="nm">${esc(名)}</span>` : ""}</div>`)).join("")}</div>` + (無.length ? `<p class="note nil">沒有：${esc(無.join("、"))}</p>` : "");
+ return `<h3 class="grp">這個活動有哪些機制</h3><div class="mech">${開.filter((o => o[2])).map((([機, 名]) => `<div class="m on">${勾}<span>${esc(機)}</span>${名 ? `<span class="nm">${esc(名)}</span>` : ""}</div>`)).join("")}</div>`;
 }
 
 function 說明板(x) {
@@ -164,10 +164,14 @@ function 規則板(R, 前 = "g") {
  if (!R) return 空("沒有規則原文");
  if (R._讀不到) return "";
  const 段 = R.段落 || [];
- let 大 = "", h = "", 標 = [];
+ let 大 = "", h = "", 標 = [], 上題 = null;
  段.forEach((s => {
   const t = s.文字 || "";
-  if (s.層級 === "onetitle") 大 += `<h2>${rich(t)}</h2>`; else if (s.層級 === "twotitle") {
+  if (s.層級 === "onetitle") {
+   大 += `<h2>${rich(t)}</h2>`;
+   上題 = t.trim();
+  } else if (s.層級 === "twotitle") {
+   if (t.trim() === 上題) return;
    標.push(t);
    h += `<h3 id="${前}${標.length}">${rich(t)}</h3>`;
   } else h += `<p class="${/^（\d+）/.test(t) ? "ind" : ""}">${rich(t)}</p>`;
@@ -215,8 +219,42 @@ function 挑() {
  const k = KW.trim();
  const 全 = (設定.根名 ? [ 設定.根名 ] : []).concat(目錄);
  const hit = k ? 全.filter((n => n.includes(k))).slice(0, 40) : [];
- return `<span class="jump"><input id="kw" placeholder="找別的${esc(類別)}…" autocomplete="off" value="${esc(KW)}">\n    ${k ? `<ul>${hit.map((n => `<li><a href="${本頁(n === 設定.根名 ? [] : [ n ])}">${esc(n)}</a></li>`)).join("") || "<li><a>沒有符合的</a></li>"}</ul>` : ""}</span>`;
+ return `<span class="jump"><input id="kw" placeholder="搜尋名稱…" autocomplete="off" value="${esc(KW)}">\n    ${k ? `<ul>${hit.map((n => `<li><a href="${本頁(n === 設定.根名 ? [] : [ n ])}">${esc(n)}</a></li>`)).join("") || "<li><a>沒有符合的</a></li>"}</ul>` : ""}</span>`;
 }
+
+const _期時 = t => {
+ const m = /(\d{4})[-\/](\d\d?)[-\/](\d\d?)(?:[ \u00a0T]+(\d\d?):(\d\d))?/.exec(t || "");
+ return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) - 288e5 : null;
+};
+
+function 檔期段(v) {
+ if (v == null || typeof v === "object" || /日期不詳|^\d+$/.test(String(v).trim())) return [];
+ return String(v).split("、").map((t => t.trim())).filter(Boolean).map((t => {
+  const ab = t.split(/\s*[～~]\s*/), a = _期時(ab[0]), b = ab.length > 1 ? _期時(ab[ab.length - 1]) : null, 今 = Date.now();
+  const 結 = b != null && !/:/.test(ab[ab.length - 1]) ? b + 864e5 : b;
+  return {
+   "字": t,
+   "態": a == null || b == null ? "" : 今 < a ? "尚未開始" : 今 > 結 ? "已結束" : "進行中",
+   a: a
+  };
+ }));
+}
+
+const _檔期行 = o => `<span class="pd"><span class="pdt">${esc(o.字).replace(/\s*([～~])\s*/, '</span> $1 <span class="pdt">')}</span>${o.態 ? `<i class="pst ${o.態 === "進行中" ? "on" : o.態 === "已結束" ? "off" : ""}">${o.態}</i>` : ""}</span>`;
+
+const 檔期列 = v => {
+ const L = 檔期段(v);
+ return L.length ? {
+  html: L.map(_檔期行).join("")
+ } : null;
+};
+
+const 檔期頭 = v => {
+ const L = 檔期段(v);
+ if (!L.length) return "";
+ const o = L.find((o => o.態 === "進行中")) || L.find((o => o.態 === "尚未開始")) || L[L.length - 1];
+ return _檔期行(o) + (L.length > 1 ? `<span class="pdn">共 ${L.length} 期</span>` : "");
+};
 
 const _空列 = /<div class="row"><dt>([^<]*)<\/dt><dd><span class="dim">—<\/span><\/dd><\/div>/g;
 
@@ -229,7 +267,7 @@ function 收緊(h) {
  };
  h = String(h || "").replace(_空列, 記).replace(_空塊, 記).replace(/<div class="rows">\s*<\/div>/g, "");
  h = h.replace(/<p class="note nil">沒有：([^<]*)<\/p>/g, 記);
- return h + (缺.length ? `<p class="note nil">沒有：${缺.join("、")}</p>` : "");
+ return h;
 }
 
 const 有料 = h => {
@@ -274,7 +312,10 @@ async function 分頁(x, 路徑, 基) {
   "顯類型": false,
   "附註": 設定.上層附註 || "所屬活動"
  });
- const 資訊 = rows([ [ "名稱", () => x.名稱 ], [ "類型", () => x.類型 || 類型名(路徑.length) ], ...不列("檔期") ? [] : [ [ "檔期", () => 真(設定.檔期 ? 設定.檔期(x, 路徑) : x.檔期) ] ], ...不列("規則鍵") ? [] : [ [ "規則鍵", () => 真(x.規則鍵) ] ], [ "解鎖條件", () => 真(x.解鎖條件) ], [ "開放時間", () => 真(x.開放時間) ] ], x) + 說明板(x) + 工具板(x) + (await 引用排(綁, "綁定") || `<h3 class="grp">綁定</h3>` + 空("沒有綁定")) + (不列("活動資源") ? "" : await 資源板(頂 && 頂.活動資源 || x.活動資源, 路徑[0]) || `<h3 class="grp">活動資源</h3>` + 空("沒有活動資源")) + (設定.有機制 && !設定.有機制(路徑) ? "" : 機制板(頂 && 頂.機制 || x.機制, 本層) || `<h3 class="grp">這個活動有哪些機制</h3>` + 空("沒有記到機制")) + (不列("數值") ? "" : 數值板(x)) + (不列("獎勵") ? "" : await 獎勵板(x)) + (不列("商品") ? "" : await 商品板(x));
+ const 資訊 = rows([ [ "名稱", () => x.名稱 ], [ "類型", () => x.類型 || 類型名(路徑.length) ], ...不列("檔期") ? [] : [ [ "檔期", () => 檔期列(真(設定.檔期 ? 設定.檔期(x, 路徑) : x.檔期)) ] ], ...不列("規則鍵") ? [] : [ [ "規則鍵", () => 真(x.規則鍵) ] ], [ "解鎖條件", () => 真(x.解鎖條件) ], [ "開放時間", () => {
+  const L = 檔期段(真(x.開放時間));
+  return L.length && L.every((o => o.態)) ? 檔期列(x.開放時間) : 真(x.開放時間);
+ } ] ], x) + 說明板(x) + 工具板(x) + (await 引用排(綁, "綁定") || `<h3 class="grp">綁定</h3>` + 空("沒有綁定")) + (不列("活動資源") ? "" : await 資源板(Array.isArray(x.活動資源) ? x.活動資源 : 頂 && 頂.活動資源 || [], 路徑[0]) || `<h3 class="grp">活動資源</h3>` + 空("沒有活動資源")) + (設定.有機制 && !設定.有機制(路徑) ? "" : 機制板(頂 && 頂.機制 || x.機制, 本層) || `<h3 class="grp">這個活動有哪些機制</h3>` + 空("沒有記到機制")) + (不列("數值") ? "" : 數值板(x)) + (不列("獎勵") ? "" : await 獎勵板(x)) + (不列("商品") ? "" : await 商品板(x));
  const 頂層 = 路徑.length === 1;
  const 其他 = rows([ ...頂層 ? [ [ "別名", () => (x.別名 || []).length ? (x.別名 || []).join("、") : null ] ] : [] ], x) + 依據板(x) + (x._發佈範圍 && !不列("依據") ? `<h3 class="grp">這一頁只發佈「每一檔活動都有」的欄位</h3>\n      <ul class="bul">${(x._發佈範圍["上網頁(每一檔活動都有)"] || []).map((s => `<li>${粗(s)}</li>`)).join("")}</ul>\n      <h3 class="grp">以下只在素材裡留著,不上網頁</h3>\n      <ul class="bul">${(x._發佈範圍["只記錄不上網頁(舊活動拿不到)"] || []).map((s => `<li>${粗(s)}</li>`)).join("")}</ul>\n      <p class="note long">${粗(x._發佈範圍.為什麼 || "")}</p>` : "");
  const 系 = 設定.有系列 && !設定.有系列(路徑) ? "" : await 系列板(頂, 路徑);
@@ -292,14 +333,22 @@ async function render(路徑) {
   if (歸) {
    const 段 = await Promise.all(歸.map((async ([區, L]) => {
     const 有 = await Promise.all(L.map((([c, n]) => 橫幅們.has(c + "/" + n))));
-    const 橫 = L.filter(((_, i) => 有[i])), 圓 = L.filter(((_, i) => !有[i]));
-    return (區 ? `<h2 class="grp">${esc(區)}</h2>` : "") + (橫.length ? `<div class="bnrs">${橫.map((([c, n]) => `<a class="bnr${橫幅們.get(c + "/" + n) > 2.5 ? " w" : ""}" href="${跨頁(c, n)}"><img src="${window.素材基底}${c}/${encodeURIComponent(n)}/橫幅卡.webp" alt="${esc(n)}" style="aspect-ratio:${橫幅們.get(c + "/" + n)}"></a>`)).join("")}</div>` : "") + (圓.length ? `<div class="objs set">${(await 排美術(await Promise.all(圓.map((([c, n]) => n ? 引用塊({
+    const 態 = ([c, n]) => {
+     const t = 檔期段((_歸屬.期 || {})[c + "/" + n] || "").map((o => o.態)).filter(Boolean);
+     return [ "進行中", "尚未開始", "已結束" ].find((k => t.includes(k))) || "";
+    };
+    const 位 = k => ({
+     "進行中": 0,
+     "尚未開始": 1
+    }[態(k)] ?? 2);
+    const 橫 = L.filter(((_, i) => 有[i])).map(((k, i) => [ k, i ])).sort(((a, b) => 位(a[0]) - 位(b[0]) || a[1] - b[1])).map((p => p[0])), 圓 = L.filter(((_, i) => !有[i]));
+    return (區 ? `<h2 class="grp">${esc(區)}</h2>` : "") + (橫.length ? `<div class="bnrs">${橫.map((([c, n]) => `<a class="bnr${橫幅們.get(c + "/" + n) > 2.5 ? " w" : ""}" href="${跨頁(c, n)}"><img src="${window.素材基底}${c}/${encodeURIComponent(n)}/橫幅卡.webp" alt="${esc(n)}" style="aspect-ratio:${橫幅們.get(c + "/" + n)}">${(t => t ? `<i class="pst ${t === "進行中" ? "on" : ""}">${t}</i>` : "")(態([ c, n ]))}</a>`)).join("")}</div>` : "") + (圓.length ? `<div class="objs set">${(await 排美術(await Promise.all(圓.map((([c, n]) => n ? 引用塊({
      "類": c,
      "名": n,
      "顯類型": false
     }) : `<a class="obj" href="../${encodeURIComponent(c)}/${encodeURIComponent(_靜態() ? "清單.html" : c + "範本.html")}"><span class="rfi bare raw"><img src="${window.素材基底}系統/畫冊入口.png" alt=""></span><b>${esc(c)}</b></a>`))))).join("").replace(/·(?=[^<>"]*<\/b>)/g, "·<wbr>")}</div>` : "");
    })));
-   app.innerHTML = `<div class="bar">${麵包(類別)}${挑()}${切色鈕}</div>\n      <h1 class="title" style="margin:0 0 var(--sp3)">${esc(類別)}</h1>\n      <p class="note" style="margin:0 0 var(--sp4)">共 ${歸.reduce(((s, [, L]) => s + L.length), 0)} 筆 · 點一個看詳情</p>${段.join("")}`;
+   app.innerHTML = `<div class="bar">${麵包(類別)}${挑()}${切色鈕}</div>\n      <h1 class="title" style="margin:0 0 var(--sp3)">${esc(類別)}</h1>\n      ${段.join("")}`;
    document.title = 類別 + " · 巡夢圖鑑";
    return;
   }
@@ -313,7 +362,7 @@ async function render(路徑) {
    "類": 類別,
    "名": n
   }))))).join("").replace(/·(?=[^<>"]*<\/b>)/g, "·<wbr>")}</div>`))));
-  app.innerHTML = `<div class="bar">${麵包(類別)}${挑()}${切色鈕}</div>\n      <h1 class="title" style="margin:0 0 var(--sp3)">${esc(類別)}</h1>\n      <p class="note" style="margin:0 0 var(--sp4)">共 ${目錄.length} 筆 · 點一個看詳情</p>\n      ${卡.join("")}`;
+  app.innerHTML = `<div class="bar">${麵包(類別)}${挑()}${切色鈕}</div>\n      <h1 class="title" style="margin:0 0 var(--sp3)">${esc(類別)}</h1>\n      ${卡.join("")}`;
   document.title = 類別 + " · 巡夢圖鑑";
   return;
  }
@@ -350,7 +399,7 @@ async function render(路徑) {
  }
  const 屑 = 麵包(類別, 路徑.map(((n, i) => [ i === 路徑.length - 1 ? 名 : n, 本頁(路徑.slice(0, i + 1)), n ])));
  if (typeof 價畫 === "function") for (const t of 頁) t[1] = await 價畫(t[1]);
- app.innerHTML = `\n  <div class="bar">${屑}${挑()}\n    ${切色鈕}</div>\n  ${!橫 && (x.不放主圖 || !字) ? "" : `<div class="ahero${橫 ? "" : " ph"}">\n    ${橫 ? `<img class="bn" src="${橫基}/${橫}" alt="${esc(名)} 主圖">` : ""}\n    ${橫 && 字 && !(自己的主圖 && x.主圖已含標題) ? `<span class="vn"></span><span class="tx"><img src="${基}/${字}" alt="${esc(名)}"></span>` : ""}\n    ${橫 ? "" : `<span class="phtx">${字 ? `<img src="${基}/${字}" alt="${esc(名)}">` : `<b>${esc(名)}</b><i>還沒有主圖</i>`}</span>`}\n  </div>`}\n  <div class="ahd">\n    <div class="l">\n      <h1 class="title">${esc(名)}</h1>\n      <p class="kind">${esc([ x.類型 || 類型名(路徑.length), 真(x.檔期) && !不列("檔期") ? "檔期 " + (設定.檔期 ? 設定.檔期(x, 路徑) : x.檔期) : null, 真(x.綁定角色) ].filter((t => t && t !== 名)).join(" · "))}</p>\n    </div>\n    ${入 ? `<span class="entry"><img src="${基}/入口圖.png" alt="${esc(名)} 入口圖"></span>` : ""}\n  </div>\n  <div class="tabwrap"><div class="tabs" role="tablist">${頁.map(((t, i) => `<button class="tab" role="tab" aria-selected="${i === 選中頁籤}" data-tab="${i}">${esc(t[0])}</button>`)).join("")}</div></div>\n  ${頁.map(((t, i) => `<div class="panel"${i === 選中頁籤 ? "" : " hidden"}>${t[1]}</div>`)).join("")}`;
+ app.innerHTML = `\n  <div class="bar">${屑}${挑()}\n    ${切色鈕}</div>\n  <div class="atop">${!橫 && (x.不放主圖 || !字) ? "" : `<div class="ahero${橫 ? "" : " ph"}">\n    ${橫 ? `<img class="bn" src="${橫基}/${橫}" alt="${esc(名)} 主圖">` : ""}\n    ${橫 && 字 && !(自己的主圖 && x.主圖已含標題) ? `<span class="vn"></span><span class="tx"><img src="${基}/${字}" alt="${esc(名)}"></span>` : ""}\n    ${橫 ? "" : `<span class="phtx">${字 ? `<img src="${基}/${字}" alt="${esc(名)}">` : `<b>${esc(名)}</b><i>還沒有主圖</i>`}</span>`}\n  </div>`}\n  <div class="ahd">\n    <div class="l">\n      <h1 class="title">${esc(名)}</h1>\n      <p class="kind">${[ esc(x.類型 || 類型名(路徑.length)), 真(x.檔期) && !不列("檔期") ? 檔期頭(設定.檔期 ? 設定.檔期(x, 路徑) : x.檔期) : null, 真(x.綁定角色) && esc(x.綁定角色) ].filter((t => t && t !== esc(名))).join(" · ")}</p>\n    </div>\n    ${入 ? `<span class="entry"><img src="${基}/入口圖.png" alt="${esc(名)} 入口圖"></span>` : ""}\n  </div>\n  </div>\n  <div class="tabwrap"><div class="tabs" role="tablist">${頁.map(((t, i) => `<button class="tab" role="tab" aria-selected="${i === 選中頁籤}" data-tab="${i}">${esc(t[0])}</button>`)).join("")}</div></div>\n  ${頁.map(((t, i) => `<div class="panel"${i === 選中頁籤 ? "" : " hidden"}>${t[1]}</div>`)).join("")}`;
 }
 
 let draw = function() {

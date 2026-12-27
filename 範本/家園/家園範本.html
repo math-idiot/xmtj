@@ -5,22 +5,36 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612261853">
-<link rel="stylesheet" href="../活動/活動頁.css?v=202612261853">
+<link rel="stylesheet" href="../共用.css?v=202612271236">
+<link rel="stylesheet" href="../活動/活動頁.css?v=202612271236">
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612261853"></script>
-<script src="../活動/活動頁件.js?v=202612261853"></script>
+<script src="../共用.js?v=202612271236"></script>
+<script src="../活動/活動頁件.js?v=202612271236"></script>
 <script>const 各頁 = [ "種植", "家具商店", "貓貓遊商", "家園任務", "家園技能" ];
 
 const 自頁 = [ "家園首頁", "種植" ];
 
 const 註 = t => `<p class="note">${esc(t)}</p>`;
 
-const 連頁 = t => esc(t).replace(/家園任務|貓貓遊商|家具商店|家園技能/g, (m => `<a class="tl" href="${跨頁("家園", m)}">${m}</a>`));
+const 連頁 = t => esc(t).replace(/家園任務|貓貓遊商|家具商店|家園技能|花靈培育/g, (m => `<a class="tl" href="${跨頁("家園", m === "花靈培育" ? "種植" : m)}">${m}</a>`));
 
 const 點 = L => `<ul class="bul">${L.map((t => `<li>${連頁(t)}</li>`)).join("")}</ul>`;
 
 const 家具卡 = () => `<a class="obj" href="../${encodeURIComponent("家具")}/${encodeURIComponent(_靜態() ? "清單.html" : "家具範本.html")}"><span class="rfi bare raw"><img src="${window.素材基底}${encodeURIComponent("家園")}/${encodeURIComponent("家具入口.png")}" alt=""></span><b>家具</b></a>`;
+
+const 遊商格 = async L => {
+ const g = new Map;
+ for (const o of L) {
+  const k = o.物.類 + "/" + o.物.名;
+  if (!g.has(k)) g.set(k, []);
+  g.get(k).push(o);
+ }
+ return `<div class="sale">${(await Promise.all([ ...g.values() ].map((async a => `<div class="it"><div class="objs fam">${await 物(Object.assign({}, a[0].物, {
+  "量": null
+ }), null, {
+  "顯類型": false
+ })}</div><dl>${a.sort(((p, q) => p.物.量 - q.物.量)).map((o => `<div><dt>${a[0].類別 === "家具" ? "價格" : N(o.物.量) + " 個"}</dt><dd>${價(o.價)}</dd></div>`)).join("")}</dl></div>`)))).join("")}</div>`;
+};
 
 玩法頁.家具商店 = {
  "分頁": async (x, 基) => {
@@ -35,14 +49,11 @@ const 家具卡 = () => `<a class="obj" href="../${encodeURIComponent("家具")}
 玩法頁.貓貓遊商 = {
  "分頁": async (x, 基) => {
   const d = await _讀(基 + "/商品.json");
-  return [ [ "商品", 切組(await Promise.all([ "道具", "家具" ].map((async k => [ k, 註("每次隨機攜帶 3 件，每件限購 1 次。") + await 商品格(d.商品.filter((o => o.類別 === k)).map((o => ({
-   "物": o.物,
-   "價": o.價
-  })))) ])))) ] ];
+  return [ [ "商品", 切組(await Promise.all([ "道具", "家具" ].map((async k => [ k, 註("每次隨機攜帶 3 件，每件限購 1 次。") + await 遊商格(d.商品.filter((o => o.類別 === k))) ])))) ] ];
  },
  "資訊": async (x, 基) => {
   const d = await _讀(基 + "/商品.json");
-  return 標("到訪") + 字列([ [ "到訪時段", d.到訪時段 ], [ "到訪次數", "每日 1 次" ] ]);
+  return 標("到訪") + 字列([ [ "開放條件", d.開放條件 ], [ "到訪時段", d.到訪時段, d.時段說明 ], [ "到訪次數", "每日 1 次" ] ]);
  }
 };
 
@@ -63,9 +74,14 @@ const 家具卡 = () => `<a class="obj" href="../${encodeURIComponent("家具")}
    return `<div class="r ti"><div class="objs fam">${await 物(o.物, null, {
     "顯名": false,
     "顯類型": false
-   })}</div><div><h4>${esc(o.物.名)}</h4>${段.length ? 段.map((q => `<p>${段.length > 1 ? q.級 + " 級：" : ""}${esc(效(q.效果))}</p>`)).join("") : `<p>${esc(效(o.效果 || ""))}</p>`}</div></div>`;
+   })}</div><div><h4>${esc(o.物.名)}</h4>${段.length ? 段.map((q => `<p>${段.length > 1 ? q.級 + " 級：" : ""}${esc(效(q.效果))}</p>`)).join("") : `<p>${esc(效(o.效果 || ""))}</p>`}${o.產出 ? `<div class="prs">${(await Promise.all(o.產出.map(小卡))).join("")}</div>` : ""}</div></div>`;
   };
-  return [ [ "技能", (await Promise.all([ ...new Set(d.技能.map((o => o.獲取))) ].map((async g => 標(g) + `<div class="lb">${(await Promise.all(d.技能.filter((o => o.獲取 === g)).map(列))).join("")}</div>`)))).join("") ] ];
+  return [ [ "技能", (await Promise.all([ ...new Set(d.技能.map((o => o.獲取))) ].map((async g => {
+   const 處 = d.技能.find((o => o.獲取 === g && o.獲取處));
+   return 標(g) + (處 ? await 排([ 處.獲取處 ], null, {
+    "顯類型": false
+   }) : "") + `<div class="lb">${(await Promise.all(d.技能.filter((o => o.獲取 === g)).map(列))).join("")}</div>`;
+  })))).join("") ] ];
  }
 };
 

@@ -5,20 +5,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612261853">
+<link rel="stylesheet" href="../共用.css?v=202612271236">
 <style>
-.obj>i.wh{font:400 12px/1.4 var(--sans);color:var(--fg2)}
+/* 清單:一個品質一列,欄位固定 髮冠、衣服、護腕、鞋靴、配飾(玩家檢視 2026-12-27) */
+.ess .objs.set{grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sp3) 0;max-width:calc(var(--格寬) * 5 + var(--格距) * 4)}
+.ess .objs.set>.obj{width:100%;min-width:0;padding:var(--sp1) 0}
+.ess .obj>b{word-break:keep-all}
+@media (max-width:720px){.ess .objs.set .rfi{--c:var(--圖中)}.ess .objs.set>.obj>b{font-size:12px}}
+/* 來源/去處卡一項一列,電腦版也不排成兩三欄(玩家檢視 2026-12-27) */
+.panel .objs.srcl{grid-template-columns:minmax(0,1fr);max-width:620px}
 /* 詞條名、數值分布的左欄比預設長 */
 .row dt{word-break:keep-all}
-/* 隨機詞條:電腦版分兩欄 */
-@media (min-width:760px){.wd>.rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px}
-.wd>.rows>.row:nth-child(2){padding-top:0}}
 .panel .aff.pr{width:100%;min-width:0;max-width:420px}
-.aff.pr th:last-child,.aff.pr td:last-child{text-align:right;color:var(--fg)}
+.aff.pr td:last-child{color:var(--fg)}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612261853"></script>
+<script src="../共用.js?v=202612271236"></script>
 <script>const 類型 = x => String(x.名稱 || "").split("·")[1] || null;
+
+const 代表組 = "110";
 
 const 組前綴 = x => String(x.編號 || "").slice(0, 3);
 
@@ -27,64 +32,83 @@ const 部位 = o => String(o.名稱 || "").split("·")[1] || "";
 const 部序 = [ "發冠", "衣服", "護腕", "鞋靴", "配飾" ];
 
 async function 家族(x, 清單) {
- const 我組 = 組前綴(x), 我部 = 類型(x), 我質 = x.品質;
- const 同 = f => (清單 || []).filter((o => o.名 !== x._名 && 組前綴(o) === 我組 && f(o)));
+ const 我部 = 類型(x), 我質 = x.品質;
+ const 同 = f => (清單 || []).filter((o => o.名稱 !== x.名稱 && 組前綴(o) === 代表組 && f(o)));
  return (await 索引排("精粹", 同((o => 部位(o) === 我部)), null, "同部位的其他品質") || "") + (await 索引排("精粹", 同((o => o.品質 === 我質 && 部位(o) !== 我部)).sort(((p, q) => 部序.indexOf(部位(p)) - 部序.indexOf(部位(q)))), null, "同品質的其他部位", null, null, true) || "");
 }
 
+async function 自選註(名單) {
+ const 出 = {};
+ await Promise.all([ ...new Set(名單) ].map((async n => {
+  const d = await 類資料("道具", n);
+  if (/自選|選擇/.test((d || {}).說明 || "")) 出[n] = "自選";
+ })));
+ return 出;
+}
+
 async function 獲取合(x, 清單) {
- const 同名 = (清單 || []).filter((o => o.名稱 === x.名稱)), 卡 = new Map;
- const 放 = r => {
-  const k = r.類 + "|" + r.名;
-  if (!卡.has(k)) 卡.set(k, r);
+ const 同名 = (清單 || []).filter((o => o.名稱 === x.名稱)), 組 = {
+  "商店": new Map,
+  "玩法": new Map,
+  "開出": new Map
  };
+ const 放 = (g, r) => {
+  const k = r.類 + "|" + r.名;
+  if (!組[g].has(k)) 組[g].set(k, r);
+ };
+ let 店列 = "";
  const 筆 = await Promise.all(同名.map((o => 類資料("精粹", o.名))));
  const 聯 = await Promise.all(同名.map((o => _讀(基底() + "_關聯/依目標/" + encodeURIComponent("精粹") + "/" + encodeURIComponent(o.名) + ".json"))));
  for (const d of 筆) for (const g of ((d || {}).獲得途徑 || {}).遊戲標示 || []) {
-  const h = await 找物(g.名稱);
-  放({
+  const h = await 找物(g.名稱), 店 = h && h.名 || g.名稱, 袋 = x.品質 + "色精粹禮袋";
+  const 品 = ((await _讀(基底() + "商店/" + encodeURIComponent(店) + "/商品.json") || {}).分頁 || []).flatMap((p => p.商品 || [])).find((o => o.物 && o.物.名 === 袋));
+  if (!品 || 組.商店.size) continue;
+  放("商店", {
    "類": h && h.類 || "商店",
-   "名": h && h.名 || g.名稱,
-   "附註": g.開啟條件 || null
+   "名": 店,
+   "附註": g.開啟條件 ? g.開啟條件 + "開放" : null
   });
+  店列 = `<div class="rows">${kv("商品", `<div class="objs fam">${await 引用塊({
+   "類": "道具",
+   "名": 袋,
+   "量": +品.物.量 > 1 ? 品.物.量 : null
+  })}</div>`)}${kv("價格", `<div class="objs fam">${(await Promise.all((品.價 || []).map((c => 引用塊({
+   "類": c.類,
+   "名": c.名,
+   "量": c.量
+  }))))).join("")}</div>`)}${品.限購 ? kv("限購", esc(品.限購)) : ""}${品.解鎖 ? kv("開放條件", esc(品.解鎖)) : ""}</div>`;
  }
  for (const d of 筆) for (const r of (d || {}).玩法來源 || []) {
   const h = await 找物(r.玩法);
-  放({
+  放("玩法", {
    "類": h && h.類 || "玩法",
    "名": h && h.名 || r.玩法
   });
  }
- for (const d of 聯) for (const r of (d || {}).給 || []) if (r.來源 && r.方式 !== "遊戲標示") 放(Object.assign({}, r.來源, {
+ for (const d of 聯) for (const r of (d || {}).給 || []) if (r.來源 && r.方式 !== "遊戲標示") 放("開出", Object.assign({}, r.來源, {
   "附註": r.機率 != null && r.機率 < 1 ? "機率 " + Math.round(r.機率 * 1e3) / 10 + "%" : null
  }));
- return (await 引用排([ ...卡.values() ])).replace("objs fam", "objs srcl");
+ const 選 = await 自選註([ ...組.開出.values() ].filter((r => !r.附註 && r.類 === "道具")).map((r => r.名)));
+ for (const r of 組.開出.values()) if (選[r.名]) r.附註 = 選[r.名];
+ const 段 = await Promise.all(Object.entries(組).map((async ([g, m]) => m.size ? (await 引用排([ ...m.values() ], g)).replace("objs fam", "objs srcl") + (g === "商店" ? 店列 : "") : "")));
+ return 段.join("");
 }
 
 async function 屬性板(x) {
  const T = await _讀(基底() + encodeURIComponent("精粹") + "/_詞條.json"), 我 = T && ((T.部位 || {})[類型(x)] || {})[x.品質];
  if (!我) return '<p class="note">尚未建檔</p>';
  const 布 = T.數值分布, 低 = 布[0].從 / 100, 修 = v => +v.toFixed(2);
- return `<h3 class="grp">主屬性</h3>` + rows([ [ 我.主屬性.名稱, () => "+" + 我.主屬性.數值 ] ], x) + `<h3 class="grp">隨機詞條</h3><p class="note">下面的屬性和戰鬥效果，隨機獲得其中一條</p>` + `<div class="wd">` + rows(T.屬性詞條[x.品質].map((o => [ o.名稱, () => 修(o.最高 * 低) + "%～" + o.最高 + "%" ])), x) + `</div>` + `<h3 class="grp">戰鬥效果</h3>` + rows(我.戰鬥效果.map((o => [ o.名稱, () => o.效果 ])), x) + `<h3 class="grp">數值區間機率</h3><table class="aff pr"><thead><tr><th>數值區間</th><th>機率</th></tr></thead><tbody>${布.map((o => `<tr><td>最高值的 ${o.從}%～${o.到}%</td><td>${o.機率}%</td></tr>`)).join("")}</tbody></table>`;
+ return `<h3 class="grp">主屬性</h3>` + rows([ [ 我.主屬性.名稱, () => "+" + 我.主屬性.數值 ] ], x) + `<h3 class="grp">隨機詞條：戰鬥效果</h3><p class="note">每個精粹隨機帶一條詞條，可能是戰鬥效果，也可能是屬性。</p>` + rows(我.戰鬥效果.map((o => [ o.名稱, () => o.效果 ])), x) + `<h3 class="grp">隨機詞條：屬性</h3>` + rows([ ...T.屬性詞條[x.品質].reduce(((m, o) => m.set(o.最高, [ ...m.get(o.最高) || [], o.名稱 ])), new Map) ].sort(((a, b) => b[0] - a[0])).map((([高, 名]) => [ 修(高 * 低) + "%～" + 高 + "%", () => 名.join("、") ])), x) + `<h3 class="grp">屬性詞條的數值機率</h3><table class="aff pr"><thead><tr><th>數值區間</th><th>機率</th></tr></thead><tbody>${布.map((o => `<tr><td>最高值的 ${o.從}%～${o.到}%</td><td>${o.機率}%</td></tr>`)).join("")}</tbody></table>`;
 }
 
 開範本({
  "類別": "精粹",
  "列表HTML": async 清單 => {
-  const 出 = new Map(清單.map((o => [ esc(o.名), o.出處 ])));
-  let 名;
-  return `<p class="note" style="margin:0 0 var(--sp3)">同名的三種屬性相同，差別在取得的地方。</p>` + _篩鈕(清單) + (await 快列("精粹", 清單.map((o => Object.assign({}, o, {
-   "名稱": o.名
-  }))))).replace(/ title="([^"]*)"|<b>[^<]*<\/b>/g, ((m, t) => {
-   if (t) {
-    名 = t;
-    return ` title="${t.replace(/_\d+$/, "")}"`;
-   }
-   return `<b>${名.replace(/_\d+$/, "")}</b><i class="wh">${esc(出.get(名) || "")}</i>`;
-  }));
+  const 一 = 清單.filter((o => 組前綴(o) === 代表組)).sort(((p, q) => 部序.indexOf(部位(p)) - 部序.indexOf(部位(q))));
+  return _篩鈕(一) + `<div class="ess">${(await 快列("精粹", 一)).replace(/<b>([^<]*?)([·・])/g, "<b>$1$2<wbr>")}</div>`;
  },
- "副標": x => [ 類型(x), (x._索 || {}).出處 ],
- "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "類型", x => 類型(x) ] ], x) + (x.分解 ? await 引用排([ {
+ "副標": x => [ 類型(x) ],
+ "分頁": async (x, 清單) => [ [ "資訊", rows([ [ "品質", x => x.品質 ], [ "說明", x => x.說明 ], [ "部位", x => 類型(x) ] ], x) + (x.分解 ? await 引用排([ {
   "類": "資源",
   "名": x.分解.名稱,
   "量": x.分解.數量

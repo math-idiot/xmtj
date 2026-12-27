@@ -19,7 +19,10 @@ const 活動內容 = (() => {
  const 畫 = {
   "段": b => b.文.split("\n").map((t => `<p class="desc">${rich(t)}</p>`)).join(""),
   "排": async b => 頭(b) + await 卡(b.項),
-  "列": async b => 頭(b) + `<div class="lb">${(await Promise.all(b.列.map((async r => `<div class="r"><b>${esc(r.頭)}</b>${await 卡(r.項)}</div>`)))).join("")}</div>`,
+  "列": async b => {
+   b.列.forEach((r => (r.項 || []).forEach(記)));
+   return 頭(b) + await 列板(b.列, (r => esc(r.頭)), (r => r.項));
+  },
   "字": b => 頭(b) + (b.列.some((r => String(r[1]).length > 14)) ? `<div class="rows">${列(b.列)}</div>` : 字列(b.列)),
   "屬": async b => 頭(b) + (b.物 ? await 卡([ b.物 ]) : "") + `<div class="rows">${列(b.列)}</div>`,
   "商": async b => {
@@ -46,7 +49,7 @@ const 活動內容 = (() => {
   },
   "傳": async (b, 基) => {
    const d = await _讀(基 + "/" + b.檔);
-   return (b.題 ? 標(b.題) : "") + (await Promise.all(((d || {}).章 || []).map((async c => `<details class="hd"><summary><span class="hd-n">${esc(c.章)}</span><span class="hd-t">${esc(c.章名 || "")}</span></summary><div class="hd-body">${c.獎勵 ? await 卡(c.獎勵) : ""}${劇本(c.逐字稿)}</div></details>`)))).join("");
+   return (b.題 ? 標(b.題) : "") + (await Promise.all(((d || {}).章 || []).map((async c => `<details class="hd"><summary><span class="hd-n">${esc(c.章)}</span><span class="hd-t">${esc(c.章名 || (t => t.length > 20 ? t.slice(0, 20) + "…" : t)(((c.逐字稿 || [])[0] || {}).旁白 || ((c.逐字稿 || [])[0] || {}).文 || ""))}</span></summary><div class="hd-body">${c.獎勵 ? await 卡(c.獎勵) : ""}${劇本(c.逐字稿)}</div></details>`)))).join("");
   }
  };
  const 組畫 = async (g, 基) => {

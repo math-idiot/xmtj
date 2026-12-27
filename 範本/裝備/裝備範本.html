@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612261853">
+<link rel="stylesheet" href="../共用.css?v=202612271236">
 <style>
 /* 歷練各級機率:收合,點開才列 */
 .lvp{margin:12px 0 0;max-width:420px}
@@ -24,13 +24,49 @@
 .objs.set.lv9>.obj{width:auto;padding:var(--sp1) 0}
 .objs.set.lv9 .rfi{--c:var(--圖中)}
 .objs.set.lv9>.obj>b{font-size:12px;max-width:4em}}
-/* 裝備不能堆疊,數量寫在名字旁邊(使用者 2026-11-15);拉桿會改數字,乘號放在這裡才不會被蓋掉 */
-.rgbox .obj>b .q:not(:empty)::before{content:"×"}
+/* 裝備不能堆疊,數量寫在名字旁邊(使用者 2026-11-15)。
+   不寫乘號、字放大加深,後面接「件」(玩家檢視 2026-12-27:「×6560」又小又淡) */
+.rgbox .obj>b .q{display:block;margin:0;font:500 13px/1.4 var(--sans);color:var(--fg)}
+.rgbox .obj>b .q:not(:empty)::after{content:" 件";font-weight:400;color:var(--fg2)}
+/* 拉桿上方不再放「Lv.N」(下面那行已寫級距),空的圖示格收掉(玩家檢視 2026-12-27) */
+.rgtop .rgicon:empty{display:none}
+/* 進階:拉桿上方放「起點那一件 → 終點那一件」,兩張都可點(玩家檢視 2026-12-27) */
+.rgtop .rgicon:has(.adv){height:auto}
+.adv{display:flex;align-items:flex-start;justify-content:center;gap:var(--sp2)}
+.adv>i{font-style:normal;color:var(--fg3);font-size:18px;line-height:var(--圖標);padding-top:var(--sp2)}
+.adv .obj{width:var(--格寬)}
+.rgtop .rgicon .adv .rfi img{max-width:none;max-height:none}
+/* 清單:一列就是一套五個部位(髮冠、衣服、護腕、鞋靴、配飾),電腦一列放兩個星級(玩家檢視 2026-12-27) */
+.eqls .objs.set{grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sp2) 0;max-width:calc(var(--格寬) * 5 + var(--格距) * 4)}
+.eqls .objs.set>.obj{width:auto;padding:var(--sp1) 0}
+.eqls section[hidden]{display:none}
+.eqls section+section{margin-top:var(--sp3)}
+.eqls.onep .objs.set{grid-template-columns:repeat(auto-fill,minmax(calc(var(--格寬) * 0.75),1fr));max-width:none}
+@media (min-width:1000px){.eqls:not(.onep) .objs.set{grid-template-columns:repeat(10,minmax(0,1fr));max-width:none}}
+@media (max-width:720px){.eqls .objs.set .rfi{--c:var(--圖中)}
+.eqls .objs.set>.obj>b{font-size:12px}}
+.qf+.qf{margin-top:calc(var(--sp3) * -1)}
+@media (max-width:480px){.qf{gap:6px}.qf button{min-width:40px;padding:6px 10px}}
+/* 屬性一項一列:名稱靠左、值緊跟著靠左,從同一條線開始(玩家檢視 2026-12-27;寫法同夥伴/寵物範本) */
+.panel .ats{grid-template-columns:minmax(0,1fr)}
+.panel .ats>span{justify-content:flex-start;gap:var(--sp3)}
+.panel .ats i{flex:0 0 8em;white-space:nowrap}
+.aff.gemt+.sup{margin-top:var(--sp4)}
+/* 寶石分頁:一種屬性一列 */
+.panel .aff.gemt{max-width:620px}
+.aff.gemt td{vertical-align:middle}
+.aff.gemt td:first-child{white-space:normal}
+.aff.gemt .obj{flex-direction:row;gap:var(--sp2);padding:0;width:auto}
+.aff.gemt .obj>b{text-align:left;color:var(--fg);font-size:var(--表字)}
+.aff.gemt .rfi{--c:var(--圖小);flex:none}
+.aff.gemt td>span{display:block;white-space:nowrap}
 /* 拉桿下面的門檻表、小標、說明跟拉桿同寬置中(玩家檢視 2026-12-26) */
 .panel:has(>.rgbox)>:is(.aff,.grp,.note,.rows,details){width:100%;max-width:620px;margin-left:auto;margin-right:auto}
+/* 來源/去處卡一項一列,電腦版也不排成兩三欄(玩家檢視 2026-12-27) */
+.panel .objs.srcl{grid-template-columns:minmax(0,1fr);max-width:620px}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612261853"></script>
+<script src="../共用.js?v=202612271236"></script>
 <script>const 類別 = "裝備";
 
 const 基 = () => window.素材基底 + 類別 + "/";
@@ -68,7 +104,7 @@ async function 獲取排(x, 全冊, 位) {
  const 道序 = 稀排(名單.filter(是道具).map((名 => 道.find((o => o.名 === 名)) || {
   "名": 名
  })));
- const 組 = async (refs, 題) => await 引用排(refs, 題) || `<h3 class="grp">${題}</h3><p class="note">沒有</p>`;
+ const 組 = async (refs, 題) => (await 引用排(refs, 題)).replace("objs fam", "objs srcl");
  return await 組(道序.map((o => ({
   "類": "道具",
   "名": o.名
@@ -88,8 +124,8 @@ async function 玩法類(名) {
 
 async function 裁衣排(c) {
  const 頭 = '<h3 class="grp">歷練</h3>';
- if (!c) return 頭 + '<p class="note">沒有</p>';
- return 頭 + `<div class="objs fam">${await 引用塊({
+ if (!c) return "";
+ return 頭 + `<div class="objs srcl">${await 引用塊({
   "類": "歷練",
   "名": c.名
  })}</div>\n    <details class="lvp"><summary>錦市裁衣各等級的獲得機率</summary><div class="rows">${c.各級.map((o => `<div class="row"><dt>${o.從 === o.到 ? o.從 : o.從 + "–" + o.到} 級</dt><dd>${o.機率}%</dd></div>`)).join("")}</div></details>`;
@@ -97,11 +133,20 @@ async function 裁衣排(c) {
 
 async function 其他排(a) {
  if (!a || !a.length) return "";
- const 列 = await Promise.all(a.map((async o => `<div class="row sal"><dt>${esc(o.名稱)}</dt><dd>${o.夥伴 ? await 引用塊({
-  "類": "夥伴",
-  "名": o.夥伴
- }) : ""}<span>${esc(o.條件)}</span></dd></div>`)));
- return `<h3 class="grp">其他</h3><div class="rows">${列.join("")}</div>`;
+ const 卡 = await Promise.all(a.map((async o => {
+  if (o.夥伴) return 引用塊({
+   "類": "夥伴",
+   "名": o.夥伴,
+   "附註": o.名稱 + " · " + o.條件
+  });
+  const m = /^(首儲)(.+)$/.exec(o.名稱 || ""), h = await 找物(m ? m[1] : o.名稱);
+  return h && h.類 ? 引用塊({
+   "類": h.類,
+   "名": h.名,
+   "附註": (m ? m[2] + " · " : "") + o.條件
+  }) : `<span class="obj noimg"><b>${esc(o.名稱)}</b><i>${esc(o.條件)}</i></span>`;
+ })));
+ return `<h3 class="grp">其他</h3><div class="objs srcl">${卡.join("")}</div>`;
 }
 
 async function 補部位(清單) {
@@ -175,19 +220,32 @@ const 銘刻型 = {
  "飾": "配飾"
 };
 
+const 部位名 = 銘刻型, 部位序 = [ "頭", "衣", "腕", "靴", "飾" ];
+
+const 可銘刻 = (x, 位) => !!銘刻型[位] && (稀階[x.品質] || 0) >= 稀階["紫"];
+
 async function 銘刻板(x, 位) {
  const 型 = 銘刻型[位];
- if (!型) return 空("不可銘刻");
- if ((稀階[x.品質] || 0) < 稀階["紫"]) return 空("不可銘刻");
+ if (!可銘刻(x, 位)) return 空("不可銘刻");
  const 全 = await 索引類("精粹");
  const 看 = new Set, 合 = [];
  for (const o of 全) {
   const n = o.名稱 || o.名;
-  if (!String(n).endsWith("·" + 型) || 看.has(n)) continue;
+  if (!String(n).endsWith("·" + 型) || 看.has(n) || !/_110\d+$/.test(o.名)) continue;
   看.add(n);
   合.push(o);
  }
- return await 索引排("精粹", 合, null, "可銘刻的精粹") || 空("尚未建檔");
+ if (!合.length) return 空("尚未建檔");
+ const T = await 讀(window.素材基底 + encodeURIComponent("精粹") + "/_詞條.json"), 部 = T && T.部位 && T.部位[型] || {};
+ const 卡 = await Promise.all(稀排(合).map((o => {
+  const 主 = (部[o.品質] || {}).主屬性;
+  return 引用塊({
+   "類": "精粹",
+   "名": o.名,
+   "附註": 主 ? `${主.名稱} +${主.數值}` : null
+  });
+ })));
+ return `<h3 class="grp">可銘刻的精粹</h3><div class="objs srcl">${卡.join("")}</div>` + (T ? `<p class="note">每個精粹另外隨機帶一條詞條。</p>` : "");
 }
 
 const 補充列 = (a, 樣) => a.length ? `<ul class="sup ${樣 || ""}">${a.map((b => `<li>${esc(b.內容)}</li>`)).join("")}</ul>` : "";
@@ -205,9 +263,28 @@ async function 寶石板(x) {
   }));
  }
  const 列 = [ ...群.entries() ].sort(((a, b) => Math.min(...a[1].map((o => +o.編號 || 1e9))) - Math.min(...b[1].map((o => +o.編號 || 1e9)))));
- let h = 補充列((x.補充 || []).filter((b => b.項目 === "鑲嵌")), "gemr");
- for (const [屬, a] of 列) h += await 索引排("寶石", a, null, 屬, null, "lv9");
- return h || 空("尚未建檔");
+ if (!列.length) return 空("尚未建檔");
+ const 加 = d => (d && d.屬性加成 || []).map((a => `<span>${esc(a.屬性)} +${Number(a.值).toLocaleString("zh-TW")}${a.單位 === "%" ? "%" : ""}</span>`)).join("");
+ const 行 = await Promise.all(列.map((async ([屬, a]) => {
+  a.sort(((p, q) => p.等級 - q.等級));
+  const 低 = a[0], 高 = a[a.length - 1];
+  const [d低, d高] = await Promise.all([ 類資料("寶石", 低.名), 類資料("寶石", 高.名) ]);
+  return {
+   "卡": await 引用塊({
+    "類": "寶石",
+    "名": 低.名,
+    "改名": 屬 + "寶石"
+   }),
+   "低": 低,
+   "高": 高,
+   "d低": d低,
+   "d高": d高
+  };
+ })));
+ const 級 = [ ...new Set(行.map((r => r.低.等級 + "|" + r.高.等級))) ].length === 1 ? [ 行[0].低.等級, 行[0].高.等級 ] : null;
+ return `<h3 class="grp" style="border-top:0;padding-top:0;margin-top:0">可鑲嵌的寶石</h3><p class="note">這一件有 ${+x.寶石孔} 個寶石孔。</p>` + `<table class="aff gemt"><thead><tr><th>寶石</th><th>${級 ? 級[0] + " 級" : "最低級"}</th><th>${級 ? 級[1] + " 級" : "最高級"}</th></tr></thead><tbody>${行.map((r => `<tr><td>${r.卡}</td><td>${加(r.d低)}</td><td>${加(r.d高)}</td></tr>`)).join("")}</tbody></table>` + 補充列((x.補充 || []).filter((b => b.項目 === "鑲嵌")), "gemr") + `<div class="objs fam">${await 列表卡("寶石", {
+  "名": "所有寶石"
+ })}</div>`;
 }
 
 async function 分頁(x, 清單) {
@@ -219,12 +296,11 @@ async function 分頁(x, 清單) {
  const 這 = 全.find((o => o.名 === x._名)) || {};
  const 等 = x.品質, 位 = 這.部位 || x.部位;
  const 同 = f => 全.filter((o => o.名 !== x._名 && f(o)));
- const 三行 = await 索引排("裝備", 同((o => o.品質 === 等 && +o.星 === +星 && o.部位 !== 位)), null, "同品質同星級的其他部位") + await 索引排("裝備", 同((o => o.品質 === 等 && o.部位 === 位)), null, "其他星級") + await 索引排("裝備", 同((o => o.部位 === 位 && +o.星 === +星 && o.品質 !== 等)), null, "同部位的其他品質");
+ const 三行 = await 索引排("裝備", 同((o => o.品質 === 等 && +o.星 === +星 && o.部位 !== 位)).sort(((p, q) => 部位序.indexOf(p.部位) - 部位序.indexOf(q.部位))), null, "同品質同星級的其他部位", null, null, true) + await 索引排("裝備", 同((o => o.品質 === 等 && o.部位 === 位)), null, "其他星級") + await 索引排("裝備", 同((o => o.部位 === 位 && +o.星 === +星 && o.品質 !== 等)), null, "同部位的其他品質");
  const 費 = (a, b) => (強 && 強.每級消耗 || []).slice(a, b).reduce(((s, v) => s + v), 0);
  const 等級板 = 強 && 強.每級消耗 ? await 階梯板({
   "樣式": "拉桿",
   "鍵": "裝備強化",
-  "圖": v => `<span class="txt">Lv.${v}</span>`,
   "下限": (強.等級範圍 || [ 0, 300 ])[0],
   "上限": (強.等級範圍 || [ 0, 300 ])[1],
   "單位": "級",
@@ -237,7 +313,11 @@ async function 分頁(x, 清單) {
   "算": (a, b) => ({
    "銀兩": 費(a, b)
   }),
-  "量格式": 錢
+  "量格式": 錢,
+  "附文": (a, b) => Object.keys(公).length ? [ {
+   "標": `強化 ${b} 級的屬性`,
+   "屬性": Object.entries(公).map((([k, p]) => `${k}+${算屬(p, b)}`)).join("、")
+  } ] : ""
  }) : 空("尚未建檔");
  const 等級板加上限 = 等級板 + await 心醫上限板("裝備強化上限");
  const 鏈 = (() => {
@@ -280,6 +360,19 @@ async function 分頁(x, 清單) {
  const 料名 = [ ...new Set([ ...Array.from({
   length: 鏈[0] ? 鏈[0].上限 : 0
  }, ((_, i) => 鏈[0].父 + "/" + (i + 1) + "星")), ...耗名 ]) ];
+ const 格卡 = 格.length > 1 ? await Promise.all(格.map((g => 引用塊({
+  "類": "裝備",
+  "名": g.父 + "/" + g.星 + "星"
+ })))) : [];
+ const 夾格 = v => Math.max(0, Math.min(格.length - 1, +v || 0));
+ const 有合 = 格.slice(現, -1).some((g => {
+  const c = 拆一(階消[g.父 + "/" + g.星]);
+  return c && c.星 != null;
+ }));
+ const 有花 = 格.slice(現, -1).some((g => {
+  const c = 拆一(階消[g.父 + "/" + g.星]);
+  return c && c.星 == null;
+ }));
  const 進階梯 = 格.length > 1 ? await 階梯板({
   "樣式": "拉桿",
   "鍵": "裝備進階",
@@ -293,9 +386,9 @@ async function 分頁(x, 清單) {
    return g ? `${g.品質} ${g.星} 星` : "";
   },
   "圖": v => {
-   const g = 格[Math.max(0, Math.min(格.length - 1, v))];
-   const q = 鏈.find((r => r.品質 === g.品質));
-   return g ? 星圖(g.星, q ? q.上限 : g.星) : "";
+   const ia = document.querySelector('[data-梯組="裝備進階"] input[data-端="a"]');
+   const a = 夾格(ia ? ia.value : 現), b = 夾格(v);
+   return `<span class="adv">${格卡[a]}${b > a ? `<i aria-label="進階為">→</i>${格卡[b]}` : ""}</span>`;
   },
   "材料": await Promise.all(料名.map((async n => {
    const h = await 找物(n);
@@ -320,19 +413,53 @@ async function 分頁(x, 清單) {
    return 需;
   },
   "量格式": 錢,
-  "註": "紫色以下以同名同星裝備合成，橙色以上每星消耗綺光花。消耗數量不含本身。"
+  "註": 有合 ? (有花 ? "紫色以下以同名同星裝備合成，橙色以上每星消耗綺光花。" : "以同名同星裝備合成。") + "消耗數量不含本身。" : null
  }) : "";
  const 進階板 = 進階梯 || 空(x.星 >= 上限 && 階序.indexOf(x.品質) === 階序.length - 1 ? "不可進階" : "尚未建檔");
  const 符 = (共 && 共.共鳴 || []).filter((r => r.需求品質 === x.品質));
  const 套 = (共 && 共.套裝 || []).filter((r => r.品質 === x.品質));
  const 屬字 = a => (a || []).map((p => p.屬性 ? `${p.屬性}+${p.值}` : p.原碼)).join("、");
- const 共鳴板 = 符.length || 套.length ? (符.length ? `<h3 class="grp">裝備共鳴</h3><div class="rows">${符.map((r => `<div class="row"><dt>共鳴 ${r.級} 級</dt><dd><div class="rq">全身 ${r.需求件數} 件${esc(r.需求品質)} ${r.需求星級} 星以上</div>${esc(屬字(r.屬性))}</dd></div>`)).join("")}</div><p class="note">各級加成會累加，品質更高的裝備也算數。</p>` : "") + (套.length ? `<h3 class="grp">套裝加成</h3><div class="rows">${套.map((r => `<div class="row"><dt>${r.件數} 件</dt><dd>${esc(屬字(r.屬性))}</dd></div>`)).join("")}</div><p class="note">1、3、5 件的加成會累加，每一檔只取已達成的最高品質。</p>` : "") : 空("不可共鳴");
+ const 共鳴板 = 符.length || 套.length ? (符.length ? `<h3 class="grp">裝備共鳴</h3><div class="rows">${符.map((r => `<div class="row"><dt>共鳴 ${r.級} 級</dt><dd><div class="rq">全身 ${r.需求件數} 件${esc(r.需求品質)} ${r.需求星級} 星以上</div>${esc(屬字(r.屬性))}</dd></div>`)).join("")}</div><p class="note">各級加成會累加，品質更高的裝備也算數。</p>` : "") + (套.length ? `<h3 class="grp">套裝加成</h3>` + await 索引排("裝備", [ ...全 ].filter((o => o.品質 === 等 && +o.星 === +星)).sort(((p, q) => 部位序.indexOf(p.部位) - 部位序.indexOf(q.部位))), x._名, null, null, null, true) + `<div class="rows">${套.map((r => `<div class="row"><dt>${r.件數} 件</dt><dd>${esc(屬字(r.屬性))}</dd></div>`)).join("")}</div><p class="note">1、3、5 件的加成會累加，每一檔只取已達成的最高品質。</p>` : "") : "";
  const 其補 = (x.補充 || []).filter((b => b.項目 !== "鑲嵌"));
- return [ [ "資訊", `<div class="dbl">${rows([ [ "部位", x => x.部位 ], [ "品質", x => x.品質 ], [ "星級", x => x.星 + " / " + x.星級上限 + " 星" ], [ "寶石孔", x => x.寶石孔 ] ], x)}${rows([ [ "可裝備等級", x => x.可裝備等級 ], [ "基礎屬性", x => x.基礎屬性 ], [ "滿強化", x => x["滿強化(300級)"] ], ...x.特殊屬性 ? [ [ "特殊屬性", x => x.特殊屬性 ] ] : [] ], x)}</div>` + 三行 ], [ "獲取", await 獲取排(x, 全, 位) || 空("尚未建檔") ], [ "等級", 等級板加上限 ], [ "進階", 進階板 ], [ "銘刻", () => 銘刻板(x, 位) ], [ "寶石", () => 寶石板(x) ], [ "共鳴", 共鳴板 ], [ "分解", x.分解返還 ? await 材料排(x.分解返還, "分解退回") + 空("強化花掉的銀兩也會全額退回。") : 空("不可分解") ], [ "其他", rows([ [ "父", x => String(x.父 || "").replace(/\u200b/g, "") ], [ "強化成長", x => x.強化成長 ], [ "所屬組合", x => (x.所屬組合 || []).join("、") ] ], x) + (其補.length ? '<h3 class="grp">補充</h3>' + 補充列(其補) : "") ] ];
+ return [ [ "資訊", `<div class="dbl">${rows([ [ "部位", x => 部位名[x.部位] || x.部位 ], [ "品質", x => x.品質 ], [ "星級", x => x.星 + " / " + x.星級上限 + " 星" ], [ "寶石孔", x => +x.寶石孔 ? x.寶石孔 + " 個" : "無" ], [ "銘刻", x => 可銘刻(x, 位) ? "可銘刻" + 銘刻型[位] + "類精粹" : "不可銘刻（紫色以上品質才可銘刻）" ], [ "共鳴", x => 共鳴板 ? 符.length ? "有" : "只有套裝加成" : "無（藍色以上品質才有共鳴）" ] ], x)}${rows([ [ "可裝備等級", x => x.可裝備等級 ], [ "基礎屬性", x => x.基礎屬性 ], [ "滿強化", x => x["滿強化(300級)"] ], ...x.特殊屬性 ? [ [ "特殊屬性", x => x.特殊屬性 ] ] : [] ], x)}</div>` + 三行 ], [ "獲取", await 獲取排(x, 全, 位) || 空("尚未建檔") ], [ "等級", 等級板加上限 ], [ "進階", 進階板 ], ...可銘刻(x, 位) ? [ [ "銘刻", () => 銘刻板(x, 位) ] ] : [], ...+x.寶石孔 ? [ [ "寶石", () => 寶石板(x) ] ] : [], ...共鳴板 ? [ [ "共鳴", 共鳴板 ] ] : [], ...x.分解返還 ? [ [ "分解", await 材料排(x.分解返還, "分解退回") + 空("強化花掉的銀兩也會全額退回。") ] ] : [], [ "其他", rows([ [ "父", x => String(x.父 || "").replace(/\u200b/g, "") ], [ "強化成長", x => x.強化成長 ], [ "所屬組合", x => (x.所屬組合 || []).join("、") ] ], x) + (其補.length ? '<h3 class="grp">補充</h3>' + 補充列(其補) : "") ] ];
 }
+
+async function 列表(清單) {
+ const 全 = await 補部位(清單);
+ const 塊 = [];
+ for (const q of 階序) {
+  const a = 全.filter((o => o.品質 === q)).sort(((p, r) => +p.星 - +r.星 || 部位序.indexOf(p.部位) - 部位序.indexOf(r.部位)));
+  if (!a.length) continue;
+  let i = 0;
+  塊.push(`<section data-q="${esc(q)}">` + (await 快列("裝備", a)).replace(/<a class="obj"/g, (() => `<a class="obj" data-p="${esc((a[i++] || {}).部位 || "")}"`)) + `</section>`);
+ }
+ const 鈕 = (屬, 項) => `<div class="qf">${項.map((([v, 字], i) => `<button type="button" data-${屬}="${esc(v)}" aria-pressed="${!i}">${esc(字)}</button>`)).join("")}</div>`;
+ return 鈕("eq", [ [ "", "全部" ], ...階序.filter((q => 全.some((o => o.品質 === q)))).map((q => [ q, q ])) ]) + 鈕("ep", [ [ "", "全部部位" ], ...部位序.map((p => [ p, 部位名[p] ])) ]) + `<div class="eqls">${塊.join("")}</div>`;
+}
+
+document.addEventListener("click", (e => {
+ const b = e.target.closest && e.target.closest("[data-eq],[data-ep]");
+ if (!b) return;
+ b.parentNode.querySelectorAll("button").forEach((k => k.setAttribute("aria-pressed", k === b)));
+ const 質 = (document.querySelector("[data-eq][aria-pressed=true]") || {
+  dataset: {}
+ }).dataset.eq || "", 位 = (document.querySelector("[data-ep][aria-pressed=true]") || {
+  dataset: {}
+ }).dataset.ep || "";
+ const 盒 = document.querySelector(".eqls");
+ if (!盒) return;
+ 盒.classList.toggle("onep", !!位);
+ 盒.querySelectorAll("section").forEach((s => {
+  s.hidden = !!質 && s.dataset.q !== 質;
+ }));
+ 盒.querySelectorAll(".obj[data-p]").forEach((o => {
+  o.style.display = !位 || o.dataset.p === 位 ? "" : "none";
+ }));
+}));
 
 開範本({
  "類別": "裝備",
- "副標": x => [ x.部位 ? x.部位 + "部位" : null, x.星 + " / " + x.星級上限 + " 星" ],
+ "列表HTML": 列表,
+ "副標": x => [ 部位名[x.部位] || x.部位 || null, x.星 + " / " + x.星級上限 + " 星" ],
  "分頁": 分頁
 });</script></body></html>
