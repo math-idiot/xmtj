@@ -270,6 +270,13 @@ function 收緊(h) {
  return h;
 }
 
+const 是橫圖 = u => new Promise((r => {
+ const i = new Image;
+ i.onload = () => r(i.naturalWidth > i.naturalHeight * 2);
+ i.onerror = () => r(false);
+ i.src = u;
+}));
+
 const 有料 = h => {
  const t = String(h || "").replace(_空列, "").replace(_空塊, "").replace(/<h3 class="grp">[^<]*<\/h3>/g, "").replace(/<p class="note">沒有[^<]*<\/p>/g, "");
  return /<img/.test(t) || !!t.replace(/<[^>]*>/g, "").trim();
@@ -386,6 +393,8 @@ async function render(路徑) {
  const [本層橫, 字, 入0] = await Promise.all([ 挑檔("主圖.png", "主圖.jpg"), 挑檔("文字_橫幅.png", "文字.png"), 有圖(基 + "/入口圖.png") ]);
  const 入 = 路徑.length > 1 ? false : 入0;
  let 橫 = 本層橫, 橫基 = 基, 自己的主圖 = !!本層橫;
+ const 用橫幅 = 設定.大圖用入口 && 路徑.length === 1 && 入0 && await 是橫圖(基 + "/入口圖.png");
+ if (用橫幅) 橫 = "入口圖.png";
  if (!橫) {
   for (let n = 路徑.length - 1; n >= 0; n--) {
    const b = 活徑(路徑.slice(0, n));
@@ -399,7 +408,7 @@ async function render(路徑) {
  }
  const 屑 = 麵包(類別, 路徑.map(((n, i) => [ i === 路徑.length - 1 ? 名 : n, 本頁(路徑.slice(0, i + 1)), n ])));
  if (typeof 價畫 === "function") for (const t of 頁) t[1] = await 價畫(t[1]);
- app.innerHTML = `\n  <div class="bar">${屑}${挑()}\n    ${切色鈕}</div>\n  <div class="atop">${!橫 && (x.不放主圖 || !字) ? "" : `<div class="ahero${橫 ? "" : " ph"}">\n    ${橫 ? `<img class="bn" src="${橫基}/${橫}" alt="${esc(名)} 主圖">` : ""}\n    ${橫 && 字 && !(自己的主圖 && x.主圖已含標題) ? `<span class="vn"></span><span class="tx"><img src="${基}/${字}" alt="${esc(名)}"></span>` : ""}\n    ${橫 ? "" : `<span class="phtx">${字 ? `<img src="${基}/${字}" alt="${esc(名)}">` : `<b>${esc(名)}</b><i>還沒有主圖</i>`}</span>`}\n  </div>`}\n  <div class="ahd">\n    <div class="l">\n      <h1 class="title">${esc(名)}</h1>\n      <p class="kind">${[ esc(x.類型 || 類型名(路徑.length)), 真(x.檔期) && !不列("檔期") ? 檔期頭(設定.檔期 ? 設定.檔期(x, 路徑) : x.檔期) : null, 真(x.綁定角色) && esc(x.綁定角色) ].filter((t => t && t !== esc(名))).join(" · ")}</p>\n    </div>\n    ${入 ? `<span class="entry"><img src="${基}/入口圖.png" alt="${esc(名)} 入口圖"></span>` : ""}\n  </div>\n  </div>\n  <div class="tabwrap"><div class="tabs" role="tablist">${頁.map(((t, i) => `<button class="tab" role="tab" aria-selected="${i === 選中頁籤}" data-tab="${i}">${esc(t[0])}</button>`)).join("")}</div></div>\n  ${頁.map(((t, i) => `<div class="panel"${i === 選中頁籤 ? "" : " hidden"}>${t[1]}</div>`)).join("")}`;
+ app.innerHTML = `\n  <div class="bar">${屑}${挑()}\n    ${切色鈕}</div>\n  <div class="atop">${!橫 && (x.不放主圖 || !字) ? "" : `<div class="ahero${橫 ? "" : " ph"}${用橫幅 ? " banr" : ""}">\n    ${橫 ? `<img class="bn" src="${橫基}/${橫}" alt="${esc(名)} 主圖">` : ""}\n    ${橫 && 字 && !用橫幅 && !(自己的主圖 && x.主圖已含標題) ? `<span class="vn"></span><span class="tx"><img src="${基}/${字}" alt="${esc(名)}"></span>` : ""}\n    ${橫 ? "" : `<span class="phtx">${字 ? `<img src="${基}/${字}" alt="${esc(名)}">` : `<b>${esc(名)}</b><i>還沒有主圖</i>`}</span>`}\n  </div>`}\n  <div class="ahd">\n    <div class="l">\n      <h1 class="title">${esc(名)}</h1>\n      <p class="kind">${[ esc(x.類型 || 類型名(路徑.length)), 真(x.檔期) && !不列("檔期") ? 檔期頭(設定.檔期 ? 設定.檔期(x, 路徑) : x.檔期) : null, 真(x.綁定角色) && esc(x.綁定角色) ].filter((t => t && t !== esc(名))).join(" · ")}</p>\n    </div>\n    ${入 && !用橫幅 ? `<span class="entry"><img src="${基}/入口圖.png" alt="${esc(名)} 入口圖"></span>` : ""}\n  </div>\n  </div>\n  <div class="tabwrap"><div class="tabs" role="tablist">${頁.map(((t, i) => `<button class="tab" role="tab" aria-selected="${i === 選中頁籤}" data-tab="${i}">${esc(t[0])}</button>`)).join("")}</div></div>\n  ${頁.map(((t, i) => `<div class="panel"${i === 選中頁籤 ? "" : " hidden"}>${t[1]}</div>`)).join("")}`;
 }
 
 let draw = function() {

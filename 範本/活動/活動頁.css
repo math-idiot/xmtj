@@ -349,3 +349,6 @@ h2.grp{font:500 18px/1.5 var(--serif);color:var(--fg)}
 .rgbox.one .rg-fill{left:var(--桿邊)}
 .rgbox.one .rg input[type=range]{pointer-events:auto;cursor:pointer;touch-action:pan-y}
 @media (max-width:560px){.rgbox.one{--桿邊:13px}.rgbox.one .rg-end{min-height:44px}}
+
+.ahero.banr{aspect-ratio:auto;border-radius:var(--r2);background:none}
+.ahero.banr>img.bn{height:auto;object-fit:contain}
