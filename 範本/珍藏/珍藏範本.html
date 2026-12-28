@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../共用.css?v=202612271236">
+<link rel="stylesheet" href="../共用.css?v=202612281018">
 <style>
 /* 逐星屬性:名稱只在表頭一次,底下純數字;欄寬照內容、靠左(玩家檢視 2026-12-27) */
 .panel .aff.stg{min-width:0;max-width:620px}
@@ -21,8 +21,6 @@
 /* 拉桿上方不再放「Lv.N」(下面那行已寫級距),空的圖示格收掉(玩家檢視 2026-12-27) */
 .rgtop .rgicon:empty{display:none}
 /* 升星:五顆星分開,不要疊成一團 */
-.rgtop .rgicon .xs{display:inline-flex;gap:3px}
-.rgtop .rgicon .xs .xi{margin:0}
 .rgbox .obj>b{word-break:keep-all;overflow-wrap:anywhere}
 .panel .aff.bdt td:first-child,.panel .aff.bdt th:first-child{white-space:nowrap;padding-right:var(--sp4)}
 /* 拉桿下面的門檻表、小標、說明跟拉桿同寬置中(玩家檢視 2026-12-26) */
@@ -31,7 +29,7 @@
 .panel .objs.srcl{grid-template-columns:minmax(0,1fr);max-width:620px}
 </style>
 </head><body><div class="page" id="app"></div>
-<script src="../共用.js?v=202612271236"></script>
+<script src="../共用.js?v=202612281018"></script>
 <script>const 拆量 = t => {
  const m = /^(.+?)[×x]\s*([\d,]+)$/.exec(String(t || "").trim());
  return m ? [ m[1].trim(), +m[2].replace(/,/g, "") ] : null;
