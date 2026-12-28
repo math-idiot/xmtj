@@ -540,6 +540,7 @@ ul.bul li{margin:var(--sp1) 0;line-height:1.7;color:var(--fg2)}
 .rgsub i,.ats i{font-style:normal;color:var(--fg2)}
 .rgsub b,.ats b{font-weight:500;color:var(--fg);font-variant-numeric:tabular-nums;white-space:nowrap}
 .kv{display:grid;grid-template-columns:minmax(0,min(11em,50%)) minmax(0,1fr);gap:var(--sp3);padding:var(--列白) 0;font-size:var(--表字);border-bottom:1px solid var(--line2)}
+.rgsub .kv{grid-template-columns:minmax(112px,max-content) minmax(0,1fr)}   
 .kg{padding:var(--sp3) 0 0}
 .kg h4{margin:0 0 4px;font:500 13px/18px var(--sans);color:var(--fg3)}
 .ats{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:0 24px}
@@ -564,7 +565,8 @@ ul.bul li{margin:var(--sp1) 0;line-height:1.7;color:var(--fg2)}
 .skico{width:40px;height:40px;border-radius:8px;display:block;flex:0 0 auto}
 
 .rgtop .xi{width:30px;height:30px}
-.rgtop .xi+.xi{margin-left:-19.5px}
+.rgtop .rgicon .xs{gap:3px}
+.rgtop .rgicon .xs .xi{margin:0}   
 
 .lvbar{display:grid;place-items:center;width:112px;height:28px;
   background-size:100% 100%;background-repeat:no-repeat;
